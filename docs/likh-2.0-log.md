@@ -142,6 +142,27 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - New rule from Ria: commit messages are always all lowercase.
 - Committed and pushed to `feature/ui` (see git log for hashes): log in / sign up redesign, 404 redesign, compare page + this log.
 
+### Fix: likh logo on log in / sign up goes home
+- Bug (Ria): clicking the likh wordmark on log in or sign up did nothing. `router.navigate("/")` from inside the `/app` section was ignored.
+- Fix: the wordmark now uses `router.dismissTo("/")` in `AuthForm.tsx` and `+not-found.tsx`: goes back to the landing page if it's already in the history, otherwise opens it (no duplicate pages left behind).
+- Checked: direct visit to log in, sign up, sign up on the password step, log in reached from the landing page, and the 404 page all land on the landing page; no console errors. Not committed yet.
+
+### Landing B: elements brought back from A
+- Ria asked to bring three pieces of version A into B (the current landing page):
+  - "read it. write it. / never lose it." heading inside the "how likh works" panel, under the sticker label.
+  - "if you read it, / you can write about it." statement right after the "how likh works" panel…
+  - …directly above A's four tilted feature cards (notes, screenshots, recaps, lists): fanned on wide screens, 2×2 on phones.
+- Order now: hero + app preview → how likh works → statement + cards → scrolling strips → final call to action → footer.
+- `client/components/landing/LandingB.tsx` only (cards' pink/blue/beige added to its palette). Checked at 1280px and 390px, no console errors. Not committed yet.
+
+### Landing B: statement + cards moved up
+- Ria: moved "if you read it, you can write about it." and the four feature cards above "how likh works".
+- Order now: hero + app preview → statement + cards → how likh works ("read it. write it. never lose it.") → scrolling strips → final call to action → footer.
+- Spacing adjusted so the gaps stay even. Checked at 1280px and 390px, no console errors. Not committed yet.
+
+### Committed logo fix and landing changes
+- Committed and pushed to `feature/ui`: the logo fix and the landing B changes (see git log). `client/env.production` and `server/env` (not created by Claude) left out of every commit.
+
 ---
 
 ## Next
