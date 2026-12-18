@@ -1,3 +1,4 @@
+import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, useFonts } from "@expo-google-fonts/outfit";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext, AuthProvider } from "@/context/AuthContext";
@@ -37,6 +38,7 @@ const AppGate = () =>
 	const { ready, theme, themeScheme } = usePersistentTheme();
 	const { loading: isServerLoading } = useContext(ServerContext)
 	const segments = useSegments()
+	const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold })
 
 	useEffect(() => 
 	{
@@ -56,7 +58,7 @@ const AppGate = () =>
 	}, [isServerLoading, segments]);
 	
 	// Wait until theme is resolved
-	if (!ready) 
+	if (!ready || (!fontsLoaded && !fontError))
 	{
 		return null; // or a blank view with safe default background
 	}
