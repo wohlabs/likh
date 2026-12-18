@@ -259,6 +259,74 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - Checked with fake data at 1280px and 390px: shelves, grid and list views, and B stays on after opening a manga. No page errors; lint and types clean for the changed files.
 - Committed and pushed to `feature/ui-nav-library`.
 
+### Navigation + library: Ria's mix becomes version B
+- From Ria's screenshots: B's top bar, a "wiwi's library." header (the user's name) with A's count line, a "find in library" field (filter icon), the view switch, and A's yellow "add manga".
+- View switch order is now gallery | shelves | list. Gallery is the default and is A's layout (chips with counts + "new list", "edit list" for a list, one cover grid). Shelves is B's sideways rows. List is the compact rows. Typing a search on shelves shows the matching covers as a gallery.
+- This is now the only version on the branch: removed the sidebar / bottom tab bar version, the `?ui` switch and the separate A/B library files (still in git history). Everything is in `components/library/Library.tsx` and `components/nav/AppNav.tsx` (top bar + floating capsule on phones). The You page got bottom space for the floating bar.
+- `/dev/compare` now shows **A = what's on `main` today** next to **B = this branch**. Main runs from a separate copy, `../likh-main` (detached at `origin/main`, own `npm ci`), on port 8083 against the same local server. It's another origin, so you log in once inside its frame.
+- Checked with fake data at 1280px and 390px: gallery, shelves, list, search from shelves. No page errors; lint and types clean for changed files. Main's copy loads (200).
+- Committed and pushed to `feature/ui-nav-library`.
+
+### Smooth tab switching + one box for find and add
+- **Tab animations** (`components/nav/AppNav.tsx`), all skipped when the device asks for reduced motion:
+  - phone capsule: the yellow fades across, and the label unfolds on the new tab while it folds closed on the old one (the two icon colours crossfade);
+  - wide top bar: the white pill slides between library and search;
+  - the page eases in (quick fade + small lift) when you move between library, search and you; not on log in / sign up.
+- **Bug fixed:** every tab tap added a new page to the stack (search → library left two libraries open). Library is now always the bottom page (tabs go back to it), search and you replace each other, and Back from either returns to the library.
+- **+ / "add manga" and search were the same thing** (both just opened search). Removed the separate button. The "find in library" box now does both: it filters your library as you type, offers "search all manga for 'x'" under the matches, and when nothing matches says "not in your library." with a yellow "search all manga for 'x'" button. Both open search with the manga category and your words filled in. The search tab stays for notes and lists.
+- Fixed: on phones the ✕ that clears the find box spilled outside it.
+- Checked with fake data: animation frames captured mid-switch on phone and wide, the find box both ways, the stack after tab switches, and Back. No page errors; lint and types clean for changed files.
+- Committed and pushed to `feature/ui-nav-library`.
+
+### Desktop: search bar in the top bar, with live results
+- Looked at how search works on `main`: the library had a floating search bar (`AdvancedSearchModal`) that, on Enter, called `GET /search?query=` (up to 2 manga flagged "in library", 2 of your notes, 2 of your lists) and showed them in a panel with + add and "show more" into the search page.
+- The library | search capsule in the desktop top bar is replaced by that search, made live (`components/nav/GlobalSearch.tsx`):
+  - results drop down as you type (after a 300ms pause, from 2 letters; answers to older queries are ignored);
+  - manga with a yellow "add" (or "in library"), your notes (manga · chapters, snippet), your lists (count); each group has "see all", and Enter / "see all results" opens the full search page with the words filled in;
+  - `/` or ⌘K / Ctrl+K jumps to the bar; Esc or a click outside closes it;
+  - adding a manga reloads any open library straight away (`notifyLibraryChanged` in `useLibrary.ts`).
+- The wordmark is the way back to the library on desktop. Phones keep the floating capsule (library · search · you).
+- Checked with fake data at 1280px: typing, add (library went 8 → 9 behind the panel), notes results, `/`, Esc, Enter. No page errors; lint and types clean for changed files.
+- Committed and pushed to `feature/ui-nav-library`.
+
+### One search everywhere (find in library removed)
+- Ria asked why "find in library" should stay on phones; the honest answer was it only covered for phone search not being redesigned yet. Agreed instead: one live search on every screen size, and no separate library box.
+- `components/nav/Search.tsx` (replaces `GlobalSearch.tsx`):
+  - **in your library** comes first, matched on the spot from your own manga (from the first letter, no server);
+  - then **manga** (server; ones already shown above aren't repeated; yellow "add" or "in library"), **your notes** and **your lists**, each with "see all"; "see all results" / Enter opens the full search page;
+  - **desktop:** the bar in the top bar, results drop down; `/` or ⌘K focuses it, Esc / click outside closes;
+  - **phones:** the search tab opens it full screen (keyboard up straight away, "cancel" to close); the capsule shows search as active while it's open.
+- New placeholder: "find a manga, note or list" (was "search manga, notes, lists…").
+- Library data is now loaded once and shared (`LibraryProvider` in `useLibrary.ts`, wrapped around the app in `app/app/_layout.tsx`), so the search and the library page don't each fetch it; adding a manga from search updates both. It's cleared on log out.
+- Library page: removed the "find in library" box and the "search all manga" row; the view switch now sits on the title row at every size.
+- Fixed while testing: the desktop bar was squashed to a thin strip.
+- Checked with fake data at 1280px and 390px: one letter (library only), full results, add, sheet opens focused, tapping a result closes the sheet and opens the manga. No page errors; lint and types clean for changed files.
+- Committed and pushed to `feature/ui-nav-library`.
+
+### Server crash when adding a manga (fix on `fix/add-manga-crash`, off `main`)
+- "Why is the server taking so long to boot?" — it wasn't booting, it had crashed. Adding a manga for an account whose AniList token has expired made the AniList call fail, and the route didn't `await` the work (`res.json(addMangaToLibrary(...))`), so the error escaped and Node shut the server down. Creating a note goes through the same function outside any error handling, so it crashed too. The app's banner was waiting for a server that was gone.
+- This also happens on the live server: any such user adding a manga or writing a note takes it down for everyone until Render restarts it.
+- Fix (server only, separate copy `../likh-add-fix`, branch `fix/add-manga-crash` off `main`):
+  - `routes/users.ts`: AniList sync while adding a manga is now optional — if AniList refuses, the manga is still added in likh; the route awaits it, so any other failure returns an error instead of crashing.
+  - `routes/notes.ts`: creating a note handles a failure there with an error response instead of crashing.
+  - `routes/anilist.ts`: a stored token that can't be read (e.g. the text "undefined") no longer makes the library list fail (it returned 404 = empty library).
+- Tested against a throwaway database: user with a dead AniList token → add manga 200, new note 200, library 200 (also with token "undefined"), server still up afterwards. Type check passes; no new lint errors (11 existing kinds unchanged).
+- Restarted the local server (it runs this branch's code without the fix, so adding a manga locally can still crash it until the fix is merged in).
+- Committed (`5384510`), pushed `fix/add-manga-crash`, opened PR #80 into `main`. Needs a Render redeploy after merge.
+
+### "Relink AniList" prompt (branch `feature/anilist-relink-prompt`, off `main`)
+- Problem: when someone's AniList token expires (they last a year; AniList now refuses expired ones), syncing silently stops and nothing tells them.
+- Server (`routes/users.ts`): new `GET /users/me/anilist/status` → `{ linked: false }` or `{ linked: true, valid: true | false | null }`. It asks AniList directly (no cache); `null` means AniList didn't answer, so the app stays quiet.
+- App (on `main`'s current UI, so live users get it):
+  - `components/AnilistRelink.tsx`: checks the status when the app opens, after log in, after relinking and when you come back to the tab. If expired, a toast at the top: "your anilist link expired." + why it matters, with **relink anilist** (opens AniList sign-in) and **not now** (asks again in a day).
+  - The header menu shows "Relink Anilist (expired)" and relinks when tapped.
+  - Coming back from AniList now updates the app straight away (before, only storage was updated), which re-checks and takes the toast away.
+  - Fixed the source of "undefined" tokens: logging in saved a missing AniList token, which the browser stored as the text "undefined". It's no longer saved, and old "undefined" values are cleared on start.
+  - Mock mode: log in as `expired` to see the prompt.
+- Tested: server against a throwaway database (not linked / dead token / "undefined" / logged out → right answers); app with fake data (toast shows, menu label, relink opens AniList sign-in, "not now" survives a reload, returning with a new token saves it, hides the toast and the menu says "Anilist linked"). Lint clean, no new type errors (two existing ones in `app/app/_layout.tsx` are on `main` too).
+- Still to do on the 2.0 branch after this merges: the "you" page's AniList row should show the expired state too, and `app/app/_layout.tsx` will need a hand merge.
+- Committed (`45c7bdc`), pushed `feature/anilist-relink-prompt`, opened PR #81 into `main`. Needs a Render redeploy and a web deploy after merge.
+
 ---
 
 ## Next

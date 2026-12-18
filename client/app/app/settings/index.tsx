@@ -1,7 +1,7 @@
 // likh 2.0 "You": account (AniList, theme, log out) and reading settings.
 import { Button, C, t } from "@/components/brand";
 import AccountPanel from "@/components/nav/AccountPanel";
-import { SIDEBAR_MIN_WIDTH } from "@/components/nav/AppNav";
+import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { ServerContext } from "@/context/ServerContext";
 import api from "@/services/AxiosInstance";
 import React, { useContext, useEffect, useState } from "react";
@@ -11,7 +11,7 @@ export default function YouPage()
 {
 	const { isAvailable } = useContext(ServerContext);
 	const { width } = useWindowDimensions();
-	const wide = width >= SIDEBAR_MIN_WIDTH;
+	const wide = width >= WIDE_MIN_WIDTH;
 	const [allowsAdultContent, setAllowsAdultContent] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const [hasChanges, setHasChanges] = useState(false);
@@ -51,7 +51,7 @@ export default function YouPage()
 	};
 
 	return (
-		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: wide ? 40 : 20, paddingBottom: 48 }}>
+		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: wide ? 40 : 20, paddingBottom: wide ? 48 : FLOATING_BAR_SPACE }}>
 			<View style={{ width: "100%", maxWidth: 640, gap: 22 }}>
 				<Text accessibilityRole="header" style={t("xbold", wide ? 44 : 34, C.text, { letterSpacing: wide ? -1.8 : -1.2 })}>
 					you<Text style={{ color: C.accent }}>.</Text>

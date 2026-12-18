@@ -1,4 +1,4 @@
-// Dev-only: versions of a page side by side (web). Currently: navigation + library A vs B.
+// Dev-only: versions of a page side by side (web). Currently: navigation + library, main vs this branch.
 // Each version loads in its own frame at a real desktop or phone width, scaled to fit,
 // so its layout behaves exactly as it would on that screen.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -13,12 +13,17 @@ type Device = keyof typeof DEVICES;
 
 type Version = { key: string; title: string; note: string; src: string };
 
+// Version A is what's on main, served by a separate copy on port 8083
+// (from the likh-main folder next to this repo: `cd ../likh-main/client && npx expo start --web --port 8083`).
+// It's another origin, so log in once inside its frame.
+const MAIN_URL = "http://localhost:8083";
+
 const PAGES: Record<string, { label: string; versions: Version[] }> = {
 	library: {
 		label: "nav + library",
 		versions: [
-			{ key: "a", title: "A · current", note: "sidebar / tab bar, chips over one grid", src: "/app?ui=a" },
-			{ key: "b", title: "B · new idea", note: "top bar / floating capsule, shelves", src: "/app?ui=b" },
+			{ key: "a", title: "A · main (live today)", note: "old header, gradient covers", src: `${MAIN_URL}/app` },
+			{ key: "b", title: "B · likh 2.0", note: "top bar, gallery / shelves / list", src: "/app" },
 		],
 	},
 };

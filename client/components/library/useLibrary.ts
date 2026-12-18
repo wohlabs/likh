@@ -1,15 +1,18 @@
-// Library data shared by every library layout: what you read, your lists, and the actions on them.
+// Your library — what you read, your lists, and the actions on them — loaded once and shared by
+// the library page and the search (LibraryProvider wraps the app in app/app/_layout.tsx).
+import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
 import { addToCustomList, createCustomList, favoriteManga, getCustomLists } from "@/services/custom_lists";
 import { getLibraryMangaThumbnails, getMyListMangaIds, MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 export type Filter = "all" | "favorites" | string; // string = a custom list id
 
-export function useLibrary()
+function useLibraryState()
 {
 	const { isAvailable } = useContext(ServerContext);
+	const { token } = useContext(AuthContext);
 	const [libraryIds, setLibraryIds] = useState<number[]>([]);
 	const [lists, setLists] = useState<ICustomList[]>([]);
 	const [manga, setManga] = useState<Record<number, MangaProps>>({});
@@ -39,10 +42,19 @@ export function useLibrary()
 		setLoading(false);
 	}, []);
 
+	// load for whoever is logged in; forget it all on log out
 	useEffect(() =>
 	{
+		if (!token)
+		{
+			setLibraryIds([]);
+			setLists([]);
+			setManga({});
+			setLoading(true);
+			return;
+		}
 		if (isAvailable) load();
-	}, [isAvailable, load]);
+	}, [isAvailable, token, load]);
 
 	const refreshLists = useCallback(async () =>
 	{
@@ -100,4 +112,20 @@ export function useLibrary()
 		libraryIds, lists, customLists, favList, manga, loading, failed,
 		isFavorite, isInList, load, toggleFavorite, toggleList, createList, idsFor,
 	};
+}
+
+type LibraryState = ReturnType<typeof useLibraryState>;
+const LibraryContext = createContext<LibraryState | null>(null);
+
+export function LibraryProvider({ children }: { children: React.ReactNode })
+{
+	const value = useLibraryState();
+	return React.createElement(LibraryContext.Provider, { value }, children);
+}
+
+export function useLibrary(): LibraryState
+{
+	const lib = useContext(LibraryContext);
+	if (!lib) throw new Error("useLibrary needs <LibraryProvider> above it");
+	return lib;
 }

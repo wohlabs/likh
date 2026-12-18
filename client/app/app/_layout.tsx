@@ -1,7 +1,7 @@
 import { C, F, t } from "@/components/brand";
-import { getUiVariant } from "@/components/dev/uiVariant";
-import { SIDEBAR_MIN_WIDTH, Sidebar, TabBar, WakingBanner } from "@/components/nav/AppNav";
-import { FloatingTabBar, TopBar } from "@/components/nav/AppNavB";
+import { LibraryProvider } from "@/components/library/useLibrary";
+import { FloatingTabBar, TabTransition, TopBar, WakingBanner, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { SearchSheet, SearchSheetProvider } from "@/components/nav/Search";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
@@ -11,7 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { VariableContextProvider } from "nativewind";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect } from "react";
 import { ActivityIndicator, Linking, Text, useWindowDimensions, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
@@ -36,11 +36,10 @@ export default function AppLayout()
 	const path = usePathname();
 	const router = useRouter();
 	const { width } = useWindowDimensions();
-	const [variant] = useState(getUiVariant); // dev-only design comparison; always "a" in production
 
 	const inAuthGroup = segments[0] === "app" && segments[1] === "users";
 	const showNav = !inAuthGroup && !!token;
-	const wide = width >= SIDEBAR_MIN_WIDTH;
+	const wide = width >= WIDE_MIN_WIDTH;
 	const inEditor = path.includes("/edit_note/");
 	// redesigned screens handle a sleeping server themselves; older ones wait behind a panel
 	const handlesWaking = inAuthGroup || path === "/app" || path.startsWith("/app/settings");
@@ -71,22 +70,29 @@ export default function AppLayout()
 	return (
 		<VariableContextProvider value={theme}>
 			<PaperProvider>
-				<View style={{ flex: 1, flexDirection: variant === "b" ? "column" : "row", backgroundColor: C.ink }}>
-					{showNav && wide && (variant === "b" ? <TopBar /> : <Sidebar />)}
-					<View style={{ flex: 1 }}>
-						{!isAvailable && <WakingBanner />}
-						<View style={{ flex: 1 }}>
-							<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }}>
-								<Stack.Screen name="manga/[mangaId]" options={DEEP_SCREEN_HEADER} />
-								<Stack.Screen name="manga/[mangaId]/edit_note/[noteId]" options={DEEP_SCREEN_HEADER} />
-								<Stack.Screen name="custom-lists/index" options={DEEP_SCREEN_HEADER} />
-								<Stack.Screen name="custom-lists/[listId]" options={DEEP_SCREEN_HEADER} />
-							</Stack>
-							{!isAvailable && !handlesWaking && <WaitingPanel />}
+				<LibraryProvider>
+					<SearchSheetProvider>
+						<View style={{ flex: 1, backgroundColor: C.ink }}>
+							{showNav && wide && <TopBar />}
+							<View style={{ flex: 1 }}>
+								{!isAvailable && <WakingBanner />}
+								<View style={{ flex: 1 }}>
+									<TabTransition>
+										<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }}>
+											<Stack.Screen name="manga/[mangaId]" options={DEEP_SCREEN_HEADER} />
+											<Stack.Screen name="manga/[mangaId]/edit_note/[noteId]" options={DEEP_SCREEN_HEADER} />
+											<Stack.Screen name="custom-lists/index" options={DEEP_SCREEN_HEADER} />
+											<Stack.Screen name="custom-lists/[listId]" options={DEEP_SCREEN_HEADER} />
+										</Stack>
+									</TabTransition>
+									{!isAvailable && !handlesWaking && <WaitingPanel />}
+								</View>
+								{showNav && !wide && !inEditor && <FloatingTabBar />}
+							</View>
 						</View>
-						{showNav && !wide && !inEditor && (variant === "b" ? <FloatingTabBar /> : <TabBar />)}
-					</View>
-				</View>
+						{showNav && !wide && <SearchSheet />}
+					</SearchSheetProvider>
+				</LibraryProvider>
 				<Toast config={toastConfig} />
 			</PaperProvider>
 		</VariableContextProvider>
