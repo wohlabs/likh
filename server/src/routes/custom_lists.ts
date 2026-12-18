@@ -3,7 +3,7 @@ import AuthenticateMiddleware from '../middleware/Authentication';
 import { CustomList, ICustomList, MangaItem } from '../models/custom_list.model';
 import { User } from '../models/user.model';
 import { deleteAnilistFavoritesMangaCache, getAnilistFavoritesManga, TOGGLE_ANILIST_FAV } from './anilist';
-import { anilistAuthenticatedRequest, deleteAnilistCache } from '../Utility';
+import { anilistAuthenticatedRequest, deleteAnilistCache, getErrorMessage } from '../Utility';
 
 const router: Router = Router();
 
@@ -102,8 +102,16 @@ router.post(`/favorite/manga`, AuthenticateMiddleware, async (req: Request, res:
 	{
 		if (isFav != anilistFavs.includes(mangaId)) // if different, then toggle. if not, leave it be
 		{
-			await anilistAuthenticatedRequest(TOGGLE_ANILIST_FAV, { mangaId: numMangaId}, user.anilist_token, 0, true)
-			deleteAnilistFavoritesMangaCache(user.anilist_token)
+			try
+			{
+				await anilistAuthenticatedRequest(TOGGLE_ANILIST_FAV, { mangaId: numMangaId}, user.anilist_token, 0, true)
+				deleteAnilistFavoritesMangaCache(user.anilist_token)
+			}
+			catch (err)
+			{
+				// still save the change in likh when AniList refuses it
+				console.error("Could not sync favorite to AniList:", getErrorMessage(err))
+			}
 		}
 	}
 	list.save()
@@ -202,8 +210,16 @@ router.post(`/:listId/manga`, AuthenticateMiddleware, async (req: Request, res: 
 		{
 			if (isIncluded != anilistFavs.includes(mangaId)) // if different, then toggle. if not, leave it be
 			{
-				await anilistAuthenticatedRequest(TOGGLE_ANILIST_FAV, { mangaId: numMangaId}, user.anilist_token, 0, true)
-				deleteAnilistFavoritesMangaCache(user.anilist_token)
+				try
+				{
+					await anilistAuthenticatedRequest(TOGGLE_ANILIST_FAV, { mangaId: numMangaId}, user.anilist_token, 0, true)
+					deleteAnilistFavoritesMangaCache(user.anilist_token)
+				}
+				catch (err)
+				{
+					// still save the change in likh when AniList refuses it
+					console.error("Could not sync favorite to AniList:", getErrorMessage(err))
+				}
 			}
 		}
 	}
