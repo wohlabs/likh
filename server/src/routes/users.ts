@@ -165,13 +165,18 @@ export async function addMangaToLibrary(userId: string, mangaId: number) : Promi
 	}
 
 	let anilistEntry = null;
-	if (user?.anilist_token)
+	const anilistToken = usableAnilistToken(user.anilist_token);
+	if (anilistToken)
 	{
-		const anilistResult = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId }, user.anilist_token as string, 3600);
-		anilistEntry = anilistResult.data.SaveMediaListEntry
-		if (anilistEntry == null)
+		// AniList is extra: if it refuses (e.g. an expired token), still add the manga in likh
+		try
 		{
-			throw Error("Could not update anilist")
+			const anilistResult = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId }, anilistToken, 3600);
+			anilistEntry = anilistResult?.data?.SaveMediaListEntry ?? null;
+		}
+		catch (err)
+		{
+			console.error("Could not add manga on AniList:", getErrorMessage(err));
 		}
 	}
 
@@ -211,7 +216,8 @@ router.post(`/me/manga`, AuthenticateMiddleware, async (req: Request, res: Respo
 	{
 		if (userId && mangaId)
 		{
-			return res.status(200).json(addMangaToLibrary(userId, mangaId))
+			// await, so a failure lands in the catch below instead of crashing the server
+			return res.status(200).json(await addMangaToLibrary(userId, mangaId))
 		}
 		else
 		{
