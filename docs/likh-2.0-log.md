@@ -68,7 +68,81 @@ Iterated with Ria from an inspiration screenshot (bold, dark, sticker style). De
 - Created this log (`docs/likh-2.0-log.md`).
 - Reviewed which routes still need the redesign (see "Next" below).
 
+### Committed the log
+- `80d2c03` Add likh 2.0 work log (pushed to `feature/ui`).
+
+### Log in, sign up, 404 redesign
+- New `client/components/brand.tsx`: shared palette, Outfit type helper, wordmark, yellow highlight, pill button (with loading/disabled). The landing page still has its own copy until the A/B winner is picked.
+- New `client/components/auth/AuthForm.tsx`: one form for both modes, matching the landing page (dark, dot grid, yellow highlight heading).
+  - Log in: "welcome back." Sign up: "start your journal." with "no email needed".
+  - Log in / sign up toggle; switching keeps the typed username. Both old addresses still work (`/app/users/login`, `/app/users/register`).
+  - Show/hide password; Enter moves from username to password, then submits; typed text keeps its case.
+  - Sign up shows the server's password rules live as chips that tick off.
+  - Clear inline errors (empty fields, password rules, server errors); button shows a spinner while waiting.
+  - Sign up now logs you straight in and opens the library (before: sent you back to the login page).
+- `client/app/app/users/login.tsx` and `register.tsx` now just render the shared form.
+- `client/app/+not-found.tsx`: "this page skipped a chapter." with a button home (or to the library when logged in). The old 404 image is no longer used (file kept).
+- Checked in a headless browser at 1280px and 390px: empty-field error, toggle keeps username, sign up → lands in `/app`. Lint clean; no new type errors.
+- Not committed yet.
+
+### Log in / sign up, round 2: step-by-step card with animations
+Based on Ria's inspiration screenshots (centered card, one step at a time). Kept likh's look (wordmark, Outfit, lowercase, white buttons, yellow accent); left out what the server can't do yet (email, Google, passkeys, password reset).
+- Flow: step 1 username → "continue" → step 2 password, with the username locked and a "change" link back.
+- Log in ↔ sign up now switch in place: the two routes became one, `client/app/app/users/[mode].tsx` (`/app/users/login` and `/app/users/register` still work; the address updates without reloading). Typed username, password and step are kept.
+- Animations (Reanimated, respect "reduce motion"): steps slide in from the right (forward) or left (back); the card resizes smoothly; heading and subtitle fade between modes; focus ring fades to yellow; errors slide in and shake the card; password rule chips pop and turn yellow as they're met.
+- Errors with a one-tap fix: no such user → "sign up instead"; username taken → "log in instead"; wrong password → "that password doesn't match."
+- Cursor jumps to the password box after "continue", and back to username after "change".
+- Footer links to the privacy policy ("by creating an account, you agree to the privacy policy" on sign up).
+- `client/components/brand.tsx`: wordmark can be centered; buttons get a proper accessibility label.
+- Mock mode now returns the real server's errors for test names: username `nobody` (not found), password `wrong`, sign up as `taken` (`client/mocks/handlers.ts`).
+- Checked in a headless browser: every path above, card height animating 260→356px, no console errors, desktop and phone. Lint clean, no new type errors.
+- Not committed yet.
+
+### Log in / sign up comparison
+- `/dev/compare` now has a page switch (landing · log in · sign up) next to the desktop/phone switch, and shows 2–3 versions side by side.
+- Log in and sign up show three versions: original (as on `main`), round 1 (bold "welcome back."), round 2 (current step-by-step card).
+- Old versions kept as development-only copies: `client/components/auth/previous/AuthOriginal.tsx`, `AuthBold.tsx`, served by `client/app/dev/auth/[version].tsx`. Delete them once a design is picked.
+- `AuthForm` got a `preview` option so the comparison doesn't jump to the library when logged in.
+- Waiting on Ria's description of how log in / sign up should look.
+
+### Log in / sign up, round 3: headings back, password checklist
+- Ria's call: bring back the round 1 headings in the round 2 card. Log in: "welcome / back." Sign up: "start your / journal." (yellow highlight, centered, fades when switching).
+- Subtitles shortened to match ("pick up where you left off." / "pick a username. no email needed.").
+- Password rules: pills replaced by a two-column checklist with shorter labels (8+ characters, uppercase letter, lowercase letter, number, symbol (like ! or @), no spaces). Each circle fills with a yellow check and pops when met; text brightens.
+- When every rule is met, the list folds into one line: "password looks good." It opens again if a rule breaks.
+- `brand.tsx`: `Highlight` can be centered.
+- Checked at 1280px and 390px, no console errors; lint and type-check clean. Not committed yet.
+
+### 404 page: six versions to compare
+- Ria asked for funnier, better 404 options. Added `client/components/notfound/NotFoundVariants.tsx` with six versions sharing one layout (wordmark, dot grid, "back to home" / "open your library" button, staggered fade-in):
+  - A · current: "this page skipped a chapter."
+  - B · hiatus: pulsing "status: hiatus" badge, "the author says it'll be back. they always say that.", "last update 404 days ago".
+  - C · plot hole: a tilted journal note (ch. 404, #plot-hole #unresolved) that springs in, "plot hole detected."
+  - D · comic strip: three panels ("you clicked a link." → "…" → a "404!!" sound effect that pops in), "this page got cut from the anime adaptation."
+  - E · untranslated: "ページが / 見つかりません" with a TL note: "it says 'page not found.' we checked twice."
+  - F · spoiler: a redacted bar, tap to reveal "…the page never existed."
+- `client/app/+not-found.tsx` shows the chosen version (A for now). Previews at `/dev/404/<version>`; `/dev/compare` has a 404 tab.
+- Restarted the dev server so new routes register. Checked all six at 1280px and 390px; no console errors; real missing pages still return 404. Not committed yet.
+
+### 404 page: Ria's combined version
+- New version ("new"), now the real 404: A's big gray "404" + C's "plot hole / detected." heading + one merged line: "sorry, we know it hurts. the link might be broken, or the page you're looking for never existed. we've noted it." Button and wordmark kept; C's note card left out.
+- Removed versions B (hiatus), D (comic strip) and E (untranslated).
+- Kept A, C and F only for comparison, plus a development-only copy of main's 404 (`client/components/notfound/previous/NotFoundOriginal.tsx`, with the old illustration).
+- `/dev/compare` 404 tab now shows: main · A · C · F · new.
+- Checked: a real missing page returns 404 and shows the new version; removed previews redirect home; no console errors. Not committed yet.
+
+### 404 page: final
+- Ria picked A: big gray "404" + "this page skipped / a chapter." with the line "sorry, we know it hurts. the link might be broken or the page you're looking for never existed."
+- Lives directly in `client/app/+not-found.tsx` (staggered fade-up; "open your library" when logged in, "back to home" otherwise).
+- Deleted the other versions, main's copy and the preview route (`client/components/notfound/`, `client/app/dev/404/`) and removed the 404 tab from `/dev/compare`.
+- Checked at 1280px and 390px: real missing pages return 404 and show it; no console errors; lint and type-check clean. Not committed yet.
+
+### Log in / sign up and 404 finalized, committed
+- Ria marked log in, sign up and 404 as final. Removed the log in / sign up comparison: deleted `client/components/auth/previous/` and `client/app/dev/auth/`, removed the tabs from `/dev/compare` (landing A/B only now), removed `AuthForm`'s preview-only option.
+- New rule from Ria: commit messages are always all lowercase.
+- Committed and pushed to `feature/ui` (see git log for hashes): log in / sign up redesign, 404 redesign, compare page + this log.
+
 ---
 
 ## Next
-Pick the A/B landing winner, then redesign the app screens (Library first).
+Pick the A/B landing winner; then navigation + Library.
