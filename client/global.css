@@ -169,3 +169,13 @@
 .theme-button.text:active {
   background-color: var(--color-elevation-level3);
 }
+/* Landing page: manga-style halftone dots (web) */
+.dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+.dot-grid-ink {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.08) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}

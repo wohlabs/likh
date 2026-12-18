@@ -11,6 +11,13 @@ const api = axios.create({
 	}
 });
 
+// Mock mode for UI work without a server: `npm run mock`. Dev builds only.
+if (__DEV__ && process.env.EXPO_PUBLIC_MOCK === "1")
+{
+	// eslint-disable-next-line @typescript-eslint/no-require-imports
+	require("@/mocks/install").installMocks(api, API_URL);
+}
+
 // Request interceptor to attach token
 api.interceptors.request.use(
 	async (config) => 
