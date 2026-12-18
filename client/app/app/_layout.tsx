@@ -41,6 +41,16 @@ export default function AppLayout()
 			{
 				await AsyncStorage.setItem('anilist_token', anilist);
 				setAnilistToken(anilist);
+				// reload so every screen picks up the linked account
+				if (Platform.OS === 'web')
+				{
+					// drop the #access_token fragment so it isn't re-processed
+					window.location.replace(window.location.pathname);
+				}
+				else
+				{
+					router.replace('/app');
+				}
 			})
 			.catch(error => console.error('Error linking Anilist:', error));
 	};
@@ -186,7 +196,6 @@ export default function AppLayout()
 													{
 														setOptionsVisible(false);
 														linkAnilist();
-														router.replace('/app') // may not be ideal to refresh
 													}
 												}}
 												leadingIcon={() => (
