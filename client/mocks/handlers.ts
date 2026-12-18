@@ -163,8 +163,20 @@ export async function handle(method: string, rawUrl: string, body?: unknown): Pr
 	if (path === "/" && m === "GET") return ok("likh mock server");
 
 	// users
-	if (path === "/users/login" && m === "POST") return ok({ token: MOCK_TOKEN, username: data.username || MOCK_USERNAME, anilist_token: "" });
-	if (path === "/users" && m === "POST") return { status: 201 };
+	// Any username/password logs in, except these, which return the real server's errors:
+	//   username "nobody" → user not found · password "wrong" → incorrect password · sign up as "taken" → already exists
+	if (path === "/users/login" && m === "POST")
+	{
+		const name = String(data.username ?? "").toLowerCase();
+		if (name === "nobody") return { status: 400, data: { error: "User not found" } };
+		if (data.password === "wrong") return { status: 400, data: { error: "Incorrect password" } };
+		return ok({ token: MOCK_TOKEN, username: name || MOCK_USERNAME, anilist_token: "" });
+	}
+	if (path === "/users" && m === "POST")
+	{
+		if (String(data.username ?? "").toLowerCase() === "taken") return { status: 400, data: { error: "User already exists" } };
+		return { status: 201, data: { message: "User registered successfully" } };
+	}
 	if (path === "/users/me/settings") return m === "PUT" ? (Object.assign(db.settings, data), ok(db.settings)) : ok(db.settings);
 	if (path === "/users/me/anilist/link") return ok({});
 	if (path === "/users/me/manga")
