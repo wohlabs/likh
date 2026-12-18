@@ -22,6 +22,9 @@ const C = {
 	soft: "#D4D0C7", // lighter body text
 	softer: "#B9B5AC", // secondary text inside mock-ups
 	dark: "#141414", // text on light stickers
+	beige: "#E4DCC6", // feature cards
+	pink: "#F2A7C9",
+	blue: "#2D3F73",
 	accent: "#F8E04E", // highlighter yellow
 };
 
@@ -233,6 +236,55 @@ function AppPreview({ wide }: { wide: boolean })
 	);
 }
 
+// Four tilted cards, one per feature (fanned on wide screens, a 2×2 grid on phones).
+function FeatureCards({ wide }: { wide: boolean })
+{
+	const cards: { title: string; sub: string; icon: keyof typeof Feather.glyphMap; bg: string; fg: string; sub2: string; rot: number; lift: number }[] = [
+		{ title: "Notes", sub: "pinned to chapters", icon: "edit-3", bg: C.pink, fg: C.dark, sub2: C.dark, rot: -7, lift: 14 },
+		{ title: "Screenshots", sub: "with searchable text", icon: "image", bg: C.blue, fg: C.text, sub2: C.accent, rot: -2, lift: 0 },
+		{ title: "Recaps", sub: "from your own notes", icon: "rotate-ccw", bg: C.panel2, fg: C.text, sub2: C.muted, rot: 2, lift: 0 },
+		{ title: "Lists", sub: "favorites, re-reads, more", icon: "bookmark", bg: C.beige, fg: C.dark, sub2: C.dark, rot: 7, lift: 14 },
+	];
+
+	if (!wide)
+	{
+		return (
+			<View className="flex-row flex-wrap justify-center gap-3">
+				{cards.map((c, idx) => (
+					<View key={c.title} className="rounded-3xl p-4 justify-between" style={[{ backgroundColor: c.bg, width: "47%", aspectRatio: 0.9 }, tilt(idx % 2 ? 3 : -3)]}>
+						<View>
+							<Text style={t("xbold", 24, c.fg, { letterSpacing: -0.6 })}>{c.title}</Text>
+							<Text style={t("medium", 13, c.sub2)}>{c.sub}</Text>
+						</View>
+						<Feather name={c.icon} size={34} color={c.fg} />
+					</View>
+				))}
+			</View>
+		);
+	}
+
+	return (
+		<View className="flex-row justify-center">
+			{cards.map((c, idx) => (
+				<View
+					key={c.title}
+					className="rounded-[28px] p-6 justify-between"
+					style={[
+						{ backgroundColor: c.bg, width: 230, height: 290, marginLeft: idx ? -18 : 0, marginTop: c.lift, zIndex: idx === 1 || idx === 2 ? 2 : 1, boxShadow: "0 20px 40px -20px rgba(0,0,0,0.6)" },
+						tilt(c.rot),
+					]}
+				>
+					<View>
+						<Text style={t("xbold", 30, c.fg, { letterSpacing: -0.9 })}>{c.title}</Text>
+						<Text style={t("medium", 15, c.sub2)}>{c.sub}</Text>
+					</View>
+					<Feather name={c.icon} size={52} color={c.fg} />
+				</View>
+			))}
+		</View>
+	);
+}
+
 function StickerLabel()
 {
 	return (
@@ -415,11 +467,23 @@ export default function LandingB()
 				</View>
 			</View>
 
+			{/* Statement + feature cards */}
+			<View className={`${container} items-center ${wide ? "pt-12 pb-28" : "pt-8 pb-20"}`}>
+				<Text style={t("xbold", mid ? 52 : 36, C.text, { textAlign: "center", letterSpacing: -1.5, lineHeight: mid ? 56 : 40, maxWidth: 820 })}>
+					If you read it,{"\n"}you can <Text style={{ color: C.accent }}>write about it.</Text>
+				</Text>
+				<View className={`w-full ${wide ? "mt-16" : "mt-12"}`}>
+					<FeatureCards wide={wide} />
+				</View>
+			</View>
+
 			{/* How it works */}
 			<View className={container}>
 				<View className={`rounded-[36px] ${mid ? "px-8 py-20" : "px-4 py-14"}`} style={{ backgroundColor: C.panel }}>
 					<StickerLabel />
-					<View style={{ height: mid ? 48 : 32 }} />
+					<Text style={t("xbold", mid ? 48 : 34, C.text, { textAlign: "center", letterSpacing: -1.4, lineHeight: mid ? 52 : 38, marginTop: 26, marginBottom: mid ? 56 : 40 })}>
+						Read it. Write it.{"\n"}Never lose it.
+					</Text>
 					<View className={wide ? "flex-row flex-wrap justify-between gap-y-5" : "gap-4"}>
 						<StepCard wide={wide} n="01" title="Add a manga" body="Search any series, add it to your library, and sort it into lists like favorites or re-reads.">
 							<MiniSearch />
