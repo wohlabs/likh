@@ -1,81 +1,94 @@
-import ThemeButton from '@/components/ThemeButton';
-import { themes, usePersistentTheme } from '@/context/usePersistentTheme';
-import React, {useEffect, useState} from 'react';
-import {View, Text, Switch, Pressable, Alert, ScrollView} from 'react-native';
-import api from '@/services/AxiosInstance';
+// likh 2.0 "You": account (AniList, theme, log out) and reading settings.
+import { Button, C, t } from "@/components/brand";
+import AccountPanel from "@/components/nav/AccountPanel";
+import { SIDEBAR_MIN_WIDTH } from "@/components/nav/AppNav";
+import { ServerContext } from "@/context/ServerContext";
+import api from "@/services/AxiosInstance";
+import React, { useContext, useEffect, useState } from "react";
+import { ScrollView, Switch, Text, useWindowDimensions, View } from "react-native";
 
-const SettingsPage = () => {
-  const [allowsAdultContent, setAllowsAdultContent] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [hasChanges, setHasChanges] = useState(false);
+export default function YouPage()
+{
+	const { isAvailable } = useContext(ServerContext);
+	const { width } = useWindowDimensions();
+	const wide = width >= SIDEBAR_MIN_WIDTH;
+	const [allowsAdultContent, setAllowsAdultContent] = useState(false);
+	const [loaded, setLoaded] = useState(false);
+	const [hasChanges, setHasChanges] = useState(false);
+	const [saving, setSaving] = useState(false);
+	const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        console.log("fetching settings")
-        const response = await api.get('/users/me/settings');
-        setAllowsAdultContent(response.data.allowsAdultContent);
-        setHasChanges(false);
-      } catch (error) {
-        console.error('Error fetching settings:', error);
-      }
-    };
+	useEffect(() =>
+	{
+		if (!isAvailable) return;
+		api.get("/users/me/settings")
+			.then((response) =>
+			{
+				setAllowsAdultContent(!!response.data.allowsAdultContent);
+				setLoaded(true);
+			})
+			.catch((error) => console.error("Error fetching settings:", error));
+	}, [isAvailable]);
 
-    fetchSettings();
-  }, []);
+	const save = async () =>
+	{
+		setSaving(true);
+		setStatus(null);
+		try
+		{
+			await api.put("/users/me/settings", { allowsAdultContent });
+			setHasChanges(false);
+			setStatus({ ok: true, text: "saved." });
+		}
+		catch
+		{
+			setStatus({ ok: false, text: "couldn't save. try again?" });
+		}
+		finally
+		{
+			setSaving(false);
+		}
+	};
 
-  const onToggle = async (onState: boolean) => {
-    setAllowsAdultContent(onState);
-    setHasChanges(true);
-  };
+	return (
+		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: wide ? 40 : 20, paddingBottom: 48 }}>
+			<View style={{ width: "100%", maxWidth: 640, gap: 22 }}>
+				<Text accessibilityRole="header" style={t("xbold", wide ? 44 : 34, C.text, { letterSpacing: wide ? -1.8 : -1.2 })}>
+					you<Text style={{ color: C.accent }}>.</Text>
+				</Text>
 
-  const handleSave = async () => {
-    setSaving(true);
+				<AccountPanel />
 
-    try {
-      await api.put('/users/me/settings', { allowsAdultContent }); 
-
-      Alert.alert('Saved', 'Your settings have been updated.');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to save settings';
-      Alert.alert('Error', message);
-    } finally {
-      setSaving(false);
-      setHasChanges(false);
-    }
-  };
-
-  return (
-    <ScrollView className="flex-1 bg-background px-6 py-5">
-      <Text className="text-2xl font-semibold text-onSurface mb-6">Settings</Text>
-
-      <View className="rounded-2xl border border-surfaceVariant bg-surface p-5 mb-6">
-        <View className="flex-row items-center justify-between">
-          <View className="flex-1 pr-4">
-            <Text className="text-base font-medium text-onSurface">Allow adult content</Text>
-            <Text className="text-sm text-onSurface">Enable this option to see adult content.</Text>
-          </View>
-
-          <Switch
-            value={allowsAdultContent}
-            onValueChange={onToggle}
-            trackColor={{false: themes.dark['--color-onSurface'], true: themes.dark['--color-primary']}}
-            thumbColor={allowsAdultContent ? themes.dark['--color-onSurface'] : themes.dark['--color-onSurface']}
-            activeThumbColor={allowsAdultContent ? themes.dark['--color-onSurface'] : themes.dark['--color-onSurface']}
-          />
-        </View>
-      </View>
-
-      <ThemeButton
-        onPress={handleSave}
-        disabled={saving || !hasChanges}
-        mode="contained"
-        className="w-fit self-end"
-      >
-        {saving ? 'Saving…' : 'Save settings'}
-      </ThemeButton>
-    </ScrollView>
-  );
-};
-
-export default SettingsPage;
+				<View style={{ gap: 10 }}>
+					<Text style={[t("semibold", 13, C.muted, { letterSpacing: 0.6 }), { paddingHorizontal: 6 }]}>reading</Text>
+					<View className="rounded-3xl" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 22, gap: 18 }}>
+						<View className="flex-row items-center gap-4">
+							<View style={{ flex: 1, gap: 2 }}>
+								<Text style={t("semibold", 16, C.text)}>show adult content</Text>
+								<Text style={t("regular", 13, C.muted)}>include 18+ manga in search results.</Text>
+							</View>
+							<Switch
+								accessibilityLabel="show adult content"
+								value={allowsAdultContent}
+								disabled={!loaded}
+								onValueChange={(on) =>
+								{
+									setAllowsAdultContent(on);
+									setHasChanges(true);
+									setStatus(null);
+								}}
+								trackColor={{ false: C.lineStrong, true: C.accent }}
+								thumbColor={C.text}
+								{...{ activeThumbColor: C.dark }}
+							/>
+						</View>
+						<View className="flex-row items-center justify-end gap-3">
+							{status && <Text accessibilityRole="alert" style={t("medium", 14, status.ok ? C.soft : C.error)}>{status.text}</Text>}
+							<Button label="save" onPress={save} loading={saving} disabled={!hasChanges} bg={C.accent} />
+						</View>
+					</View>
+				</View>
+			</View>
+		</ScrollView>
+	);
+}

@@ -1,205 +1,108 @@
-import { LoadingScreen } from "@/components/LoadingScreen";
-import ThemeButton from "@/components/ThemeButton";
-import ThemeText from "@/components/ThemeText";
+import { C, F, t } from "@/components/brand";
+import { SIDEBAR_MIN_WIDTH, Sidebar, TabBar, WakingBanner } from "@/components/nav/AppNav";
 import { toastConfig } from "@/components/ThemeToast";
-import { ThemeMenu, ThemeMenuItem } from "@/components/ThemeMenu";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 import api from "@/services/AxiosInstance";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Stack, useRouter, useSegments } from "expo-router";
-import * as WebBrowser from 'expo-web-browser';
+import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { VariableContextProvider } from "nativewind";
-import { useContext, useEffect, useState } from "react";
-import { Image, Linking, Platform, Text, View } from "react-native";
+import { useContext, useEffect } from "react";
+import { ActivityIndicator, Linking, Text, useWindowDimensions, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
 
+// Old screens that still need a back button until they are redesigned.
+const DEEP_SCREEN_HEADER = {
+	headerShown: true,
+	title: "",
+	headerStyle: { backgroundColor: C.ink },
+	headerTintColor: C.text,
+	headerShadowVisible: false,
+	headerTitleStyle: { fontFamily: F.semibold, fontSize: 17 },
+	headerBackTitle: "back",
+} as const;
+
 export default function AppLayout()
 {
-	const {theme, toggleTheme, themeScheme} = usePersistentTheme()
-	const {token, username, anilistToken, logout} = useContext(AuthContext);
-	const [optionsVisible, setOptionsVisible] = useState<boolean>(false);
+	const { theme } = usePersistentTheme();
+	const { token } = useContext(AuthContext);
+	const { isAvailable } = useContext(ServerContext);
 	const segments = useSegments();
+	const path = usePathname();
 	const router = useRouter();
-	const { isAvailable } = useContext(ServerContext)
-	
-	useEffect(() => 
+	const { width } = useWindowDimensions();
+
+	const inAuthGroup = segments[0] === "app" && segments[1] === "users";
+	const showNav = !inAuthGroup && !!token;
+	const wide = width >= SIDEBAR_MIN_WIDTH;
+	const inEditor = path.includes("/edit_note/");
+	// redesigned screens handle a sleeping server themselves; older ones wait behind a panel
+	const handlesWaking = inAuthGroup || path === "/app" || path.startsWith("/app/settings");
+
+	// AniList sends the token back in the URL fragment (#access_token=…)
+	useEffect(() =>
 	{
-		const handleRedirect = (event:any) => 
+		const handleRedirect = (event: { url: string }) =>
 		{
-			const url = event.url;
-			console.log('Redirected URL:', url);
-			
-			// AniList sends token in URL fragment (#)
-			const [, fragment] = url.split('#');
-			if (fragment) 
-			{
-				const params = new URLSearchParams(fragment);
-				const token = params.get('access_token');
-				if (token) 
-				{
-					api.post('/users/me/anilist/link', { anilist_token: token })
-						.then(async response => 
-						{
-							await AsyncStorage.setItem('anilist_token', token);
-							console.log('Anilist linked successfully:', response.data);
-						})
-						.catch(error => 
-						{
-							console.error('Error linking Anilist:', error);
-						});
-				}
-			}
+			const [, fragment] = event.url.split("#");
+			if (!fragment) return;
+			const anilistToken = new URLSearchParams(fragment).get("access_token");
+			if (!anilistToken) return;
+			api.post("/users/me/anilist/link", { anilist_token: anilistToken })
+				.then(async () => await AsyncStorage.setItem("anilist_token", anilistToken))
+				.catch((error) => console.error("Error linking Anilist:", error));
 		};
-
-		const subscription = Linking.addEventListener('url', handleRedirect);
-		Linking.getInitialURL().then((url) => 
-		{
-			if (url) handleRedirect({ url });
-		});
-
-		return () => 
-		{
-			subscription.remove();
-		};
+		const subscription = Linking.addEventListener("url", handleRedirect);
+		Linking.getInitialURL().then((url) => url && handleRedirect({ url }));
+		return () => subscription.remove();
 	}, []);
 
-	useEffect(() => 
+	useEffect(() =>
 	{
-		const inAuthGroup = segments[0] === "app" && segments[1] === "users";
-		if (!inAuthGroup && !token) 
-		{
-			router.replace("/app/users/login");
-			return;
-		}
-	}, [token, segments, router]);
-	
-	const onTitleClicked = () => 
-	{
-		const inAuthGroup = segments[0] === "app" && segments[1] === "users";
-		if (inAuthGroup)
-		{
-			router.navigate("/")
-		}
-		else
-		{
-			router.navigate("/app/users/login")
-		}
-	}
-
-	const linkAnilist = () => 
-	{
-		const clientId = 30897;
-		const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${clientId}&response_type=token`;
-		// Open the URL in the device's browser
-		WebBrowser.openAuthSessionAsync(authUrl);
-	};
-	
-	if (segments[0] === "app" && !isAvailable)
-	{
-		return (
-			<LoadingScreen text="booting up the server. please wait..." />
-		);
-	}
+		if (!inAuthGroup && !token) router.replace("/app/users/login");
+	}, [token, inAuthGroup, router]);
 
 	return (
-
 		<VariableContextProvider value={theme}>
 			<PaperProvider>
-				<Stack
-					screenOptions={{
-						contentStyle: {backgroundColor: theme["--color-background"]},
-						headerStyle: {
-							backgroundColor: theme["--color-surface"],
-						},
-						headerTintColor: theme["--color-onSurface"],
-						headerLeft: () => <ThemeText className="text-primary text-2xl font-extrabold tracking-wider ml-2" onPress={onTitleClicked}>likh</ThemeText>,
-						headerTitleAlign: "center",
-						headerTitle: () => null,
-						headerRight: () =>
-							(
-								<View className="mr-2 flex-row items-center">
-									{
-										token &&
-										<Ionicons
-											name="bookmarks-sharp"
-											size={24}
-											onPress={() => router.push("/app/custom-lists")}
-											style={{ margin: 10 }}
-											className="text-primary icon-button"
-										/>
-									}
-									<Ionicons
-										size={24}
-										name={themeScheme === "dark" ? 'moon-sharp' : 'sunny-sharp'}
-										onPress={toggleTheme}
-										style={[Platform.OS === 'ios' && {margin: 'auto'}]}
-										className="text-primary auto icon-button"
-									/>
-									{
-										<ThemeMenu
-											visible={optionsVisible}
-											onDismiss={() => setOptionsVisible(false)}
-											anchorPosition="bottom"
-											anchor={
-												<ThemeButton
-													onPress={() => setOptionsVisible(true)}
-													mode="text"
-												>
-													<Ionicons name="person"
-														className="color-onSurfaceVariant"
-													/>
-													<Text
-														className="text-onSurfaceVariant"
-													>{username}</Text>
-												</ThemeButton>
-											}
-										>
-											<ThemeMenuItem 
-												onPress={() => 
-												{
-													if (anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '')
-													{
-														setOptionsVisible(false);
-														linkAnilist();
-														router.replace('/app') // may not be ideal to refresh
-													}
-												}}
-												leadingIcon={() => (
-													<Image
-														source={{ uri: 'https://docs.anilist.co/anilist.png' }}
-														className="w-6 h-6 rounded"
-													/>
-												)}
-												title={anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '' ? "Link your Anilist account" : "Anilist linked"}
-											/>
-											<ThemeMenuItem 
-												onPress={async () => 
-												{
-													setOptionsVisible(false);
-													router.navigate('/app/settings')
-												}} title="Settings" leadingIcon={"cog"}
-											/>
-											<ThemeMenuItem 
-												onPress={async () => 
-												{
-													setOptionsVisible(false);
-													await logout();
-													router.navigate('/app/users/login') // may not be ideal to refresh
-												}} title="Logout" leadingIcon={"logout"}
-											/>
-										</ThemeMenu>
-									}
-								</View>
-							)
-					}}
-				>
-				</Stack>
-				<Toast config={toastConfig}/>
+				<View style={{ flex: 1, flexDirection: "row", backgroundColor: C.ink }}>
+					{showNav && wide && <Sidebar />}
+					<View style={{ flex: 1 }}>
+						{!isAvailable && <WakingBanner />}
+						<View style={{ flex: 1 }}>
+							<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }}>
+								<Stack.Screen name="manga/[mangaId]" options={DEEP_SCREEN_HEADER} />
+								<Stack.Screen name="manga/[mangaId]/edit_note/[noteId]" options={DEEP_SCREEN_HEADER} />
+								<Stack.Screen name="custom-lists/index" options={DEEP_SCREEN_HEADER} />
+								<Stack.Screen name="custom-lists/[listId]" options={DEEP_SCREEN_HEADER} />
+							</Stack>
+							{!isAvailable && !handlesWaking && <WaitingPanel />}
+						</View>
+						{showNav && !wide && !inEditor && <TabBar />}
+					</View>
+				</View>
+				<Toast config={toastConfig} />
 			</PaperProvider>
 		</VariableContextProvider>
-	)
+	);
+}
+
+/** Covers screens that can't work until the server answers. The nav stays usable. */
+function WaitingPanel()
+{
+	return (
+		<View className="absolute inset-0 items-center justify-center gap-4" style={{ backgroundColor: C.ink, padding: 24 }}>
+			<View className="items-center justify-center rounded-full" style={{ width: 56, height: 56, backgroundColor: C.panel2 }}>
+				<Feather name="coffee" size={24} color={C.accent} />
+			</View>
+			<Text style={t("xbold", 24, C.text, { textAlign: "center", letterSpacing: -0.5 })}>the server is waking up.</Text>
+			<Text style={t("regular", 15, C.muted, { textAlign: "center", maxWidth: 340, lineHeight: 22 })}>
+				it naps when no one is around. this page opens as soon as it&apos;s up.
+			</Text>
+			<ActivityIndicator color={C.muted} />
+		</View>
+	);
 }

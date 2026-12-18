@@ -214,7 +214,43 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - `main` now includes PR #72 (notes security fix merged).
 - Committed (`8a9f957`), pushed `fix/anilist-invalid-token`, opened PR #77 into `main`. The server must be redeployed on Render after merging.
 
+## 2026-12-17 (later): merges + navigation and library redesign
+
+### Merges
+- Committed the pending log notes on `feature/ui-nav-library` (`e6b58c1`).
+- Merged `fix/anilist-invalid-token` into `feature/ui-nav-library` (`75c53d7`). ChauLe19 had already merged PR #77 into `main`.
+- Merged PR #73 (`feature/ui-landing-auth-404`) into `main` (`687b4d4`, lowercase message). Nothing deploys from that alone; the web app goes live only with `deploy:prod`. The privacy page placeholders (`CONTACT_EMAIL`, `SERVER_HOST`) are still empty.
+- `feature/ui-nav-library` already contained everything from the landing branch, so that merge had nothing to bring in. Merged `main` back in (`bbb5ffc`) and pushed.
+- Git's default merge messages were amended to lowercase before pushing.
+
+### Navigation (`components/nav/AppNav.tsx`, `app/app/_layout.tsx`)
+- The old header (logo, bookmarks icon, theme toggle, user menu) is replaced by:
+  - **wide screens (≥ 768px):** a slim left sidebar with the wordmark, library and search, plus "you" (avatar, name, "account & settings") pinned to the bottom.
+  - **phones:** a bottom tab bar (library · search · you); the active tab gets a yellow pill. It is hidden in the note editor.
+- Manga pages and lists count as "library", so library stays highlighted there.
+- Old screens that still need a back button (manga page, note editor, list pages) get a minimal dark header with a back arrow until they're redesigned.
+- The sleeping server no longer blocks the whole app: a slim yellow banner says "waking up the server…". The library and you pages wait on their own (skeletons); older screens show a "the server is waking up" panel while the nav stays usable.
+- The AniList sign-in redirect and the log-in guard are unchanged.
+
+### Library (`app/app/index.tsx`, `components/library/`)
+- Header: "library." with counts, a "filter by title" field, and "add manga" (goes to search; a round + button on phones).
+- Chips: all · favorites · each of your lists · + new list (this replaces the separate lists page; the old page is still reachable through "edit list" when a list chip is selected).
+- Cover grid: titles under the covers (no gradient), the column count follows the width, skeletons while loading.
+- Each cover has a heart (favorite) and ⋯ (lists sheet). On hover-capable screens they appear on hover; on touch screens they're always shown; a long press also opens the sheet.
+- Lists sheet: favorites + every list as checkboxes, and "new list with this manga". It is a bottom sheet on phones and a centered card on wide screens. Changes show straight away and are then saved.
+- Empty states for an empty library, no favorites, an empty list, no filter matches, and a load failure (with try again).
+- Lists now also fetch covers of manga that are only in a list (e.g. AniList favorites), so those show under their chip.
+
+### You (`app/app/settings/index.tsx`, `components/nav/AccountPanel.tsx`)
+- "you." page: an account card (name, link AniList / linked, theme, log out), which takes over from the old header menu, plus the "show adult content" switch with an inline "saved." instead of a popup.
+
+### Checked
+- Tested with fake data on a separate port (8082) at 1280px and 390px: library, favorites chip, lists sheet (toggle, create list, new chip), title filter, you page, and the manga page in the shell. No page errors. Type check and lint are clean for all new and changed files.
+- Bug found and fixed while testing: the cover buttons sat inside the cover link, so clicks did nothing on web. They're now separate from the link (also better for screen readers).
+- The real-data copy on 8081 still calls the local server on port 3000.
+- Not committed yet.
+
 ---
 
 ## Next
-Navigation + Library.
+Review navigation + library on localhost, then commit. After that: manga page.
