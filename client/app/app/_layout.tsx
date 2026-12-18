@@ -1,3 +1,4 @@
+import { openAnilistLogin, useAnilistStatus } from "@/components/AnilistRelink";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import ThemeButton from "@/components/ThemeButton";
 import ThemeText from "@/components/ThemeText";
@@ -8,11 +9,9 @@ import { ServerContext } from "@/context/ServerContext";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 import api from "@/services/AxiosInstance";
 import { Ionicons } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, useRouter, useSegments } from "expo-router";
-import * as WebBrowser from 'expo-web-browser';
 import { VariableContextProvider } from "nativewind";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Image, Linking, Platform, Text, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
@@ -20,7 +19,13 @@ import Toast from "react-native-toast-message";
 export default function AppLayout()
 {
 	const {theme, toggleTheme, themeScheme} = usePersistentTheme()
-	const {token, username, anilistToken, logout} = useContext(AuthContext);
+	const {token, username, anilistToken, loading, logout, setAnilistLink} = useContext(AuthContext);
+	const { status: anilistStatus } = useAnilistStatus();
+	const anilistUnlinked = anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '';
+	const anilistExpired = !anilistUnlinked && anilistStatus === "expired";
+	// the redirect listener below is set up once, so it reads the latest setter through a ref
+	const setAnilistLinkRef = useRef(setAnilistLink);
+	setAnilistLinkRef.current = setAnilistLink;
 	const [optionsVisible, setOptionsVisible] = useState<boolean>(false);
 	const segments = useSegments();
 	const router = useRouter();
@@ -44,12 +49,17 @@ export default function AppLayout()
 					api.post('/users/me/anilist/link', { anilist_token: token })
 						.then(async response => 
 						{
-							await AsyncStorage.setItem('anilist_token', token);
+							await setAnilistLinkRef.current(token); // also re-checks the link and clears the "expired" prompt
 							console.log('Anilist linked successfully:', response.data);
 						})
 						.catch(error => 
 						{
 							console.error('Error linking Anilist:', error);
+						})
+						.finally(() =>
+						{
+							// the token is saved now; drop it from the address bar without navigating, so the page carries on as normal
+							if (Platform.OS === "web") window.history.replaceState(null, "", window.location.pathname + window.location.search);
 						});
 				}
 			}
@@ -69,13 +79,14 @@ export default function AppLayout()
 
 	useEffect(() => 
 	{
+		if (loading) return; // the saved login isn't read yet; redirecting now would send a logged-in user to the login page
 		const inAuthGroup = segments[0] === "app" && segments[1] === "users";
 		if (!inAuthGroup && !token) 
 		{
 			router.replace("/app/users/login");
 			return;
 		}
-	}, [token, segments, router]);
+	}, [token, loading, segments, router]);
 	
 	const onTitleClicked = () => 
 	{
@@ -90,14 +101,6 @@ export default function AppLayout()
 		}
 	}
 
-	const linkAnilist = () => 
-	{
-		const clientId = 30897;
-		const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${clientId}&response_type=token`;
-		// Open the URL in the device's browser
-		WebBrowser.openAuthSessionAsync(authUrl);
-	};
-	
 	if (segments[0] === "app" && !isAvailable)
 	{
 		return (
@@ -161,10 +164,10 @@ export default function AppLayout()
 											<ThemeMenuItem 
 												onPress={() => 
 												{
-													if (anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '')
+													if (anilistUnlinked || anilistExpired)
 													{
 														setOptionsVisible(false);
-														linkAnilist();
+														openAnilistLogin();
 														router.replace('/app') // may not be ideal to refresh
 													}
 												}}
@@ -174,7 +177,7 @@ export default function AppLayout()
 														className="w-6 h-6 rounded"
 													/>
 												)}
-												title={anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '' ? "Link your Anilist account" : "Anilist linked"}
+												title={anilistUnlinked ? "Link your Anilist account" : anilistExpired ? "Relink Anilist (expired)" : "Anilist linked"}
 											/>
 											<ThemeMenuItem 
 												onPress={async () => 
