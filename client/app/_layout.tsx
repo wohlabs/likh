@@ -1,4 +1,5 @@
 import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, useFonts } from "@expo-google-fonts/outfit";
+import { AnilistStatusProvider } from "@/components/AnilistRelink";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext, AuthProvider } from "@/context/AuthContext";
@@ -18,14 +19,16 @@ export default function RootLayout()
 		<GestureHandlerRootView>
 			<ServerProvider>
 				<AuthProvider>
-					<ThemeProvider>
-						<KeyboardAvoidingView
-							style={{ flex: 1 }}
-							// behavior={Platform.OS === "ios" ? "padding" : "height"}
-						>
-							<AppGate />
-						</KeyboardAvoidingView>
-					</ThemeProvider>
+					<AnilistStatusProvider>
+						<ThemeProvider>
+							<KeyboardAvoidingView
+								style={{ flex: 1 }}
+								// behavior={Platform.OS === "ios" ? "padding" : "height"}
+							>
+								<AppGate />
+							</KeyboardAvoidingView>
+						</ThemeProvider>
+					</AnilistStatusProvider>
 				</AuthProvider>
 			</ServerProvider>
 		</GestureHandlerRootView>

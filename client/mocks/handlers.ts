@@ -16,6 +16,8 @@ import {
 
 const ANILIST_URL = "https://graphql.anilist.co";
 
+const MOCK_EXPIRED_ANILIST = "mock-expired-anilist-token"; // log in as "expired" to get this one
+
 const db = {
 	library: [...LIBRARY_IDS],
 	notes: seedNotes(),
@@ -170,7 +172,8 @@ export async function handle(method: string, rawUrl: string, body?: unknown): Pr
 		const name = String(data.username ?? "").toLowerCase();
 		if (name === "nobody") return { status: 400, data: { error: "User not found" } };
 		if (data.password === "wrong") return { status: 400, data: { error: "Incorrect password" } };
-		return ok({ token: MOCK_TOKEN, username: name || MOCK_USERNAME, anilist_token: "" });
+		// log in as "expired" to see the "relink anilist" prompt
+		return ok({ token: MOCK_TOKEN, username: name || MOCK_USERNAME, anilist_token: name === "expired" ? MOCK_EXPIRED_ANILIST : "" });
 	}
 	if (path === "/users" && m === "POST")
 	{
@@ -179,6 +182,12 @@ export async function handle(method: string, rawUrl: string, body?: unknown): Pr
 	}
 	if (path === "/users/me/settings") return m === "PUT" ? (Object.assign(db.settings, data), ok(db.settings)) : ok(db.settings);
 	if (path === "/users/me/anilist/link") return ok({});
+	if (path === "/users/me/anilist/status")
+	{
+		// the mock forgets everything on reload, so go by the token the app saved
+		const saved = typeof localStorage !== "undefined" ? localStorage.getItem("anilist_token") : null;
+		return ok(saved === MOCK_EXPIRED_ANILIST ? { linked: true, valid: false } : saved ? { linked: true, valid: true } : { linked: false });
+	}
 	if (path === "/users/me/manga")
 	{
 		if (m === "POST" && !db.library.includes(Number(data.mangaId))) db.library.unshift(Number(data.mangaId));

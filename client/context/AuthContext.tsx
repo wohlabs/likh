@@ -8,7 +8,15 @@ export const AuthContext = createContext({
 	loading: true,
 	login: async (_userData: any) => {},
 	logout: async () => {},
+	setAnilistLink: async (_anilistToken: string) => {},
 });
+
+// a missing token must not be saved: the browser would store it as the text "undefined"
+const saveAnilistToken = async (anilistToken?: string | null) =>
+{
+	if (anilistToken) await AsyncStorage.setItem('anilist_token', anilistToken);
+	else await AsyncStorage.removeItem('anilist_token');
+};
 
 export const AuthProvider = ({ children }: any) => 
 {
@@ -26,7 +34,10 @@ export const AuthProvider = ({ children }: any) =>
 			{
 				const storedToken = await AsyncStorage.getItem('token');
 				const storedUsername = await AsyncStorage.getItem('username');
-				const storedAnilistToken = await AsyncStorage.getItem('anilist_token');
+				const stored = await AsyncStorage.getItem('anilist_token');
+				// clear the "undefined" / "null" text older versions saved
+				const storedAnilistToken = stored && stored !== 'undefined' && stored !== 'null' ? stored : null;
+				if (stored !== storedAnilistToken) await AsyncStorage.removeItem('anilist_token');
 				setToken(storedToken);
 				setUsername(storedUsername);
 				setAnilistToken(storedAnilistToken);
@@ -49,13 +60,10 @@ export const AuthProvider = ({ children }: any) =>
 		{
 			await AsyncStorage.setItem('token', userData.token);
 			await AsyncStorage.setItem('username', userData.username);
-			await AsyncStorage.setItem('anilist_token', userData.anilist_token);
+			await saveAnilistToken(userData.anilist_token);
 			setToken(userData.token);
 			setUsername(userData.username);
-			if (userData.anilist_token !== undefined)
-			{
-				setAnilistToken(userData.anilist_token);
-			}
+			setAnilistToken(userData.anilist_token || null);
 		}
 		catch (error) 
 		{
@@ -80,8 +88,15 @@ export const AuthProvider = ({ children }: any) =>
 		}
 	};
 
+	// after (re)linking AniList
+	const setAnilistLink = async (newToken: string) =>
+	{
+		await saveAnilistToken(newToken);
+		setAnilistToken(newToken || null);
+	};
+
 	return (
-		<AuthContext.Provider value={{ token, username, anilistToken, loading, login, logout }}>
+		<AuthContext.Provider value={{ token, username, anilistToken, loading, login, logout, setAnilistLink }}>
 			{children}
 		</AuthContext.Provider>
 	);

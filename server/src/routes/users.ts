@@ -5,7 +5,7 @@ import AuthenticateMiddleware, { JWT_SECRET } from '../middleware/Authentication
 import { CustomList } from '../models/custom_list.model';
 import { IUser, User } from '../models/user.model';
 import { IUserMediaEntry, USER_MEDIA_ENTRY_MUTATION, UserMediaEntry } from '../models/user_media_status.model';
-import { anilistAuthenticatedRequest } from '../Utility';
+import { anilistAuthenticatedRequest, AnilistInvalidTokenError, getErrorMessage, usableAnilistToken } from '../Utility';
 import { getMangaIdsWithNotes } from './anilist';
 
 const router: Router = Router();
@@ -65,6 +65,35 @@ router.post('/login', async (req: Request, res: Response) =>
 		...(user.anilist_token && { anilist_token: user.anilist_token})
 	});
 });
+
+// is the linked AniList account still usable? AniList tokens expire after a year, and AniList now
+// refuses expired ones, so the app asks here and prompts the user to link again.
+// -> { linked: false } | { linked: true, valid: true | false | null }  (null = AniList didn't answer; don't prompt)
+router.get('/me/anilist/status', AuthenticateMiddleware, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id);
+		const token = usableAnilistToken(user?.anilist_token);
+		if (!token) return res.json({ linked: false });
+		try
+		{
+			// skip the cache: the answer has to reflect the token as it is now
+			await anilistAuthenticatedRequest(`query { Viewer { id } }`, {}, token, 60, true);
+			return res.json({ linked: true, valid: true });
+		}
+		catch (err)
+		{
+			if (err instanceof AnilistInvalidTokenError) return res.json({ linked: true, valid: false });
+			console.error("Could not check AniList link:", getErrorMessage(err));
+			return res.json({ linked: true, valid: null });
+		}
+	}
+	catch (err)
+	{
+		return res.status(500).json({ error: getErrorMessage(err) });
+	}
+})
 
 // link Anilist token
 router.post('/me/anilist/link', AuthenticateMiddleware, async (req: Request, res: Response) =>
