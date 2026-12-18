@@ -248,7 +248,7 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - Tested with fake data on a separate port (8082) at 1280px and 390px: library, favorites chip, lists sheet (toggle, create list, new chip), title filter, you page, and the manga page in the shell. No page errors. Type check and lint are clean for all new and changed files.
 - Bug found and fixed while testing: the cover buttons sat inside the cover link, so clicks did nothing on web. They're now separate from the link (also better for screen readers).
 - The real-data copy on 8081 still calls the local server on port 3000.
-- Not committed yet.
+- Committed (`d93360c`) and pushed to `feature/ui-nav-library`.
 
 ---
 
