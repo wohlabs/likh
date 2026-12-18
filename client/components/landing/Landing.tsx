@@ -1,4 +1,3 @@
-// likh landing page, version B (current): app preview, AniList, AI wording, fewer slogans.
 // likh landing page — bold "sticker book" style, always dark.
 // The app screens behind login stay calmer; they share the font and accent.
 import { AuthContext } from "@/context/AuthContext";
@@ -399,7 +398,7 @@ function StepCard({ n, title, body, children, wide }: { n: string; title: string
 
 // ---------- page ----------
 
-export default function LandingB()
+export default function Landing()
 {
 	const { token } = useContext(AuthContext);
 	const { width } = useWindowDimensions();
@@ -544,20 +543,11 @@ export default function LandingB()
 				<View className={`${container} ${mid ? "flex-row items-center justify-between" : "gap-4"} py-8`}>
 					<View className="gap-2">
 						<Wordmark size={22} />
-						<Text style={t("regular", 13, C.muted)}>© {year} likh · Made for people who read manga</Text>
+						<Text style={t("regular", 13, C.muted)}>© {year} likh · made with 💛 by woh labs</Text>
 					</View>
-					<View className="flex-row gap-6">
-						{[
-							...(token
-								? [{ label: "Open library", onPress: goLibrary }]
-								: [{ label: "Log in", onPress: goLogin }, { label: "Sign up", onPress: goRegister }]),
-							{ label: "Privacy", onPress: () => router.push("/privacy") },
-						].map((l) => (
-							<Pressable key={l.label} onPress={l.onPress} className="hover:opacity-75">
-								<Text style={t("medium", 14, C.soft)}>{l.label}</Text>
-							</Pressable>
-						))}
-					</View>
+					<Pressable accessibilityRole="link" onPress={() => router.push("/privacy")} className="hover:opacity-75">
+						<Text style={t("medium", 14, C.soft)}>Privacy</Text>
+					</Pressable>
 				</View>
 			</View>
 		</ScrollView>

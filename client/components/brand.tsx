@@ -1,6 +1,6 @@
 // likh 2.0 brand pieces shared by the dark pages (auth, 404, privacy…):
 // palette, type helper, wordmark, pill button.
-// The landing page still has its own copy; it moves here once the A/B winner is picked.
+// The landing page (components/landing/Landing.tsx) still has its own copy of the palette and helpers.
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Pressable, Text, TextStyle, ViewStyle } from "react-native";
