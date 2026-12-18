@@ -182,6 +182,38 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - Opened a PR into `main` (see GitHub). Merging does not deploy anything; the web app only goes live with `deploy:prod`.
 - Remaining screens (navigation, library, manga page, note editor, search, lists, settings) will go on a new branch.
 
+## 2026-12-17 (later): new branch `feature/ui-nav-library`
+
+### Branch
+- Created `feature/ui-nav-library` from `feature/ui-landing-auth-404` (so it has the brand pieces) and pushed it. For: navigation + Library.
+
+### Running with real data
+- Ria added env files. Only variable names were inspected, never values.
+  - `server/env` → renamed to `server/.env` (the name the server reads; git-ignored). Has PORT=3000, MONGODB_URI (Atlas cluster "aninote", likely production), PASSWORD_SECRET, JWT_SECRET, GEMINI_API_KEY.
+  - `client/env.production` is an exact copy of the committed `client/.env.production`; left alone.
+  - In development the app falls back to `http://localhost:3000`, which matches the server, so no client env change was needed.
+- Installed server dependencies (`npm ci` in `server/`).
+- Started the real server (`npm run dev` in `server/`): loaded 5 settings, "MongoDB connected", `GET /` → "hello world", protected routes → 401 without login.
+- Started the app normally (`npx expo start --web`, not mock mode). Read-only check: log in as a username that doesn't exist → real server answered 400 and the new form showed "there's no account called … sign up instead". No account was created; nothing written.
+- Caution: the local server uses the production database and `main`'s server code (which still has the notes security bug until PR #72). Anything created, edited or deleted locally changes real data.
+
+### Re-tested PR #72 (notes security fix)
+- Re-ran the 24-check test against a throwaway in-memory database (no real settings or data involved): `fix/notes-auth` (6c69aec) 24/24 passed; `main` (4a4809c) 15/24 (anyone can read or delete a note without logging in, other users can tag/edit it, editing can delete other users' screenshots).
+- Temporary copy and test database removed afterwards; the real server on port 3000 was untouched.
+
+### AniList fix on its own branch `fix/anilist-invalid-token` (server, off `main`)
+- Symptom: manga pages showed "unknown title", no cover, and "add to library" even with notes. Server log: `AniList request failed: Bad Request`.
+- Cause: AniList now answers **400 "Invalid token"** whenever a request carries a bad token. That covers expired ones (AniList tokens last 1 year), plus the text "undefined" or an empty value the app sometimes sends. Before, AniList ignored a bad token on public data. Tested directly: the same query works without a token and fails with `Bearer undefined`.
+- Fix (server only, 4 files, in a separate worktree `../likh-anilist-fix` so this branch is untouched):
+  - `Utility.ts`: never send "", "undefined" or "null" as a token. Read AniList's error message instead of just "Bad Request". Raise a clear `AnilistInvalidTokenError` for dead tokens.
+  - `routes/manga.ts`: if AniList rejects the token, ask again without it (manga details are public). If AniList fails while a saved copy exists, serve the saved copy instead of an error.
+  - `routes/custom_lists.ts`: a failed AniList favorite sync no longer crashes the request (it used to hang); the favorite is still saved in likh.
+  - `routes/media_entry.ts`: same for reading status. A dead token counts as "not linked", so a local entry is never deleted because AniList couldn't be read.
+- Tested against a throwaway in-memory database (no real data): manga with token "", "undefined", "null" and a fake expired token → 200 with title and cover. Throwaway user with a dead AniList token: favorite → 200 and saved, status save/read → 200. Type check passes, no new lint errors.
+- Noticed, not changed: saving a reading status for a manga not yet in the library always stores "PLANNING" unless AniList answers (already in `main`).
+- `main` now includes PR #72 (notes security fix merged).
+- Committed (`8a9f957`), pushed `fix/anilist-invalid-token`, opened PR #77 into `main`. The server must be redeployed on Render after merging.
+
 ---
 
 ## Next
