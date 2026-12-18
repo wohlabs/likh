@@ -7,8 +7,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint app components context services types",
-    "lint:fix": "expo lint app components context services types --fix",
+    "mock": "EXPO_PUBLIC_MOCK=1 expo start --web",
+    "lint": "expo lint app components context services types mocks",
+    "lint:fix": "expo lint app components context services types mocks --fix",
     "deploy:dev": "npx expo export --platform web && eas deploy",
     "deploy:prod": "npx expo export --platform web && eas deploy --prod",
     "test": "jest --watchAll"
