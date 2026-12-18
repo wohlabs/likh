@@ -163,7 +163,20 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 ### Committed logo fix and landing changes
 - Committed and pushed to `feature/ui`: the logo fix and the landing B changes (see git log). `client/env.production` and `server/env` (not created by Claude) left out of every commit.
 
+### Landing page finalized (B)
+- Ria picked B. Deleted `client/components/landing/LandingA.tsx` and the compare page (`client/app/dev/compare.tsx`); `?v=a` no longer does anything.
+- Renamed `LandingB.tsx` → `client/components/landing/Landing.tsx`; `client/app/index.tsx` just renders it.
+- Checked `/` and `/?v=a` both show the landing page with the app preview and cards; no console errors. Not committed yet.
+
+### Landing footer simplified
+- Explained to Ria: the header/footer/button differences seen in the A/B comparison came from being logged in (mock login remembered in the browser), not from the designs. Logged-in visitors see "open library" / "open your library"; new visitors see "log in", "get started", "start your journal". Kept that behavior.
+- Footer now: wordmark, "© 2026 likh · made with 💛 by woh labs" (the device's own 💛 emoji, swapped in for an Ionicons heart at Ria's request), and a single "privacy" link for everyone. Replaced "made for people who read manga" and the log in / sign up / open library links.
+- Checked logged out, logged in, and on a phone; privacy link opens `/privacy`; no console errors. Not committed yet.
+
+### Committed landing finalization
+- Committed and pushed to `feature/ui`: landing A and the compare page removed, B renamed to `Landing.tsx`, new footer. Env files left out.
+
 ---
 
 ## Next
-Pick the A/B landing winner; then navigation + Library.
+Navigation + Library.
