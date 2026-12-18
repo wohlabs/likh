@@ -250,7 +250,16 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - The real-data copy on 8081 still calls the local server on port 3000.
 - Committed (`d93360c`) and pushed to `feature/ui-nav-library`.
 
+### Navigation + library: version B to compare
+- Brainstormed and built a second version, behind a dev-only switch (`?ui=b`, kept per tab or frame in `window.name`; production always gets A):
+  - **Navigation B** (`components/nav/AppNavB.tsx`): wide screens get a slim top bar (wordmark, a library | search capsule, your name + avatar for "you") instead of the sidebar, so covers get the whole width. Phones get a floating capsule tab bar; only the active tab shows its label.
+  - **Library B** (`components/library/LibraryB.tsx`): "hi ria." greeting, then shelves you scroll sideways (favorites, each list, everything) with "see all", plus a dashed "new shelf" button. A view switch offers shelves | grid | list. The list view is compact rows with the lists each manga is in, a heart and ⋯. Empty shelves say how to fill them.
+- Library data moved into a shared hook (`components/library/useLibrary.ts`) used by both versions; version A moved to `components/library/LibraryA.tsx` unchanged in look.
+- Brought back `/dev/compare` (dev only), now set up for nav + library: A on the left, B on the right, with desktop and phone switches.
+- Checked with fake data at 1280px and 390px: shelves, grid and list views, and B stays on after opening a manga. No page errors; lint and types clean for the changed files.
+- Committed and pushed to `feature/ui-nav-library`.
+
 ---
 
 ## Next
-Review navigation + library on localhost, then commit. After that: manga page.
+Ria picks A or B (or a mix) for nav + library at /dev/compare. After that: manga page.

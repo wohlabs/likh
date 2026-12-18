@@ -1,5 +1,7 @@
 import { C, F, t } from "@/components/brand";
+import { getUiVariant } from "@/components/dev/uiVariant";
 import { SIDEBAR_MIN_WIDTH, Sidebar, TabBar, WakingBanner } from "@/components/nav/AppNav";
+import { FloatingTabBar, TopBar } from "@/components/nav/AppNavB";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
@@ -9,7 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { VariableContextProvider } from "nativewind";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Text, useWindowDimensions, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
@@ -34,6 +36,7 @@ export default function AppLayout()
 	const path = usePathname();
 	const router = useRouter();
 	const { width } = useWindowDimensions();
+	const [variant] = useState(getUiVariant); // dev-only design comparison; always "a" in production
 
 	const inAuthGroup = segments[0] === "app" && segments[1] === "users";
 	const showNav = !inAuthGroup && !!token;
@@ -68,8 +71,8 @@ export default function AppLayout()
 	return (
 		<VariableContextProvider value={theme}>
 			<PaperProvider>
-				<View style={{ flex: 1, flexDirection: "row", backgroundColor: C.ink }}>
-					{showNav && wide && <Sidebar />}
+				<View style={{ flex: 1, flexDirection: variant === "b" ? "column" : "row", backgroundColor: C.ink }}>
+					{showNav && wide && (variant === "b" ? <TopBar /> : <Sidebar />)}
 					<View style={{ flex: 1 }}>
 						{!isAvailable && <WakingBanner />}
 						<View style={{ flex: 1 }}>
@@ -81,7 +84,7 @@ export default function AppLayout()
 							</Stack>
 							{!isAvailable && !handlesWaking && <WaitingPanel />}
 						</View>
-						{showNav && !wide && !inEditor && <TabBar />}
+						{showNav && !wide && !inEditor && (variant === "b" ? <FloatingTabBar /> : <TabBar />)}
 					</View>
 				</View>
 				<Toast config={toastConfig} />
