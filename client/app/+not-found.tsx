@@ -21,7 +21,7 @@ export default function NotFoundPage()
 			<Stack.Screen options={{ headerShown: false, title: "page not found · likh" }} />
 
 			<View className={mid ? "px-10 pt-8" : "px-5 pt-6"}>
-				<Wordmark size={26} onPress={() => router.navigate("/")} />
+				<Wordmark size={26} onPress={() => router.dismissTo("/")} />
 			</View>
 
 			<View className="flex-1 justify-center items-center px-5 py-14">

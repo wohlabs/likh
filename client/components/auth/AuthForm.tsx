@@ -297,7 +297,7 @@ export default function AuthForm()
 
 			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop: Math.max(48, height * 0.12) }}>
 				<View className="w-full items-center" style={{ maxWidth: 440 }}>
-					<Wordmark size={30} align="center" onPress={() => router.navigate("/")} />
+					<Wordmark size={30} align="center" onPress={() => router.dismissTo("/")} />
 
 					<Animated.View key={`title-${mode}`} entering={fade} className="items-center gap-1" style={{ marginTop: 28 }}>
 						<Text accessibilityRole="header" style={t("xbold", mid ? 48 : 40, C.text, { letterSpacing: -1.6, lineHeight: mid ? 52 : 44, textAlign: "center" })}>
