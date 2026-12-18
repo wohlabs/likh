@@ -43,6 +43,16 @@ const router: Router = Router();
 
 router.use(express.json())
 
+/**
+ * Finds a note only if it belongs to the given user. Someone else's note comes
+ * back as null, the same as a missing one, so its existence isn't revealed.
+ */
+async function findOwnNote(noteId: string, userId?: string)
+{
+	if (!userId || !Types.ObjectId.isValid(noteId) || !Types.ObjectId.isValid(userId)) return null;
+	return Note.findOne({ _id: noteId, userId }).exec();
+}
+
 
 /**
  * Pre-processes an image buffer to fit inside max dimensions safely.
@@ -164,12 +174,17 @@ router.post(`/ocr`, upload.array('images', 1), AuthenticateMiddleware, async (re
 })
 
 // edit note
-router.patch(`/:id`, upload.array('images', 10), AuthenticateMiddleware, async (req: Request, res: Response) =>
+router.patch(`/:id`, AuthenticateMiddleware, upload.array('images', 10), async (req: Request, res: Response) =>
 {
 	const userId = req.user?.id;
-	const noteId = req.params?.id;
-	const { mangaId, startChapter, endChapter, text, tags, deletedImageIds, ocrTexts } = req.body
-	const deletedImageObjectIds = (JSON.parse(deletedImageIds) as string[]).map(id => new Types.ObjectId(id));
+	const { startChapter, endChapter, text, tags, deletedImageIds, ocrTexts } = req.body
+
+	const note = await findOwnNote(req.params.id, userId);
+	if (!note) return res.sendStatus(404)
+
+	// Only images that belong to this note can be deleted through it.
+	const deletedIds = new Set(JSON.parse(deletedImageIds) as string[]);
+	const deletedImageObjectIds = note.images.filter(imageId => deletedIds.has(imageId.toString()));
 	const ocrTextsObj = JSON.parse(ocrTexts)
 
 	const newImageIds: Types.ObjectId[] = [];
@@ -214,28 +229,22 @@ router.patch(`/:id`, upload.array('images', 10), AuthenticateMiddleware, async (
 		return res.status(500).json({ error: getErrorMessage(err) })
 	}
 
-	const note = await Note.findById(req.params.id).exec()
-	if (note)
+	note.images = note.images.filter(imageId => !deletedIds.has(imageId.toString()))
+	note.images.push(...newImageIds);
+	note.startChapter = startChapter;
+	note.endChapter = endChapter;
+	note.text = text;
+	note.modifiedAt = new Date();
+	note.tags = tags ? [...new Set(tags as string[])] : [];
+
+	if ((!note.images || note.images.length === 0) && (!note.text || note.text.length === 0)) return res.status(400).json('Invalid note')
+
+	for (const objId of deletedImageObjectIds)
 	{
-		note.images = note.images.filter(imageId => !deletedImageIds.includes(imageId.toString()))
-		note.images.push(...newImageIds);
-		note.startChapter = startChapter;
-		note.endChapter = endChapter;
-		note.text = text;
-		note.modifiedAt = new Date();
-		note.tags = tags ? [...new Set(tags as string[])] : [];
-
-		if ((!note.images || note.images.length === 0) && (!note.text || note.text.length === 0)) return res.status(400).json('Invalid note')
-
-		for (const objId of deletedImageObjectIds)
-		{
-			getGFSBucket()?.delete(objId);
-		}
-		await note.save()
-		return res.json({...note, ocrText: ocrText});
+		getGFSBucket()?.delete(objId);
 	}
-
-	return res.sendStatus(404)
+	await note.save()
+	return res.json({...note, ocrText: ocrText});
 })
 
 // get notes
@@ -278,11 +287,11 @@ router.get(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 })
 
 // get note of id
-router.get(`/:id`, async (req: Request, res: Response) =>
+router.get(`/:id`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
 	try
 	{
-		const note = await Note.findById(req.params.id).exec()
+		const note = await findOwnNote(req.params.id, req.user?.id)
 		if (note === null)
 		{
 			throw Error("Note not found")
@@ -306,7 +315,7 @@ router.post(`/:id/tags`, AuthenticateMiddleware, async (req: Request, res: Respo
 			return res.status(400).json({ error: "Tag must be a non-empty string" });
 		}
 
-		const note = await Note.findById(noteId).exec();
+		const note = await findOwnNote(noteId, req.user?.id);
 		if (!note) {
 			return res.status(404).json({ error: "Note not found" });
 		}
@@ -334,7 +343,7 @@ router.delete(`/:id/tags/:tag`, AuthenticateMiddleware, async (req: Request, res
 		const noteId = req.params.id;
 		const tag = decodeURIComponent(req.params.tag);
 
-		const note = await Note.findById(noteId).exec();
+		const note = await findOwnNote(noteId, req.user?.id);
 		if (!note) {
 			return res.status(404).json({ error: "Note not found" });
 		}
@@ -354,14 +363,12 @@ router.delete(`/:id/tags/:tag`, AuthenticateMiddleware, async (req: Request, res
 	}
 })
 
-router.delete(`/:id`, async (req: Request, res: Response) =>
+router.delete(`/:id`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
 	try
 	{
-		const itemId = req.params.id;
-
-		// 1️⃣ Find the item first
-		const item = await Note.findById(itemId);
+		// 1️⃣ Find the item first, only if it belongs to the logged-in user
+		const item = await findOwnNote(req.params.id, req.user?.id);
 		if (!item) return res.status(404).json({ error: "Item not found" });
 
 		// 2️⃣ Delete files from GridFS
@@ -382,7 +389,7 @@ router.delete(`/:id`, async (req: Request, res: Response) =>
 				}
 			}
 		}
-		await Note.findByIdAndDelete(req.params.id)
+		await item.deleteOne()
 		return res.sendStatus(204)
 	} catch
 	{
