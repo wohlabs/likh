@@ -173,8 +173,9 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - Footer now: wordmark, "© 2026 likh · made with 💛 by woh labs" (the device's own 💛 emoji, swapped in for an Ionicons heart at Ria's request), and a single "privacy" link for everyone. Replaced "made for people who read manga" and the log in / sign up / open library links.
 - Checked logged out, logged in, and on a phone; privacy link opens `/privacy`; no console errors. Not committed yet.
 
-### Committed landing finalization
-- Committed and pushed to `feature/ui`: landing A and the compare page removed, B renamed to `Landing.tsx`, new footer. Env files left out.
+### Committed landing finalization (with a slip)
+- A `git add` failed partway, so `79e9f34` ("update work log") went out with the landing A / compare page deletions and the rename but without the code using them, which briefly left `feature/ui` on GitHub with a homepage importing deleted files.
+- Fixed right away with `7367c85` ("keep landing b as the only landing page"): `app/index.tsx`, `brand.tsx` and the new footer. Not force-pushed, so history keeps both commits. Env files left out.
 
 ---
 
