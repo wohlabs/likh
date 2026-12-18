@@ -1,7 +1,7 @@
 # likh 2.0 — work log
 
 Every change made for the likh 2.0 redesign, newest at the bottom.
-Branches: `feature/ui` (redesign, UI only), `main` (production, never pushed to directly).
+Branches: `feature/ui-landing-auth-404` (this first redesign batch, UI only; called `feature/ui` until 2026-12-17), `main` (production, never pushed to directly).
 Times are US Eastern.
 
 ---
@@ -176,6 +176,11 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 ### Committed landing finalization (with a slip)
 - A `git add` failed partway, so `79e9f34` ("update work log") went out with the landing A / compare page deletions and the rename but without the code using them, which briefly left `feature/ui` on GitHub with a homepage importing deleted files.
 - Fixed right away with `7367c85` ("keep landing b as the only landing page"): `app/index.tsx`, `brand.tsx` and the new footer. Not force-pushed, so history keeps both commits. Env files left out.
+
+### Branch renamed, PR opened
+- Renamed `feature/ui` → `feature/ui-landing-auth-404` (local and GitHub; old remote branch deleted) so the name matches what's on it: landing page, log in / sign up, 404 (plus mock mode, dev gallery and the draft privacy page).
+- Opened a PR into `main` (see GitHub). Merging does not deploy anything; the web app only goes live with `deploy:prod`.
+- Remaining screens (navigation, library, manga page, note editor, search, lists, settings) will go on a new branch.
 
 ---
 
