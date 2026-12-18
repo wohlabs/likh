@@ -2,7 +2,7 @@ import express, { Request, Response, Router } from 'express';
 import AuthenticateMiddleware from '../middleware/Authentication';
 import { User } from '../models/user.model';
 import { USER_MEDIA_ENTRY_MUTATION, USER_MEDIA_ENTRY_QUERY, UserMediaEntry } from '../models/user_media_status.model';
-import { anilistAuthenticatedRequest, getCache } from '../Utility';
+import { anilistAuthenticatedRequest, getCache, getErrorMessage, usableAnilistToken } from '../Utility';
 
 const router: Router = Router();
 
@@ -15,11 +15,21 @@ router.get(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 	const { mangaId } = req.query
 	const entry = await UserMediaEntry.findOne({ userId, mangaId });
 	const user = await User.findById(userId);
+		const anilistToken = usableAnilistToken(user?.anilist_token);
 	if (!entry)
 	{
-		if (user?.anilist_token)
+		if (anilistToken)
 		{
-			const result = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, user.anilist_token as string, 3600);
+			let result;
+			try
+			{
+				result = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, anilistToken, 3600);
+			}
+			catch (err)
+			{
+				console.error("Could not read AniList entry:", getErrorMessage(err))
+				return res.status(200).json(null)
+			}
 			if (result.data.Media.mediaListEntry == null)
 			{
 				return res.status(200).json(null)
@@ -40,12 +50,24 @@ router.get(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 	else
 	{
 		// if anilist is linked, sync its data to ours
-		if (user?.anilist_token)
+		if (anilistToken)
 		{ // determines if cache has expires. if yes, overwrite current entry with anilist data
-			const cached = await getCache(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, user?.anilist_token);
+			const cached = await getCache(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, anilistToken);
+			let result = null;
 			if (!cached)
 			{
-				const result = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, user.anilist_token as string, 3600);
+				try
+				{
+					result = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_QUERY, { id: mangaId }, anilistToken, 3600);
+				}
+				catch (err)
+				{
+					// keep showing our own copy when AniList can't be read
+					console.error("Could not sync AniList entry:", getErrorMessage(err))
+				}
+			}
+			if (result)
+			{
 				if (result.data.Media.mediaListEntry == null) // TODO: make sure this means deleted
 				{
 					await entry.deleteOne()
@@ -77,14 +99,19 @@ router.post(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 	try
 	{
 		const user = await User.findById(userId);
+		const anilistToken = usableAnilistToken(user?.anilist_token);
 		let anilistEntry = null;
-		if (user?.anilist_token)
+		if (anilistToken)
 		{
-			const anilistResult = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId, status, score }, user.anilist_token as string, 3600);
-			anilistEntry = anilistResult.data.SaveMediaListEntry
-			if (anilistEntry == null)
+			try
 			{
-				throw Error("Could not update anilist")
+				const anilistResult = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId, status, score }, anilistToken, 3600);
+				anilistEntry = anilistResult.data.SaveMediaListEntry
+			}
+			catch (err)
+			{
+				// still save the change in likh when AniList refuses it
+				console.error("Could not update AniList entry:", getErrorMessage(err))
 			}
 		}
 		const entry = await UserMediaEntry.findOne({ userId, mangaId });
