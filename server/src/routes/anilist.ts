@@ -2,7 +2,7 @@ import express, { Request, Response } from "express";
 import { jwtDecode } from "jwt-decode";
 import { INote } from "../models/note.model";
 import { User } from '../models/user.model';
-import { anilistAuthenticatedRequest, anilistRequest, deleteAnilistCache } from "../Utility";
+import { anilistAuthenticatedRequest, anilistRequest, deleteAnilistCache, usableAnilistToken } from "../Utility";
 
 const router = express.Router();
 router.use(express.json())
@@ -95,9 +95,17 @@ export const getMangaData = async (mangaIds: number[]) : Promise<any[]> =>
 
 export const getMangaIdsWithNotes = async (user_id: string) : Promise<string[]> =>
 {
-	const accessToken = (await User.findById(user_id))?.anilist_token;
-	if (accessToken === undefined || accessToken.length === 0) return []
-	const userId = getUserIdFromToken(accessToken);
+	const accessToken = usableAnilistToken((await User.findById(user_id))?.anilist_token);
+	if (!accessToken) return []
+	let userId;
+	try
+	{
+		userId = getUserIdFromToken(accessToken);
+	}
+	catch
+	{
+		return [] // not a readable AniList token: show the likh library without AniList
+	}
 	const query = `query ($userId: Int){
 			MediaListCollection(userId: $userId, type: MANGA) {
 				lists {
