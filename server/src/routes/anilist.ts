@@ -97,7 +97,6 @@ export const getMangaIdsWithNotes = async (user_id: string) : Promise<string[]> 
 {
 	const accessToken = (await User.findById(user_id))?.anilist_token;
 	if (accessToken === undefined || accessToken.length === 0) return []
-	const userId = getUserIdFromToken(accessToken);
 	const query = `query ($userId: Int){
 			MediaListCollection(userId: $userId, type: MANGA) {
 				lists {
@@ -109,9 +108,10 @@ export const getMangaIdsWithNotes = async (user_id: string) : Promise<string[]> 
 				}
 			}
 		}`;
-	const variables = {userId : userId};
 	try
 	{
+		// inside the try: a token that can't be decoded must not break the whole library
+		const variables = {userId : getUserIdFromToken(accessToken)};
 		const data = await anilistAuthenticatedRequest(query, variables, accessToken, 3600);
 		const mangaIds = data.data.MediaListCollection.lists.flatMap((list: any) =>
 			list.entries

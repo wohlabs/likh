@@ -19,7 +19,7 @@ import Toast from "react-native-toast-message";
 export default function AppLayout()
 {
 	const {theme, toggleTheme, themeScheme} = usePersistentTheme()
-	const {token, username, anilistToken, logout, setAnilistLink} = useContext(AuthContext);
+	const {token, username, anilistToken, loading, logout, setAnilistLink} = useContext(AuthContext);
 	const { status: anilistStatus } = useAnilistStatus();
 	const anilistUnlinked = anilistToken == null || anilistToken === undefined || anilistToken === "undefined" || anilistToken === '';
 	const anilistExpired = !anilistUnlinked && anilistStatus === "expired";
@@ -55,6 +55,11 @@ export default function AppLayout()
 						.catch(error => 
 						{
 							console.error('Error linking Anilist:', error);
+						})
+						.finally(() =>
+						{
+							// the token is saved now; drop it from the address bar without navigating, so the page carries on as normal
+							if (Platform.OS === "web") window.history.replaceState(null, "", window.location.pathname + window.location.search);
 						});
 				}
 			}
@@ -74,13 +79,14 @@ export default function AppLayout()
 
 	useEffect(() => 
 	{
+		if (loading) return; // the saved login isn't read yet; redirecting now would send a logged-in user to the login page
 		const inAuthGroup = segments[0] === "app" && segments[1] === "users";
 		if (!inAuthGroup && !token) 
 		{
 			router.replace("/app/users/login");
 			return;
 		}
-	}, [token, segments, router]);
+	}, [token, loading, segments, router]);
 	
 	const onTitleClicked = () => 
 	{

@@ -107,7 +107,7 @@ router.post('/me/anilist/link', AuthenticateMiddleware, async (req: Request, res
 		if (user)
 		{
 			user.anilist_token = anilist_token
-			user.save()
+			await user.save()
 			res.sendStatus(200)
 		}
 		else
