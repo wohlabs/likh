@@ -17,55 +17,72 @@ import { Image, Linking, Platform, Text, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
 
+// lets the web popup hand the redirect back to the opener
+WebBrowser.maybeCompleteAuthSession();
+
 export default function AppLayout()
 {
 	const {theme, toggleTheme, themeScheme} = usePersistentTheme()
-	const {token, username, anilistToken, logout} = useContext(AuthContext);
+	const {token, username, anilistToken, setAnilistToken, logout} = useContext(AuthContext);
 	const [optionsVisible, setOptionsVisible] = useState<boolean>(false);
 	const segments = useSegments();
 	const router = useRouter();
 	const { isAvailable } = useContext(ServerContext)
 	
+	const handleRedirect = (event: { url: string }) => 
+	{
+		// AniList sends token in URL fragment (#)
+		const [, fragment] = event.url.split('#');
+		if (!fragment) return;
+		const anilist = new URLSearchParams(fragment).get('access_token');
+		if (!anilist) return;
+		api.post('/users/me/anilist/link', { anilist_token: anilist })
+			.then(async () => 
+			{
+				await AsyncStorage.setItem('anilist_token', anilist);
+				setAnilistToken(anilist);
+			})
+			.catch(error => console.error('Error linking Anilist:', error));
+	};
+
 	useEffect(() => 
 	{
-		const handleRedirect = (event:any) => 
-		{
-			const url = event.url;
-			console.log('Redirected URL:', url);
-			
-			// AniList sends token in URL fragment (#)
-			const [, fragment] = url.split('#');
-			if (fragment) 
-			{
-				const params = new URLSearchParams(fragment);
-				const token = params.get('access_token');
-				if (token) 
-				{
-					api.post('/users/me/anilist/link', { anilist_token: token })
-						.then(async response => 
-						{
-							await AsyncStorage.setItem('anilist_token', token);
-							console.log('Anilist linked successfully:', response.data);
-						})
-						.catch(error => 
-						{
-							console.error('Error linking Anilist:', error);
-						});
-				}
-			}
-		};
-
 		const subscription = Linking.addEventListener('url', handleRedirect);
 		Linking.getInitialURL().then((url) => 
 		{
 			if (url) handleRedirect({ url });
 		});
-
-		return () => 
-		{
-			subscription.remove();
-		};
+		return () => subscription.remove();
 	}, []);
+
+	useEffect(() => 
+	{
+		if (!token || !anilistToken || anilistToken === "undefined") return;
+		console.log(token, anilistToken)
+		api.get('/users/me/anilist/status')
+			.then(({ data }) => 
+			{
+				if (data.linked && !data.valid)
+				{
+					Toast.show({
+						type: 'anilistExpired',
+						text1: 'Your Anilist token has expired',
+						text2: 'Please log in to Anilist again to keep syncing.',
+						position: 'top',
+						autoHide: false,
+						props: {
+							actionLabel: 'Relogin to Anilist',
+							onAction: () => 
+							{
+								Toast.hide();
+								linkAnilist();
+							},
+						},
+					});
+				}
+			})
+			.catch(() => {}); // can't verify right now, so stay quiet
+	}, [token, anilistToken]);
 
 	useEffect(() => 
 	{
@@ -92,10 +109,14 @@ export default function AppLayout()
 
 	const linkAnilist = () => 
 	{
-		const clientId = 30897;
+		// AniList only redirects to the URL registered on the client, so dev uses its own client id
+		const clientId = process.env.EXPO_PUBLIC_ANILIST_CLIENT_ID ?? 32540;
 		const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${clientId}&response_type=token`;
 		// Open the URL in the device's browser
-		WebBrowser.openAuthSessionAsync(authUrl);
+		WebBrowser.openAuthSessionAsync(authUrl).then((result) => 
+		{
+			if (result.type === 'success') handleRedirect(result);
+		});
 	};
 	
 	if (segments[0] === "app" && !isAvailable)

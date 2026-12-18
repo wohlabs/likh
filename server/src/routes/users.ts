@@ -5,7 +5,7 @@ import AuthenticateMiddleware, { JWT_SECRET } from '../middleware/Authentication
 import { CustomList } from '../models/custom_list.model';
 import { IUser, User } from '../models/user.model';
 import { IUserMediaEntry, USER_MEDIA_ENTRY_MUTATION, UserMediaEntry } from '../models/user_media_status.model';
-import { anilistAuthenticatedRequest } from '../Utility';
+import { AnilistInvalidTokenError, anilistAuthenticatedRequest, usableAnilistToken } from '../Utility';
 import { getMangaIdsWithNotes } from './anilist';
 
 const router: Router = Router();
@@ -89,6 +89,33 @@ router.post('/me/anilist/link', AuthenticateMiddleware, async (req: Request, res
 	catch
 	{
 		res.sendStatus(404)
+	}
+})
+
+// check whether the linked Anilist token is still accepted by Anilist
+router.get('/me/anilist/status', AuthenticateMiddleware, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id).exec();
+		const token = usableAnilistToken(user?.anilist_token);
+		if (!token) return res.json({ linked: false, valid: false });
+
+		try
+		{
+			await anilistAuthenticatedRequest(`query { Viewer { id } }`, {}, token, 60, true);
+			return res.json({ linked: true, valid: true });
+		}
+		catch (err)
+		{
+			if (err instanceof AnilistInvalidTokenError) return res.json({ linked: true, valid: false });
+			throw err;
+		}
+	}
+	catch
+	{
+		// could not reach Anilist, so we can't say the token is bad
+		res.sendStatus(502)
 	}
 })
 

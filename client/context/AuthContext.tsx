@@ -6,6 +6,7 @@ export const AuthContext = createContext({
 	username: null as string | null,
 	anilistToken: "" as string | null,
 	loading: true,
+	setAnilistToken: (_token: string | null) => {},
 	login: async (_userData: any) => {},
 	logout: async () => {},
 });
@@ -81,7 +82,7 @@ export const AuthProvider = ({ children }: any) =>
 	};
 
 	return (
-		<AuthContext.Provider value={{ token, username, anilistToken, loading, login, logout }}>
+		<AuthContext.Provider value={{ token, username, anilistToken, setAnilistToken, loading, login, logout }}>
 			{children}
 		</AuthContext.Provider>
 	);
