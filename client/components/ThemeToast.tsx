@@ -1,5 +1,6 @@
 import { View, Text } from "react-native";
 import LoadingToast from "./LoadingToast";
+import { AnilistRelinkToast, RELINK_TOAST } from "./AnilistRelink";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 
 type Props = {
@@ -11,6 +12,7 @@ type Props = {
 export const toastConfig = {
 	error: (props: any) => <ThemeToast {...props} variant="error" />,
 	loading: (props: any) => <LoadingToast {...props} />,
+	[RELINK_TOAST]: (props: any) => <AnilistRelinkToast {...props} />,
 };
 
 export function ThemeToast({ text1, text2, variant = "info" }: Props) 

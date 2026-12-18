@@ -47,3 +47,18 @@ export const loginUser = async (username: string, password: string) : Promise<Se
 		};
 	}
 }
+export type AnilistStatus = { linked: false } | { linked: true; valid: boolean | null };
+
+/** Is the linked AniList account still usable? (AniList tokens expire after a year.) */
+export const getAnilistStatus = async () : Promise<ServiceResult<AnilistStatus>> =>
+{
+	try
+	{
+		const res = await api.get('/users/me/anilist/status');
+		return { success: true, data: res.data };
+	}
+	catch (err: any)
+	{
+		return { success: false, error: err.response?.data?.error || "Could not check AniList" };
+	}
+}

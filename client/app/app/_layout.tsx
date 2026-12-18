@@ -8,10 +8,9 @@ import { ServerContext } from "@/context/ServerContext";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { VariableContextProvider } from "nativewind";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { ActivityIndicator, Linking, Text, useWindowDimensions, View } from "react-native";
 import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
@@ -30,7 +29,10 @@ const DEEP_SCREEN_HEADER = {
 export default function AppLayout()
 {
 	const { theme } = usePersistentTheme();
-	const { token } = useContext(AuthContext);
+	const { token, setAnilistLink } = useContext(AuthContext);
+	// the redirect listener below is set up once, so it reads the latest setter through a ref
+	const setAnilistLinkRef = useRef(setAnilistLink);
+	setAnilistLinkRef.current = setAnilistLink;
 	const { isAvailable } = useContext(ServerContext);
 	const segments = useSegments();
 	const path = usePathname();
@@ -54,7 +56,7 @@ export default function AppLayout()
 			const anilistToken = new URLSearchParams(fragment).get("access_token");
 			if (!anilistToken) return;
 			api.post("/users/me/anilist/link", { anilist_token: anilistToken })
-				.then(async () => await AsyncStorage.setItem("anilist_token", anilistToken))
+				.then(() => setAnilistLinkRef.current(anilistToken)) // also re-checks the link and clears the "expired" prompt
 				.catch((error) => console.error("Error linking Anilist:", error));
 		};
 		const subscription = Linking.addEventListener("url", handleRedirect);
