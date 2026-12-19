@@ -11,7 +11,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { AppState, Image, Platform, Pressable, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-const ANILIST_CLIENT_ID = 30897;
+const ANILIST_CLIENT_ID = process.env.EXPO_PUBLIC_ANILIST_CLIENT_ID ?? 30897;
+console.log(ANILIST_CLIENT_ID)
 const SNOOZE_KEY = "anilist_relink_snoozed_until";
 const SNOOZE_MS = 24 * 60 * 60 * 1000; // "not now" = ask again tomorrow
 export const RELINK_TOAST = "anilistRelink";
@@ -20,7 +21,11 @@ export const RELINK_TOAST = "anilistRelink";
 export function openAnilistLogin()
 {
 	Toast.hide();
-	WebBrowser.openAuthSessionAsync(`https://anilist.co/api/v2/oauth/authorize?client_id=${ANILIST_CLIENT_ID}&response_type=token`);
+	const url = `https://anilist.co/api/v2/oauth/authorize?client_id=${ANILIST_CLIENT_ID}&response_type=token`;
+	// On web the auth session opens a popup, so the redirect (and its token) lands in that window and this tab never updates.
+	// Navigating this tab instead brings the token back here, where _layout.tsx picks it up from the URL.
+	if (Platform.OS === "web") window.location.assign(url);
+	else WebBrowser.openAuthSessionAsync(url);
 }
 
 type Status = "unlinked" | "valid" | "expired" | "unknown";

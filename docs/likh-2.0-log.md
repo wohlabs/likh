@@ -567,6 +567,17 @@ Ria: no commits tonight, keep everything local.
 - Checked at 390 and 1280: tapping the name opens the sheet, no page errors, tsc and eslint clean.
 - Not committed.
 
+## 2026-12-18: committed, PR #83, and merged `main` into `feature/ui`
+- Committed the work so far in two commits (server, then client) and opened PR #83 (`feature/ui` → `main`). `client/env.production` stays uncommitted.
+- Merged `main` (#81 plus Chau's follow-ups) into `feature/ui`. Two conflicts:
+  - `client/app/app/_layout.tsx`: kept the redesign and added main's two changes. The login redirect waits until the saved login is read (`loading`). After linking AniList, the token is cleared from the address bar without leaving the page.
+  - `server/src/routes/anilist.ts`: kept the branch version, which already guards against an unreadable token (main's change there did the same).
+  - Everything else from main merged on its own: the AniList client ID per environment, opening AniList in the same tab on web, and awaiting the save on link.
+- Checks:
+  - client and server tsc clean, 16 jest tests pass, no new lint problems.
+  - In mock mode at 390 and 1280: logged out goes to log in, a reload keeps you on the page, and returning from AniList clears the token, stays on the page and shows "synced". No page errors.
+  - Local server restarts and answers.
+
 ---
 
 ## Next

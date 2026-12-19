@@ -9,12 +9,12 @@ import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { useContext, useEffect, useRef } from "react";
-import { ActivityIndicator, Linking, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Text, useWindowDimensions, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 export default function AppLayout()
 {
-	const { token, setAnilistLink } = useContext(AuthContext);
+	const { token, loading, setAnilistLink } = useContext(AuthContext);
 	// the redirect listener below is set up once, so it reads the latest setter through a ref
 	const setAnilistLinkRef = useRef(setAnilistLink);
 	setAnilistLinkRef.current = setAnilistLink;
@@ -42,7 +42,9 @@ export default function AppLayout()
 			if (!anilistToken) return;
 			api.post("/users/me/anilist/link", { anilist_token: anilistToken })
 				.then(() => setAnilistLinkRef.current(anilistToken)) // also re-checks the link and clears the "expired" prompt
-				.catch((error) => console.error("Error linking Anilist:", error));
+				.catch((error) => console.error("Error linking Anilist:", error))
+				// the token is saved now; drop it from the address bar without navigating, so the page carries on as normal
+				.finally(() => Platform.OS === "web" && window.history.replaceState(null, "", window.location.pathname + window.location.search));
 		};
 		const subscription = Linking.addEventListener("url", handleRedirect);
 		Linking.getInitialURL().then((url) => url && handleRedirect({ url }));
@@ -51,8 +53,9 @@ export default function AppLayout()
 
 	useEffect(() =>
 	{
+		if (loading) return; // the saved login isn't read yet; redirecting now would send a logged-in user to the login page
 		if (!inAuthGroup && !token) router.replace("/app/users/login");
-	}, [token, inAuthGroup, router]);
+	}, [token, loading, inAuthGroup, router]);
 
 	return (
 		<>
