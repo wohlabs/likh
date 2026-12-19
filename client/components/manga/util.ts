@@ -37,6 +37,23 @@ export const shortDate = (iso: string) =>
 	return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 
+/**
+ * The date line on a note. Leads with when it was written (what "newest / oldest" sort by), then
+ * "· edited dec 24" if it was changed on a later day. Sorted by "edited", the edit date leads instead,
+ * so the date you see always matches the order: "edited dec 24 · written nov 30".
+ */
+export const noteDate = (note: { createdAt: string; modifiedAt?: string }, byEdited = false) =>
+{
+	const written = shortDate(note.createdAt);
+	const created = new Date(note.createdAt);
+	const modified = note.modifiedAt ? new Date(note.modifiedAt) : null;
+	const editedLater = !!modified && !isNaN(modified.getTime()) && modified > created && modified.toDateString() !== created.toDateString();
+	if (!editedLater) return written;
+	const edited = shortDate(note.modifiedAt!);
+	if (!written) return `edited ${edited}`;
+	return byEdited ? `edited ${edited} · written ${written}` : `${written} · edited ${edited}`;
+};
+
 const ENTITIES: Record<string, string> = {
 	nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
 	ldquo: "\u201C", rdquo: "\u201D", lsquo: "\u2018", rsquo: "\u2019", hellip: "\u2026",

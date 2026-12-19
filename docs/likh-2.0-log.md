@@ -931,6 +931,16 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### #79 shipped as pr #99 (2026-12-20)
+- all split prs (#87, #89–#93) merged into main; #83 closed.
+- `feature/recent-manga` off main: the recent commit moved onto main (conflicts: main removed `addMangaNote`, kept that; search imports kept both). pushed, pr #99 (closes #79).
+
+### note dates match the sort (2026-12-20)
+- bug: cards showed `modifiedAt` but "newest/oldest" sorts by `createdAt`, so an edited note looked out of order (a dec 24 date among nov 30 notes).
+- `noteDate()` in `components/manga/util.ts`: the written date, then "· edited dec 24" if edited on a later day. sorted by "edited", the edit date leads: "edited dec 24 · written nov 30". used by the note card and the viewer (whose date can now wrap).
+- mock note n2 is now edited 3 days ago so this shows in mock mode. tests: `noteDate` cases, jest 18/18.
+- branch `fix/note-dates` off main, pr opened.
+
 ---
 
 ## Next

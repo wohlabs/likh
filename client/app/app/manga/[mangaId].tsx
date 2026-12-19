@@ -251,7 +251,7 @@ export default function MangaPage()
 					onSaved={saved}
 				/>
 			)}
-			<NoteViewerSheet notes={shown} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} onEdit={editNote} onDelete={removeNote} />
+			<NoteViewerSheet notes={shown} byEdited={sortBy === "edited"} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} onEdit={editNote} onDelete={removeNote} />
 		</View>
 	);
 }
@@ -357,7 +357,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 						: (
 							<View className="gap-3">
 								{shown.map((n) => (
-									<NoteCard key={n.id} note={n} query={query} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
+									<NoteCard key={n.id} note={n} query={query} byEdited={sortBy === "edited"} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
 								))}
 							</View>
 						)}
