@@ -28,7 +28,7 @@ type SortBy = "chapter" | "newest" | "edited";
 
 export default function MangaPage()
 {
-	const { mangaId, error, note: noteParam, compose } = useLocalSearchParams<{ mangaId: string; error?: string; note?: string; compose?: string }>();
+	const { mangaId, error, note: noteParam, compose, edit } = useLocalSearchParams<{ mangaId: string; error?: string; note?: string; compose?: string; edit?: string }>();
 	const id = Number(mangaId);
 	const router = useRouter();
 	const { width } = useWindowDimensions();
@@ -45,6 +45,7 @@ export default function MangaPage()
 	const [status, setStatus] = useState<string>();
 	const [adding, setAdding] = useState(false);
 	const [composing, setComposing] = useState(false);
+	const [editingNote, setEditingNote] = useState<INoteEntry | null>(null); // edited in the same sheet as a new note
 	const [viewing, setViewing] = useState<number | null>(null);
 	const [query, setQuery] = useState("");
 	const [tag, setTag] = useState<string | null>(null);
@@ -113,6 +114,15 @@ export default function MangaPage()
 					: dir * (time(a.modifiedAt) - time(b.modifiedAt)));
 	}, [notes, tag, query, sortBy, ascending]);
 
+	// ?edit=<id> (old editor links) opens that note in the edit sheet once the notes are in
+	useEffect(() =>
+	{
+		if (!edit || !notesLoaded) return;
+		const n = notes.find((x) => x.id === edit);
+		if (n && !n.fromAnilist) setEditingNote(n);
+		router.setParams({ edit: undefined });
+	}, [edit, notesLoaded, notes, router]);
+
 	// ?note=<id> (from search) opens that note once the notes are in
 	useEffect(() =>
 	{
@@ -147,7 +157,7 @@ export default function MangaPage()
 	const editNote = (note: INoteEntry) =>
 	{
 		setViewing(null);
-		router.push(`/app/manga/${id}/edit_note/${note.id}`);
+		setEditingNote(note);
 	};
 	const removeNote = async (note: INoteEntry) =>
 	{
@@ -156,10 +166,11 @@ export default function MangaPage()
 		setViewing((i) => (i === null || shown.length <= 1 ? null : Math.min(i, shown.length - 2)));
 		Toast.show({ type: "success", text1: "note deleted" });
 	};
+	const closeComposer = () => { setComposing(false); setEditingNote(null); };
 	const saved = async () =>
 	{
-		setComposing(false);
-		Toast.show({ type: "success", text1: "note saved" });
+		Toast.show({ type: "success", text1: editingNote ? "changes saved" : "note saved" });
+		closeComposer();
 		await loadNotes();
 		if (!lib.libraryIds.includes(id)) lib.load(); // a first note adds the manga to the library
 	};
@@ -230,12 +241,13 @@ export default function MangaPage()
 
 			{manga && (
 				<NoteComposer
-					visible={composing}
+					visible={composing || !!editingNote}
+					note={editingNote ?? undefined}
 					mangaId={String(id)}
 					mangaTitle={getMangaTitle(manga)}
 					suggestedChapter={lastChapter || undefined}
 					knownTags={allTags}
-					onClose={() => setComposing(false)}
+					onClose={closeComposer}
 					onSaved={saved}
 				/>
 			)}

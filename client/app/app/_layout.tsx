@@ -26,7 +26,6 @@ export default function AppLayout()
 	const inAuthGroup = segments[0] === "app" && segments[1] === "users";
 	const showNav = !inAuthGroup && !!token;
 	const wide = width >= WIDE_MIN_WIDTH;
-	const inEditor = path.includes("/edit_note/");
 	// redesigned screens handle a sleeping server themselves; older ones wait behind a panel
 	const handlesWaking = inAuthGroup || path === "/app" || path.startsWith("/app/settings") || path.startsWith("/app/analytics");
 
@@ -71,7 +70,7 @@ export default function AppLayout()
 						</View>
 						{/* phone search draws over the page but under the tab bar, so the tabs stay usable */}
 						{showNav && !wide && <SearchSheet />}
-						{showNav && !wide && !inEditor && <FloatingTabBar />}
+						{showNav && !wide && <FloatingTabBar />}
 					</View>
 				</View>
 			</SearchSheetProvider>

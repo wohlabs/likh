@@ -793,6 +793,33 @@ Ria: no commits tonight, keep everything local.
 - "draft saved" uses a save (floppy) icon instead of the check-circle.
 - committed everything on `feature/liquid-glass` (server: glass setting; client: glass, nav, manga page, note form, drafts, toasts, fixes) and pushed the branch. `client/env.production` stays untracked. nothing deployed.
 
+
+### tag field reads "# add tag" (`feature/liquid-glass`, local only)
+- the tag field in the new-note sheet and the editor now reads "# add tag" (was "# tag"), with a space after the #; the empty field is a bit wider so it fits. (tried "#add tag" with no space first, put the space back.)
+- checked at 390 for a new note and an edit: placeholder fits, enter still adds the tag. no errors; tsc and eslint clean.
+
+
+### tag field fits its text (`feature/liquid-glass`, local only)
+- the "# add tag" pill had a guessed fixed width, leaving a big gap after "tag". the field is now sized from an invisible copy of its text (same font), so the pill is even on both sides and grows/shrinks as you type.
+- checked at 390 in the editor: empty pill 81 wide, "worldbuilding" 114, back to 81 after adding; text never clipped. no errors; tsc and eslint clean.
+
+
+### chapter chip matches the editor heading (`feature/liquid-glass`, local only)
+- in the full-screen editor ("edit note for", 30px heading) the chapter chip is bigger: 44 tall, 18px text and icons (was 34 / 14, sized for the sheet's 22px heading). the sheet keeps the smaller chip.
+- checked the editor and the sheet at 390. no errors; tsc and eslint clean.
+
+
+### edit notes in the sheet, not a page (`feature/liquid-glass`, local only)
+- editing a note now opens the same sheet as "new note" over the manga page ("edit note for [ch. 1–3 ▾]"), from the pencil on a note card or "edit note" in the note viewer. saving says "changes saved", closes the sheet and refreshes the list.
+- `NoteComposer` takes a `note` to edit; the manga page keeps `editingNote` next to `composing`.
+- `/app/manga/<id>/edit_note/<noteId>` is now just a redirect to `/app/manga/<id>?edit=<noteId>`, which opens that note in the sheet, so old links still work.
+- removed the full-screen mode from `NoteForm` (`page`, the big chip, the cancel button) and the editor-only rule that hid the tab bar.
+- checked at 390 and 1280 in mock mode: card pencil, viewer edit and an old editor link all open the sheet; save updates the list; edit drafts (leave, toast, restore, discard, save) pass. no errors; tsc, eslint and 16 tests pass.
+
+
+### commit: note sheet for edits, tag field, chip
+- committed and pushed on `feature/liquid-glass`: edits in the sheet, the old editor route as a redirect, "# add tag" sized to its text. `client/env.production` stays untracked. nothing deployed.
+
 ---
 
 ## Next

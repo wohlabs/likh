@@ -1,4 +1,4 @@
-// The note form, shared by the "+ note" sheet and the full-screen editor.
+// The note form, in the note sheet on the manga page (new notes and edits).
 // Reads top to bottom like a page: where you are ("ch. 41 – end" or the whole series), the note itself
 // (no box around it), images, a row of tags, then add images / save. Images: pick, drop or paste on web.
 // Text in new images is read on-device (tesseract) so notes can be searched by it.
@@ -34,10 +34,9 @@ type NoteFormProps = {
 	knownTags: string[];
 	onCancel: () => void;
 	onSaved: () => void;
-	page?: boolean; // full-screen editor rather than a sheet
 };
 
-function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, onSaved, page }: NoteFormProps, ref: React.Ref<NoteFormHandle>)
+function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, onSaved }: NoteFormProps, ref: React.Ref<NoteFormHandle>)
 {
 	const { token, username } = useContext(AuthContext);
 	const editing = !!note;
@@ -59,6 +58,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 	const [wholeSeries, setWholeSeries] = useState(initial.whole);
 	const [tags, setTags] = useState<string[]>(initial.tags);
 	const [tagDraft, setTagDraft] = useState("");
+	const [tagFieldW, setTagFieldW] = useState(48);
 	const savedImages = useNoteImages(note?.images ?? []);
 	const [images, setImages] = useState<FormImage[]>(() => (note?.images ?? []).map((id) => ({ key: id, uri: "", savedId: id })));
 	const [deleted, setDeleted] = useState<string[]>([]);
@@ -276,17 +276,17 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 	};
 
 	const tagSuggestions = knownTags.filter((k) => !tags.includes(k) && (!tagDraft || k.startsWith(tagDraft.toLowerCase()))).slice(0, 6);
-	const padX = page ? 0 : 18;
+	const padX = 18;
 
 	return (
 		<View style={{ flex: 1 }}>
-			<View className="flex-row items-center gap-3" style={{ paddingHorizontal: padX, paddingTop: page ? 0 : 18, paddingBottom: 4 }}>
+			<View className="flex-row items-center gap-3" style={{ paddingHorizontal: padX, paddingTop: 18, paddingBottom: 4 }}>
 				{/* reads as one line: "new note for [ch. 41 ▾]" */}
 				<View className="flex-row flex-wrap items-center" style={{ flex: 1, columnGap: 10, rowGap: 6 }}>
-					<Text accessibilityRole="header" style={t("xbold", page ? 30 : 22, C.text, { letterSpacing: -0.5 })}>{editing ? "edit note for" : "new note for"}</Text>
+					<Text accessibilityRole="header" style={t("xbold", 22, C.text, { letterSpacing: -0.5 })}>{editing ? "edit note for" : "new note for"}</Text>
 					<ChapterChip start={start} end={end} wholeSeries={wholeSeries} setStart={setStart} setEnd={setEnd} setWholeSeries={setWholeSeries} />
 				</View>
-				{!page && <CloseButton onPress={requestClose} />}
+				<CloseButton onPress={requestClose} />
 			</View>
 
 			<ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: padX, paddingTop: 10, paddingBottom: 12, gap: 12 }}>
@@ -299,14 +299,14 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 					autoFocus
 					placeholder="what stood out? a line, a theory, a feeling…"
 					placeholderTextColor={C.muted}
-					style={[input(), { flexGrow: 1, minHeight: page ? 280 : 200, fontSize: 19, lineHeight: 29, textAlignVertical: "top", paddingVertical: 6 }]}
+					style={[input(), { flexGrow: 1, minHeight: 200, fontSize: 19, lineHeight: 29, textAlignVertical: "top", paddingVertical: 6 }]}
 				/>
 
 				{/* images */}
 				{(images.length > 0 || dragging) && (
 					<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
 						{images.map((img) => (
-							<View key={img.key} style={{ width: page ? 108 : 84, height: page ? 108 : 84, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
+							<View key={img.key} style={{ width: 84, height: 84, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
 								{img.uri ? <Image source={{ uri: img.uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /> : <View className="flex-1 items-center justify-center"><ActivityIndicator size="small" color={C.muted} /></View>}
 								{!img.savedId && img.fileName && ocr[img.fileName] === undefined && reading > 0 && (
 									<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color={C.text} /></View>
@@ -336,18 +336,20 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 						<Feather name="x" size={12} color={C.onText} />
 					</Pressable>
 				))}
-				<View className="flex-row items-center rounded-full" style={{ height: 32, backgroundColor: C.panel2, paddingLeft: 11, paddingRight: 4 }}>
+				<View className="flex-row items-center rounded-full" style={{ height: 32, backgroundColor: C.panel2, paddingLeft: 11, paddingRight: 11 }}>
 					<Text style={t("semibold", 13, C.muted)}>#</Text>
+					{/* invisible copy of the text, measured so the field is exactly as wide as what's in it */}
+					<Text aria-hidden onLayout={(e) => setTagFieldW(Math.ceil(e.nativeEvent.layout.width))} style={[input(), { fontSize: 13, position: "absolute", opacity: 0, left: -9999 }]}>{tagDraft || "add tag"}</Text>
 					<TextInput
 						accessibilityLabel="add a tag"
 						value={tagDraft}
 						onChangeText={(v) => (v.endsWith(",") || v.endsWith(" ") ? addTag(v.slice(0, -1)) : setTagDraft(v))}
 						onSubmitEditing={() => addTag(tagDraft)}
 						submitBehavior="submit"
-						placeholder="tag"
+						placeholder="add tag" // reads "# add tag" with the # before it
 						placeholderTextColor={C.muted}
 						autoCapitalize="none"
-						style={[input(), { fontSize: 13, width: tagDraft ? Math.max(40, tagDraft.length * 8 + 12) : 40, paddingVertical: 4, paddingHorizontal: 2 }]}
+						style={[input(), { fontSize: 13, width: tagFieldW + 6, paddingVertical: 4, paddingLeft: 4, paddingRight: 2 }]}
 					/>
 				</View>
 				{tagSuggestions.map((k) => (
@@ -391,8 +393,6 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 									</Pressable>
 								</View>
 							)}
-							{/* phones: "back" at the top does the same, and the footer has no room */}
-							{page && !narrow && <Button label="cancel" bg={C.panel2} fg={C.text} onPress={requestClose} />}
 							{/* grey until there's something to save, instead of a faded yellow */}
 							<Button label="save" icon="check" bg={canSave || saving ? C.accent : C.panel2} fg={canSave || saving ? C.dark : C.muted} loading={saving} disabled={!canSave} onPress={save} />
 						</View>
@@ -418,7 +418,7 @@ function ChapterChip({ start, end, wholeSeries, setStart, setEnd, setWholeSeries
 	return (
 		<View ref={ref} collapsable={false} style={{ alignSelf: "flex-start" }}>
 			<Pressable accessibilityRole="button" accessibilityLabel={`this note is about ${label}. change`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
-				className="flex-row items-center gap-1.5 rounded-full hover:opacity-90 active:opacity-80" style={{ height: 34, paddingLeft: 13, paddingRight: 10, backgroundColor: C.panel2 }}>
+				className="flex-row items-center gap-1.5 rounded-full hover:opacity-90 active:opacity-80" style={{ height: 34, paddingLeft: 13, paddingRight: 10, gap: 6, backgroundColor: C.panel2 }}>
 				<Feather name={wholeSeries || !start ? "layers" : "bookmark"} size={14} color={C.accentInk} />
 				<Text style={t("semibold", 14, C.text)}>{label}</Text>
 				<Feather name={open ? "chevron-up" : "chevron-down"} size={15} color={C.muted} />
