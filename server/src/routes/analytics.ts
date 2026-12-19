@@ -87,14 +87,14 @@ async function anilistStats(token: string | undefined): Promise<AnilistStatsResu
 	{
 		const viewer: AnilistViewer | undefined = (await anilistAuthenticatedRequest(VIEWER_STATS_QUERY, {}, token, 3600))?.data?.Viewer;
 		if (!viewer) return null;
-		let chaptersPlanned: number | null = null;
+		let numberOfChaptersPlanned: number | null = null;
 		try
 		{
 			const planning = await anilistAuthenticatedRequest(PLANNING_QUERY, { userId: viewer.id }, token, 3600);
 			const collection: AnilistPlanningCollection | undefined = planning?.data?.MediaListCollection;
-			chaptersPlanned = (collection?.lists ?? [])
-				.flatMap((l) => l.entries ?? [])
-				.reduce((sum, e) => sum + (e.media?.chapters ?? 0), 0);
+			numberOfChaptersPlanned = (collection?.lists ?? [])
+				.flatMap((list) => list.entries ?? [])
+				.reduce((sum, entry) => sum + (entry.media?.chapters ?? 0), 0);
 		}
 		catch (err)
 		{
@@ -104,7 +104,7 @@ async function anilistStats(token: string | undefined): Promise<AnilistStatsResu
 			name: viewer.name,
 			scoreFormat: viewer.mediaListOptions?.scoreFormat ?? null,
 			stats: viewer.statistics?.manga ?? null,
-			chaptersPlanned,
+			chaptersPlanned: numberOfChaptersPlanned,
 		};
 	}
 	catch (err)
@@ -132,7 +132,7 @@ router.get('/', AuthenticateMiddleware, async (req: Request, res: Response) =>
 			anilistStats(token),
 		]);
 
-		const byManga = new Map(entries.map((e) => [e.mangaId, e]));
+		const byManga = new Map(entries.map((entry) => [entry.mangaId, entry]));
 		const library: LibraryRow[] = libraryIds.map((mangaId) => ({
 			mangaId,
 			status: byManga.get(mangaId)?.status ?? null,
