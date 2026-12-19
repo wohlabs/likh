@@ -152,7 +152,7 @@ export function Button({
 				backgroundColor: bg,
 				paddingHorizontal: lg ? 26 : 18,
 				paddingVertical: lg ? 15 : 10,
-				opacity: off ? 0.6 : 1,
+				...(off && { opacity: 0.6 }),
 				alignSelf: full ? "stretch" : "flex-start",
 			}}
 		>

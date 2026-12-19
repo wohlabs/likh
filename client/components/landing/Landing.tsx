@@ -1,6 +1,6 @@
 // likh landing page — bold "sticker book" style, in the dark or light theme.
 // The app screens behind login stay calmer; they share the palette, font and accent.
-import { C, currentScheme, t, tilt, Wordmark } from "@/components/brand";
+import { Button, C, currentScheme, t, tilt, Wordmark } from "@/components/brand";
 import { AuthContext } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -29,26 +29,6 @@ const S = {
 const softer = () => (currentScheme() === "light" ? "#57534C" : "#B9B5AC");
 
 // ---------- building blocks ----------
-
-function Button({ label, onPress, bg, fg, icon, size = "md" }: { label: string; onPress: () => void; bg: string; fg: string; icon?: keyof typeof Feather.glyphMap; size?: "md" | "lg" })
-{
-	const lg = size === "lg";
-	return (
-		<Pressable
-			accessibilityRole="button"
-			onPress={onPress}
-			className="flex-row items-center justify-center gap-2 rounded-full hover:opacity-90 active:opacity-75"
-			style={{
-				backgroundColor: bg,
-				paddingHorizontal: lg ? 26 : 18,
-				paddingVertical: lg ? 15 : 10,
-			}}
-		>
-			{icon && <Feather name={icon} size={lg ? 18 : 15} color={fg} />}
-			<Text style={t("semibold", lg ? 17 : 15, fg)}>{label}</Text>
-		</Pressable>
-	);
-}
 
 // A sideways-scrolling strip that loops forever.
 // Repeats its content enough times to cover any screen width, so no gap ever shows.
