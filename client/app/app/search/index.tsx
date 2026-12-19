@@ -195,7 +195,7 @@ export default function SearchPage()
 }
 
 // A result: the cover opens the manga; the round + in its corner adds it (a ✓ once it's in your library),
-// like the heart and ⋯ on library covers. Titles get two lines, and always take room for two, so tiles line up.
+// like the heart and ⋯ on library covers. Titles stay on one line and end in … when they're too long.
 function MangaTile({ m, width, have, adding, onOpen, onAdd }: { m: MangaHit; width: number; have: boolean; adding: boolean; onOpen: () => void; onAdd: () => void })
 {
 	const title = titleOf(m);

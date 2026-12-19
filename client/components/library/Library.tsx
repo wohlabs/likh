@@ -5,13 +5,14 @@ import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import AddToListSheet from "@/components/library/AddToListSheet";
 import EditListSheet from "@/components/library/EditListSheet";
 import ListSheet, { SheetState } from "@/components/library/ListSheet";
+import { recentCaption, RecentInfo, useRecent } from "@/components/library/useRecent";
 import { Filter, useLibrary } from "@/components/library/useLibrary";
 import { FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { AuthContext } from "@/context/AuthContext";
 import { MangaProps } from "@/services/manga.service";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Image, LayoutChangeEvent, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
@@ -33,6 +34,9 @@ export default function Library()
 	const [editingList, setEditingList] = useState<string | null>(null);
 	const [fillingList, setFillingList] = useState<string | null>(null); // picking manga for this list
 	const { list: listParam } = useLocalSearchParams<{ list?: string }>();
+	const recent = useRecent(libraryIds); // the "recent" chip and shelf: manga by your latest note
+	const { reload: reloadRecent } = recent;
+	useFocusEffect(reloadRecent); // back from writing a note: catch up
 
 	// /app?list=<id> (or favorites) opens the library on that list, e.g. from search
 	useEffect(() =>
@@ -53,7 +57,8 @@ export default function Library()
 	const gridCard = inner > 0 ? (inner - gap * (cols - 1)) / cols : 0;
 
 	const shelvesShown = view === "shelves";
-	const ids = idsFor(filter);
+	const showRecent = filter === "recent";
+	const ids = showRecent ? recent.ids : idsFor(filter);
 	const findManga = () => router.navigate("/app/search");
 	const open = useCallback((id: number) => router.push(`/app/manga/${id}`), [router]);
 
@@ -100,6 +105,7 @@ export default function Library()
 					<Shelves
 						pad={pad} gap={gap} wide={wide} cardWidth={shelfCard} card={card}
 						shelves={[
+							...(recent.ids.length ? [{ key: "recent", title: "recent", icon: "clock" as const, ids: recent.ids, empty: "" }] : []),
 							{ key: "favorites", title: "favorites", icon: "heart", ids: idsFor("favorites"), empty: "tap the heart on any cover to keep it here." },
 							...customLists.map((l) => ({ key: l._id, title: l.name, ids: idsFor(l._id), empty: "nothing here yet. open the list to add manga from your library." })),
 							{ key: "all", title: "everything", icon: "layers", ids: idsFor("all"), empty: "" },
@@ -115,6 +121,8 @@ export default function Library()
 							onChange={setFilter}
 							chips={[
 								{ key: "all", label: "all", count: libraryIds.length },
+								// only once there's something in it
+								...(recent.ids.length || showRecent ? [{ key: "recent", label: "recent", count: recent.ids.length, icon: "clock" as const }] : []),
 								{ key: "favorites", label: "favorites", count: favList?.manga.length ?? 0, icon: "heart" },
 								...customLists.map((l) => ({ key: l._id, label: l.name, count: l.manga.length })),
 							]}
@@ -158,6 +166,7 @@ export default function Library()
 											first={i === 0}
 											favorite={isFavorite(id)}
 											lists={customLists.filter((l) => isInList(l, id)).map((l) => l.name)}
+											recent={showRecent ? recent.info[id] : undefined}
 											onOpen={() => open(id)}
 											onToggleFavorite={() => toggleFavorite(id)}
 											onMore={() => setSheet({ mode: "manga", manga: manga[id] })}
@@ -166,7 +175,9 @@ export default function Library()
 								</View>
 							) : (
 								<View className="flex-row flex-wrap" style={{ columnGap: gap, rowGap: gap + 8 }}>
-									{ids.map((id) => card(id, gridCard))}
+									{ids.map((id) => showRecent
+										? <View key={id} style={{ gap: 8 }}>{card(id, gridCard)}<RecentCaption r={recent.info[id]} /></View>
+										: card(id, gridCard))}
 								</View>
 							)}
 						</View>
@@ -209,9 +220,22 @@ export default function Library()
 	);
 }
 
+// "ch. 41 · 2d ago" under a cover or a row in "recent"
+function RecentCaption({ r }: { r?: RecentInfo })
+{
+	if (!r) return null;
+	return (
+		<View className="flex-row items-center gap-1.5">
+			<Feather name="clock" size={12} color={C.muted} />
+			<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(r)}</Text>
+		</View>
+	);
+}
+
 function emptyText(filter: Filter)
 {
 	if (filter === "favorites") return { title: "no favorites yet.", body: "tap the heart on any cover to add it here." };
+	if (filter === "recent") return { title: "no notes yet.", body: "write a note on any manga and it shows up here, newest first." };
 	return { title: "nothing here yet.", body: "pick manga from your library to put in this list." };
 }
 
@@ -332,8 +356,8 @@ function ViewSwitch({ value, onChange }: { value: LibraryView; onChange: (v: Lib
 	);
 }
 
-function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMore }: {
-	manga: MangaProps; first: boolean; favorite: boolean; lists: string[];
+function ListRow({ manga, first, favorite, lists, recent, onOpen, onToggleFavorite, onMore }: {
+	manga: MangaProps; first: boolean; favorite: boolean; lists: string[]; recent?: RecentInfo;
 	onOpen: () => void; onToggleFavorite: () => void; onMore: () => void;
 })
 {
@@ -347,6 +371,7 @@ function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMo
 				<Image source={{ uri: manga.coverImage?.large }} style={{ width: 46, height: 64, borderRadius: 8, backgroundColor: C.panel2 }} />
 				<View style={{ flex: 1, gap: 6 }}>
 					<Text numberOfLines={1} style={t("semibold", 16, C.text)}>{title}</Text>
+					{recent && <RecentCaption r={recent} />}
 					{lists.length > 0 && (
 						<View className="flex-row flex-wrap" style={{ gap: 6 }}>
 							{lists.map((l) => (

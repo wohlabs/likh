@@ -1,10 +1,12 @@
 // likh 2.0 search: one live search everywhere.
 // Desktop: a bar in the top bar with results dropping down. Phones: the search tab opens it full screen.
+// Before you type: your recent manga (by latest note, #79).
 // Results: your own manga first (instant, no server), then every manga (with "add"), your notes and your lists
 // from the server's combined search (GET /search), with "see all" into the full search page.
 import { C, F, t } from "@/components/brand";
 import { Glass, glassField } from "@/components/Glass";
 import { useLibrary } from "@/components/library/useLibrary";
+import { recentCaption, useRecent } from "@/components/library/useRecent";
 import { chapterLabel } from "@/components/manga/util";
 import { FLOATING_BAR_SPACE } from "@/components/nav/AppNav";
 import { addMangaToLibrary, MangaProps } from "@/services/manga.service";
@@ -36,6 +38,7 @@ export const titleOf = (m: { title?: Title }) => getMangaTitle(m as never) ?? "u
 function useLiveSearch()
 {
 	const lib = useLibrary();
+	const recent = useRecent(lib.libraryIds); // shown before you type
 	const [query, setQuery] = useState("");
 	const [loading, setLoading] = useState(false);
 	const [results, setResults] = useState<Results | null>(null);
@@ -83,7 +86,7 @@ function useLiveSearch()
 		setAdding((a) => ({ ...a, [id]: false }));
 	};
 
-	return { query, setQuery, q, loading, results, failed, libraryHits, inLibrary, adding, add };
+	return { query, setQuery, q, loading, results, failed, libraryHits, inLibrary, adding, add, recent, manga: lib.manga };
 }
 type LiveSearch = ReturnType<typeof useLiveSearch>;
 
@@ -98,6 +101,22 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 	const waiting = s.q.length >= MIN_SERVER_CHARS && !s.results;
 	const nothing = !!s.results && !s.libraryHits.length && !others.length && !notes.length && !lists.length;
 
+	if (!s.q && s.recent.ids.length)
+	{
+		return (
+			<Section title="recent" onSeeAll={s.recent.ids.length > 5 ? () => onGo({ pathname: "/app", params: { list: "recent" } }) : undefined}>
+				{s.recent.ids.slice(0, 5).map((id) => s.manga[id] && (
+					<Row key={`r${id}`} label={`open ${titleOf(s.manga[id])}, ${recentCaption(s.recent.info[id])}`} onPress={() => onGo(`/app/manga/${id}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
+						<Cover uri={s.manga[id].coverImage?.large} />
+						<View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+							<Text numberOfLines={1} style={t("semibold", 15, C.text)}>{titleOf(s.manga[id])}</Text>
+							<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(s.recent.info[id])}</Text>
+						</View>
+					</Row>
+				))}
+			</Section>
+		);
+	}
 	if (!s.q)
 	{
 		return <Text style={[t("regular", 15, C.muted, { lineHeight: 22 }), { padding: 16 }]}>search your library, every manga out there, your notes and your lists.</Text>;
@@ -291,13 +310,13 @@ export function TopBarSearch()
 			<SearchInput
 				s={s}
 				inputRef={inputRef}
-				onFocus={() => setOpen(true)}
+				onFocus={() => { setOpen(true); s.recent.reload(); }}
 				onEscape={close}
 				onSubmit={seeAll}
 				surface={glassOn ? glassField(scheme) : undefined}
 				right={<View className="rounded-md" style={{ borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 6, paddingVertical: 1 }}><Text style={t("medium", 12, C.muted, { textTransform: "none" })}>/</Text></View>}
 			/>
-			{open && !!s.q && (
+			{open && (!!s.q || s.recent.ids.length > 0) && ( // empty box: recent manga
 				<>
 					{/* click anywhere else to close */}
 					<Pressable accessibilityLabel="close search" onPress={close} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: -1 } as object} />
@@ -339,6 +358,8 @@ export function SearchSheet()
 	const insets = useSafeAreaInsets();
 	const { open, setOpen } = useSearchSheet();
 	const s = useLiveSearch();
+	const { reload: reloadRecent } = s.recent;
+	useEffect(() => { if (open) reloadRecent(); }, [open, reloadRecent]); // catch up each time search opens
 	const inputRef = useRef<TextInput>(null);
 
 	const close = () => setOpen(false);
