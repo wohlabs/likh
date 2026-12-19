@@ -194,31 +194,36 @@ export default function SearchPage()
 	);
 }
 
+// A result: the cover opens the manga; the round + in its corner adds it (a ✓ once it's in your library),
+// like the heart and ⋯ on library covers. Titles get two lines, and always take room for two, so tiles line up.
 function MangaTile({ m, width, have, adding, onOpen, onAdd }: { m: MangaHit; width: number; have: boolean; adding: boolean; onOpen: () => void; onAdd: () => void })
 {
 	const title = titleOf(m);
 	return (
-		<View style={{ width }} className="gap-2">
+		<View style={{ width }}>
 			<Pressable accessibilityRole="link" accessibilityLabel={`open ${title}`} onPress={onOpen} className="gap-2 hover:opacity-90 active:opacity-80">
 				<View style={{ width, aspectRatio: 0.7, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
 					{!!m.coverImage?.large && <Image source={{ uri: m.coverImage.large }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
 				</View>
-				<Text numberOfLines={2} style={t("semibold", 14, C.text, { lineHeight: 18 })}>{title}</Text>
+				<Text numberOfLines={2} style={[t("semibold", 14, C.text, { lineHeight: 18 }), { minHeight: 36 }]}>{title}</Text>
 			</Pressable>
-			{have
-				? (
-					<View className="flex-row items-center gap-1 self-start rounded-full" style={{ backgroundColor: C.panel2, paddingHorizontal: 10, paddingVertical: 5 }}>
-						<Feather name="check" size={12} color={C.accentInk} />
-						<Text style={t("semibold", 12, C.soft)}>in library</Text>
-					</View>
-				)
-				: (
-					<Pressable accessibilityRole="button" accessibilityLabel={`add ${title} to library`} onPress={onAdd} disabled={adding}
-						className="flex-row items-center gap-1 self-start rounded-full hover:opacity-90" style={{ backgroundColor: C.accent, paddingHorizontal: 11, paddingVertical: 5 }}>
-						{adding ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={12} color={C.dark} />}
-						<Text style={t("bold", 12, C.dark)}>add</Text>
-					</Pressable>
-				)}
+			{/* on top of the cover, but not inside the link */}
+			<View className="absolute" style={{ top: 8, right: 8 }}>
+				{have
+					? (
+						<View accessibilityLabel={`${title} is in your library`} className="items-center justify-center rounded-full"
+							style={{ width: 32, height: 32, backgroundColor: "rgba(20,20,20,0.78)" }}>
+							<Feather name="check" size={16} color={C.accent} />
+						</View>
+					)
+					: (
+						<Pressable accessibilityRole="button" accessibilityLabel={`add ${title} to library`} onPress={onAdd} disabled={adding} hitSlop={6}
+							className="items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
+							style={{ width: 32, height: 32, backgroundColor: C.accent, boxShadow: "0px 2px 8px rgba(0,0,0,0.35)" } as object}>
+							{adding ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={18} color={C.dark} />}
+						</Pressable>
+					)}
+			</View>
 		</View>
 	);
 }
