@@ -5,6 +5,7 @@
 import { C, F, t } from "@/components/brand";
 import { Glass, glassField } from "@/components/Glass";
 import { useLibrary } from "@/components/library/useLibrary";
+import { chapterLabel } from "@/components/manga/util";
 import { FLOATING_BAR_SPACE } from "@/components/nav/AppNav";
 import { addMangaToLibrary, MangaProps } from "@/services/manga.service";
 import { performAdvancedSearch } from "@/services/search.service";
@@ -29,8 +30,6 @@ type Results = { manga: MangaHit[]; notes: NoteHit[]; lists: ListHit[] };
 const DEBOUNCE_MS = 300;
 const MIN_SERVER_CHARS = 2;
 export const titleOf = (m: { title?: Title }) => getMangaTitle(m as never) ?? "untitled";
-const chapterLabel = (n: NoteHit) =>
-	n.startChapter === -1 ? "all chapters" : `ch. ${n.startChapter}${n.endChapter && n.endChapter !== n.startChapter ? `–${n.endChapter}` : ""}`;
 
 // ---------- the search itself ----------
 

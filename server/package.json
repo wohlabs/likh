@@ -39,6 +39,7 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.7.6",
     "heic-convert": "^2.1.0",
     "install": "^0.13.0",
     "jiti": "^2.6.1",
