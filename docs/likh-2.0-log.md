@@ -826,6 +826,11 @@ Ria: no commits tonight, keep everything local.
 - Checked in mock mode at 390 and 1280: pager, delete confirm, edit opens the edit sheet, no page errors.
 - Ria's call: keep the redesign, but the chapter goes back to the yellow pill (accent bg, dark text) to match the note cards, sized up to 18 for the heading.
 - Old viewer deleted (`NoteViewerSheetCurrent.tsx`, the `?viewer=current` param and the compare tab). Only the redesign remains.
+- Committed and pushed as `f8acb32` on feature/liquid-glass.
+
+### 2026-12-19 · merges
+- `fix/add-manga-crash` (5384510) was already in feature/liquid-glass; nothing new to merge.
+- feature/liquid-glass merged into feature/ui (fast-forward; feature/ui had nothing new) and pushed. Draft PR #83 now carries the glass work. Checks: client tsc, jest 16/16, server tsc.
 
 ---
 
