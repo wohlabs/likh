@@ -1,4 +1,4 @@
-import { chapterSeries, chaptersNoted, lengthBucket, meanAndDeviation, noteSummary, overview, seriesSummary } from "@/components/analytics/stats";
+import { chapterCells, chapterSeries, chaptersNoted, lengthBucket, meanAndDeviation, noteSummary, overview, seriesSummary } from "@/components/analytics/stats";
 import { AnalyticsData, NoteSpan } from "@/types/IAnalytics";
 
 const span = (mangaId: number, start: number, end = start, tags: string[] = []): NoteSpan => ({ mangaId, start, end, createdAt: "2026-01-01", tags, images: 0 });
@@ -111,4 +111,21 @@ it("buckets lengths and does the maths", () =>
 	expect(lengthBucket(9)).toBe("1–9");
 	expect(lengthBucket(200)).toBe("200+");
 	expect(meanAndDeviation([2, 4])).toEqual({ mean: 3, sd: 1 });
+});
+
+describe("chapter map", () =>
+{
+	const pts = (n: number) => Array.from({ length: n }, (_, i) => ({ chapter: i + 1, count: i % 3, prev: 0, started: 0 }));
+
+	it("one cell per chapter when it fits", () =>
+	{
+		expect(chapterCells(pts(10), 240)).toHaveLength(10);
+	});
+
+	it("groups long series and keeps the busiest count", () =>
+	{
+		const cells = chapterCells(pts(1000), 240);
+		expect(cells.length).toBeLessThanOrEqual(240);
+		expect(cells[0]).toEqual({ from: 1, to: 5, count: 2 });
+	});
 });

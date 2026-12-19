@@ -206,11 +206,41 @@ export function seriesSummary(points: ChapterPoint[]): SeriesSummary
 	};
 }
 
-/** Manga you've written about, most notes first. */
-export function notedManga(data: AnalyticsData): { mangaId: number; notes: number; media?: AnalyticsMedia }[]
+/** Manga you've written about, most notes first, with when you last wrote about each. */
+export function notedManga(data: AnalyticsData): { mangaId: number; notes: number; last: string; media?: AnalyticsMedia }[]
 {
 	const media = new Map<number, AnalyticsMedia>(data.media.map((m) => [Number(m.id), m]));
-	const counts = new Map<number, number>();
-	data.notes.forEach((n) => counts.set(n.mangaId, (counts.get(n.mangaId) ?? 0) + 1));
-	return Array.from(counts, ([mangaId, notes]) => ({ mangaId, notes, media: media.get(mangaId) })).sort((a, b) => b.notes - a.notes);
+	const byManga = new Map<number, { notes: number; last: string }>();
+	data.notes.forEach((n) =>
+	{
+		const cur = byManga.get(n.mangaId);
+		if (!cur) byManga.set(n.mangaId, { notes: 1, last: n.createdAt });
+		else
+		{
+			cur.notes++;
+			if (n.createdAt > cur.last) cur.last = n.createdAt;
+		}
+	});
+	return Array.from(byManga, ([mangaId, v]) => ({ mangaId, ...v, media: media.get(mangaId) }))
+		.sort((a, b) => b.notes - a.notes || (b.last > a.last ? 1 : -1));
+}
+
+// ---------- writing over time ----------
+
+export type ChapterCell = { from: number; to: number; count: number };
+
+/**
+ * One cell per chapter, from the chapter series. Long series are grouped so there are at most
+ * `maxCells` cells (e.g. ch. 1–5 in one cell); a group shows its busiest chapter's count.
+ */
+export function chapterCells(points: ChapterPoint[], maxCells = 240): ChapterCell[]
+{
+	const size = Math.max(1, Math.ceil(points.length / maxCells));
+	const cells: ChapterCell[] = [];
+	for (let i = 0; i < points.length; i += size)
+	{
+		const group = points.slice(i, i + size);
+		cells.push({ from: group[0].chapter, to: group[group.length - 1].chapter, count: Math.max(...group.map((p) => p.count)) });
+	}
+	return cells;
 }
