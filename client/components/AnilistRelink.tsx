@@ -2,6 +2,7 @@
 // AniList tokens last a year, and AniList now refuses expired ones; likh keeps working without AniList,
 // but favorites and reading status stop syncing. Without this nothing told the user.
 import { C, t } from "@/components/brand";
+import { Glass } from "@/components/Glass";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
 import { getAnilistStatus } from "@/services/users.service";
@@ -95,16 +96,15 @@ export function AnilistStatusProvider({ children }: { children: React.ReactNode 
 	return <AnilistStatusContext.Provider value={{ status, recheck }}>{children}</AnilistStatusContext.Provider>;
 }
 
-/** The toast itself (registered in components/ThemeToast.tsx). */
+/** The toast itself (registered in components/ThemeToast.tsx). Glass when glass is on, like the other toasts. */
 export function AnilistRelinkToast({ props }: { props?: { onRelink: () => void; onLater: () => void } })
 {
 	return (
-		<View
+		<Glass
 			accessibilityRole="alert"
-			style={{
-				width: "92%", maxWidth: 460, backgroundColor: C.panel, borderWidth: 1, borderColor: C.lineStrong,
-				borderRadius: 20, padding: 16, gap: 12, boxShadow: "0 20px 40px -16px rgba(0,0,0,0.7)",
-			} as object}
+			strength="panel"
+			solid={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.lineStrong, boxShadow: "0 20px 40px -16px rgba(0,0,0,0.7)" } as object}
+			style={{ width: "92%", maxWidth: 460, borderRadius: 20, padding: 16, gap: 12 }}
 		>
 			<View className="flex-row items-start gap-3">
 				<Image source={{ uri: "https://docs.anilist.co/anilist.png" }} style={{ width: 28, height: 28, borderRadius: 6 }} />
@@ -123,6 +123,6 @@ export function AnilistRelinkToast({ props }: { props?: { onRelink: () => void; 
 					<Text style={t("bold", 14, C.dark)}>relink anilist</Text>
 				</Pressable>
 			</View>
-		</View>
+		</Glass>
 	);
 }

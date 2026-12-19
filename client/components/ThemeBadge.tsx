@@ -104,10 +104,11 @@ export default function ThemeBadge({ textColor = undefined, children, className,
     return (
         <ThemeButton
             className={`text ${className}`}
-            style={({hovered}) => [{
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- old 1.0 badge, removed later in the 2.0 split
+            style={(({hovered}: any) => [{
                 backgroundColor: hovered ? alterColorOpacity(renderColor, 0.4) : alterColorOpacity(renderColor, 0.1),
                 borderColor: renderColor
-            }]}
+            }]) as any}
             {...props}
         >
             {
