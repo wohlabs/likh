@@ -1,6 +1,6 @@
 // likh landing page — bold "sticker book" style, in the dark or light theme.
 // The app screens behind login stay calmer; they share the palette, font and accent.
-import { C, currentScheme, t, tilt } from "@/components/brand";
+import { C, currentScheme, t, tilt, Wordmark } from "@/components/brand";
 import { AuthContext } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -29,15 +29,6 @@ const S = {
 const softer = () => (currentScheme() === "light" ? "#57534C" : "#B9B5AC");
 
 // ---------- building blocks ----------
-
-function Wordmark({ size }: { size: number })
-{
-	return (
-		<Text accessibilityRole="header" style={t("xbold", size, C.text, { letterSpacing: -size * 0.04 })}>
-			likh<Text style={{ color: C.accent }}>.</Text>
-		</Text>
-	);
-}
 
 function Button({ label, onPress, bg, fg, icon, size = "md" }: { label: string; onPress: () => void; bg: string; fg: string; icon?: keyof typeof Feather.glyphMap; size?: "md" | "lg" })
 {
@@ -449,7 +440,7 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 			{/* Nav */}
 			<View style={{ borderBottomWidth: 1, borderColor: C.line }}>
 				<View className={`${container} flex-row items-center justify-between py-4`}>
-					<Wordmark size={30} />
+					<Wordmark size={30} accessibilityRole="header" />
 					<View className="flex-row items-center gap-3">
 						{!token && (
 							<Pressable
@@ -584,7 +575,7 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 			{/* Footer */}
 			<View style={{ borderTopWidth: 1, borderColor: C.line }}>
 				<View className={`${container} ${mid ? "flex-row items-center justify-between" : "gap-3"} py-8`}>
-					<Wordmark size={22} />
+					<Wordmark size={22} accessibilityRole="header" />
 					<View className="flex-row flex-wrap items-center" style={{ columnGap: 8 }}>
 						<Pressable accessibilityRole="link" onPress={() => router.push("/privacy")} className="hover:opacity-75">
 							<Text style={t("medium", 14, C.soft)}>Privacy</Text>

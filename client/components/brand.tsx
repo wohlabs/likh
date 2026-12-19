@@ -1,7 +1,7 @@
 // likh 2.0 brand pieces: palette (dark + light), type helper, wordmark, pill button.
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, Platform, Pressable, Text, TextStyle, ViewStyle } from "react-native";
+import { AccessibilityRole, ActivityIndicator, Platform, Pressable, Text, TextStyle, ViewStyle } from "react-native";
 
 // Two palettes with the same keys. `C` always reads the active one (see setPalette),
 // so components just use C.ink, C.text… and get the right colour after a theme switch.
@@ -99,10 +99,10 @@ export const t = (font: keyof typeof F, size: number, color: string, extra: Text
 
 export const tilt = (deg: number): ViewStyle & TextStyle => ({ transform: [{ rotate: `${deg}deg` }] }) as ViewStyle & TextStyle;
 
-export function Wordmark({ size, onPress, align = "start" }: { size: number; onPress?: () => void; align?: "start" | "center" })
+export function Wordmark({ size, onPress, align = "start", accessibilityRole }: { size: number; onPress?: () => void; align?: "start" | "center"; accessibilityRole?: AccessibilityRole })
 {
 	const mark = (
-		<Text style={t("xbold", size, C.text, { letterSpacing: -size * 0.04 })}>
+		<Text accessibilityRole={accessibilityRole} style={t("xbold", size, C.text, { letterSpacing: -size * 0.04 })}>
 			likh<Text style={{ color: C.accent }}>.</Text>
 		</Text>
 	);
