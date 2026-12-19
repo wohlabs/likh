@@ -1,4 +1,5 @@
-// Dev-only: versions of a page side by side (web). Currently: navigation + library, main vs this branch.
+// Dev-only: versions of a page side by side (web). Pages: navigation + library (main vs this branch),
+// the landing page (open sign-up vs waitlist), and the You page (main, current, redesign).
 // Each version loads in its own frame at a real desktop or phone width, scaled to fit,
 // so its layout behaves exactly as it would on that screen.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -24,6 +25,21 @@ const PAGES: Record<string, { label: string; versions: Version[] }> = {
 		versions: [
 			{ key: "a", title: "A · main (live today)", note: "old header, gradient covers", src: `${MAIN_URL}/app` },
 			{ key: "b", title: "B · likh 2.0", note: "top bar, gallery / shelves / list", src: "/app" },
+		],
+	},
+	you: {
+		label: "you page",
+		versions: [
+			{ key: "a", title: "A · main (live today)", note: "settings page on main", src: `${MAIN_URL}/app/settings` },
+			{ key: "b", title: "B · current", note: "this branch before the redesign", src: "/app/settings?v=current" },
+			{ key: "c", title: "C · redesign", note: "profile + settings, saves instantly", src: "/app/settings" },
+		],
+	},
+	landing: {
+		label: "landing: sign-up vs waitlist",
+		versions: [
+			{ key: "a", title: "A · open sign-up", note: "anyone can make an account (live today)", src: "/?v=signup" },
+			{ key: "b", title: "B · waitlist", note: "email-only waitlist hero, floating stickers; log in stays", src: "/?v=waitlist" },
 		],
 	},
 };

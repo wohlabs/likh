@@ -1,181 +1,28 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css";
- 
+
 @import "nativewind/theme";
 
-@theme {
-		--color-primary: #5B7AFF;
-		--color-primaryContainer: #E9EFFE;
-		--color-onPrimary: #FFFFFF;
-		--color-onPrimaryContainer: #2E3B9D;
-		--color-secondary: #D54E7D;
-		--color-secondaryContainer: #F8DDE8;
-		--color-onSecondary: #FFFFFF;
-		--color-onSecondaryContainer: #7D1B40;
-		--color-tertiary: #7C5BA6;
-		--color-tertiaryContainer: #F0E8FF;
-		--color-onTertiary: #FFFFFF;
-		--color-onTertiaryContainer: #42275E;
-		--color-statusError: #C41E3A;
-		--color-onStatusError: #FFFFFF;
-		--color-statusErrorContainer: #F7D8DC;
-		--color-onStatusErrorContainer: #630A0F;
-		--color-background: #FAFBFC;
-		--color-onBackground: #1A202C;
-		--color-surface: #FFFFFF;
-		--color-onSurface: #1A202C;
-		--color-surfaceVariant: #EEEFF7;
-		--color-onSurfaceVariant: #404453;
-		--color-outline: #C4C7D0;
-		--color-outlineVariant: #E2E4EA;
-		--color-elevation-level0: transparent;
-		--color-elevation-level1: #F7F9FE;
-		--color-elevation-level2: #EFF3FD;
-		--color-elevation-level3: #E8ECFC;
-		--color-elevation-level4: #D9E0F2;
-		--color-elevation-level5: #D3DDF0;
-		--color-inverseOnSurface: #F2F4F9;
-		--color-inverseSurface: #1A202C;
-		--color-disabledBackground: #e3e3e4;
-		--color-onDisabledBackground: #989799;
-}
-
+/* likh palette as CSS variables (web). Dark by default; components/brand.tsx setPalette()
+   swaps them for the light theme. Used by hover classes like hover:bg-[var(--c-panel2)]. */
 :root {
-		--color-primary: #5B7AFF;
-		--color-primaryContainer: #E9EFFE;
-		--color-onPrimary: #FFFFFF;
-		--color-onPrimaryContainer: #2E3B9D;
-		--color-secondary: #D54E7D;
-		--color-secondaryContainer: #F8DDE8;
-		--color-onSecondary: #FFFFFF;
-		--color-onSecondaryContainer: #7D1B40;
-		--color-tertiary: #7C5BA6;
-		--color-tertiaryContainer: #F0E8FF;
-		--color-onTertiary: #FFFFFF;
-		--color-onTertiaryContainer: #42275E;
-		--color-statusError: #C41E3A;
-		--color-onStatusError: #FFFFFF;
-		--color-statusErrorContainer: #F7D8DC;
-		--color-onStatusErrorContainer: #630A0F;
-		--color-background: #FAFBFC;
-		--color-onBackground: #1A202C;
-		--color-surface: #FFFFFF;
-		--color-onSurface: #1A202C;
-		--color-surfaceVariant: #EEEFF7;
-		--color-onSurfaceVariant: #404453;
-		--color-outline: #C4C7D0;
-		--color-outlineVariant: #E2E4EA;
-		--color-elevation-level0: transparent;
-		--color-elevation-level1: #F7F9FE;
-		--color-elevation-level2: #EFF3FD;
-		--color-elevation-level3: #E8ECFC;
-		--color-elevation-level4: #D9E0F2;
-		--color-elevation-level5: #D3DDF0;
-		--color-inverseOnSurface: #F2F4F9;
-		--color-inverseSurface: #1A202C;
-		--color-disabledBackground: #e3e3e4;
-		--color-onDisabledBackground: #989799;
+  --c-ink: #141414;
+  --c-panel: #1E1E1E;
+  --c-panel2: #272727;
+  --c-line: #2F2F2F;
+  --c-lineStrong: #4A4842;
+  --c-text: #F4F1EA;
+  --c-dots: rgba(255, 255, 255, 0.09);
+  color-scheme: dark;
 }
 
-.icon-button-contained {
-  padding: 0.5rem;
-  margin: 0.5rem;
-  background-color: var(--color-surfaceVariant);
-  color: var(--color-onSurfaceVariant);
-  border-radius: 100%;
+body {
+  background-color: var(--c-ink);
 }
 
-.icon-button-contained:hover {
-  background-color: color-mix(in srgb, var(--color-surfaceVariant), var(--color-elevation-level4));
-}
-
-.icon-button-contained:active {
-  background-color: color-mix(in srgb, var(--color-surfaceVariant), var(--color-elevation-level4));
-}
-
-.icon-button-contained.disabled {
-  background-color: var(--color-disabledBackground);
-  color: var(--color-onDisabledBackground);
-  pointer-events: none;
-}
-
-.icon-button {
-  padding: 0.5rem;
-  margin: 0.2rem;
-  background-color: var(--color-elevation-level0);
-  color: var(--color-onSurfaceVariant);
-  border-radius: 100%;
-}
-
-.icon-button:hover
-{
-  background-color: var(--color-elevation-level3);
-}
-
-.icon-button:active {
-  background-color: var(--color-elevation-level4);
-}
-
-.theme-button.contained {
-  background-color: var(--color-primary);
-  color: var(--color-onPrimary);
-}
-
-.theme-button.contained-tonal {
-  background-color: var(--color-primaryContainer);
-  color: var(--color-onSurfaceVariant);
-}
-
-.theme-button.outlined {
-  color: var(--color-onSurface);
-  border-color: var(--color-onSurface);
-  border-width: 2px;
-}
-
-.theme-button.contained:hover {
-  background-color: color-mix(in srgb, var(--color-primary), var(--color-elevation-level4));
-}
-
-.theme-button.contained-tonal:hover {
-  background-color: color-mix(in srgb, var(--color-primaryContainer), var(--color-elevation-level4));
-}
-
-.theme-button.outlined:hover {
-  border-color: color-mix(in srgb, var(--color-onSurface), var(--color-elevation-level3));
-  color: var(--color-onSurface);
-}
-
-.theme-button.disabled {
-  background-color: var(--color-disabledBackground);
-  color: var(--color-onDisabledBackground);
-  border-color: var(--color-onDisabledBackground);
-  pointer-events: none;
-}
-.theme-button.disabled:hover {
-  filter: inherit;
-}
-
-.theme-button.text {
-  background-color: var(--color-elevation-level0);
-  color: var(--color-onSurface);
-}
-
-.theme-button.text:hover {
-  background-color: var(--color-elevation-level3);
-  color: var(--color-elevation-level3);
-}
-
-.theme-button.text:active {
-  background-color: var(--color-elevation-level3);
-}
-/* Landing page: manga-style halftone dots (web) */
+/* manga-style halftone dots (landing, 404) */
 .dot-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1.2px, transparent 1.2px);
+  background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
   background-size: 24px 24px;
-}
-
-.dot-grid-ink {
-  background-image: radial-gradient(rgba(20, 20, 20, 0.08) 1.2px, transparent 1.2px);
-  background-size: 18px 18px;
 }

@@ -1,4 +1,4 @@
-// likh 2.0 "You": account (AniList, theme, log out) and reading settings.
+// The You page as it was before the redesign. Kept only so dev/compare can show it next to the new one; delete once a version is picked.
 import { Button, C, t } from "@/components/brand";
 import AccountPanel from "@/components/nav/AccountPanel";
 import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -7,7 +7,7 @@ import api from "@/services/AxiosInstance";
 import React, { useContext, useEffect, useState } from "react";
 import { ScrollView, Switch, Text, useWindowDimensions, View } from "react-native";
 
-export default function YouPage()
+export default function YouPageCurrent()
 {
 	const { isAvailable } = useContext(ServerContext);
 	const { width } = useWindowDimensions();

@@ -2,7 +2,8 @@
 // the library page and the search (LibraryProvider wraps the app in app/app/_layout.tsx).
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
-import { addToCustomList, createCustomList, favoriteManga, getCustomLists } from "@/services/custom_lists";
+import { addToCustomList, createCustomList, deleteCustomList, favoriteManga, getCustomLists } from "@/services/custom_lists";
+import { editList as editList_ } from "@/services/lists.service";
 import { getLibraryMangaThumbnails, getMyListMangaIds, MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -91,6 +92,20 @@ function useLibraryState()
 		return res.data._id;
 	}, []);
 
+	const editList = useCallback(async (listId: string, data: { name?: string; description?: string }) =>
+	{
+		const res = await editList_(listId, data);
+		if (res.success) setLists((prev) => prev.map((l) => (l._id === listId ? { ...l, ...data } : l)));
+		return res.success;
+	}, []);
+
+	const deleteList = useCallback(async (listId: string) =>
+	{
+		const res = await deleteCustomList(listId);
+		if (res.success) setLists((prev) => prev.filter((l) => l._id !== listId));
+		return res.success;
+	}, []);
+
 	/** Manga ids for a chip, narrowed by a title search. */
 	const idsFor = useCallback((filter: Filter, query = "") =>
 	{
@@ -110,7 +125,7 @@ function useLibraryState()
 
 	return {
 		libraryIds, lists, customLists, favList, manga, loading, failed,
-		isFavorite, isInList, load, toggleFavorite, toggleList, createList, idsFor,
+		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	};
 }
 

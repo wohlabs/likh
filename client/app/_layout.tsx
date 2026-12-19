@@ -1,16 +1,15 @@
+import { C } from "@/components/brand";
 import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold, useFonts } from "@expo-google-fonts/outfit";
 import { AnilistStatusProvider } from "@/components/AnilistRelink";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext, AuthProvider } from "@/context/AuthContext";
 import { ServerContext, ServerProvider } from "@/context/ServerContext";
-import { ThemeProvider, themes, usePersistentTheme } from "@/context/usePersistentTheme";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Stack, useSegments } from "expo-router";
-import { VariableContextProvider } from "nativewind";
 import { useContext, useEffect } from "react";
-import { KeyboardAvoidingView, Platform } from "react-native";
+import { KeyboardAvoidingView, View } from "react-native";
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { PaperProvider } from "react-native-paper";
 import Toast from "react-native-toast-message";
 
 export default function RootLayout() 
@@ -38,7 +37,7 @@ export default function RootLayout()
 const AppGate = () => 
 {
 	const { loading } = useContext(AuthContext);
-	const { ready, theme, themeScheme } = usePersistentTheme();
+	const { ready, scheme } = useTheme();
 	const { loading: isServerLoading } = useContext(ServerContext)
 	const segments = useSegments()
 	const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold })
@@ -71,20 +70,11 @@ const AppGate = () =>
 		return <LoadingScreen />;  // splash or spinner
 	}
 
+	// keyed on the theme: switching it redraws everything in the new colours (navigation state is kept)
 	return (
-		<VariableContextProvider value={themes[themeScheme]}>
-			<PaperProvider>
-				<Stack
-					screenOptions={{
-						contentStyle: {backgroundColor: theme['--color-background']},
-						headerStyle: {backgroundColor: theme['--color-surfaceVariant']},
-						headerTintColor: theme['--color-onSurface'],
-						headerShown: false
-					}}
-				>
-				</Stack>
-				<Toast config={toastConfig}/>
-			</PaperProvider>
-		</VariableContextProvider>
+		<View key={scheme} style={{ flex: 1, backgroundColor: C.ink }}>
+			<Stack screenOptions={{ contentStyle: { backgroundColor: C.ink }, headerShown: false }} />
+			<Toast config={toastConfig} />
+		</View>
 	);
 };

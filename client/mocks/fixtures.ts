@@ -65,6 +65,17 @@ export const seedNotes = (): MockNote[] => [
 	note("n10", 30002, 83, 95, "Eclipse. Had to stop reading for a day.", ["arc"], 90),
 	note("n11", 30656, 200, 205, "Musashi at the farm — learning the sword by learning the soil.", ["theme"], 8),
 	note("n12", 30001, 1, 5, "Tenma choosing the boy over the mayor. Every consequence follows from this.", ["theme"], 60),
+	// a busier run on Vinland Saga, so the stats chart has some shape
+	note("n13", 30642, 3, 5, "Askeladd is the most interesting person in every room he's in.", ["character"], 39),
+	note("n14", 30642, 4, 12, "The war chapters: brutal, and the art makes you feel the cold.", ["art", "arc"], 38),
+	note("n15", 30642, 10, 14, "Thors' backstory. 'A true warrior needs no sword.'", ["quote"], 37),
+	note("n16", 30642, 13, undefined, "Rewatching this page — the duel staging is perfect.", ["art"], 36),
+	note("n17", 30642, 30, 35, "London bridge battle. Thorkell is pure chaos and I love it.", ["character"], 30),
+	note("n18", 30642, 33, 34, "Canute's turn begins.", ["twist"], 29),
+	note("n19", 30642, 54, undefined, "Askeladd's last move. Didn't see it coming.", ["twist", "favorite"], 27),
+	note("n20", 30642, 55, 60, "Aftermath. Thorfinn has nothing left to fight for.", ["arc"], 26),
+	note("n21", 30642, 100, 104, "Einar and Thorfinn working the field together.", ["character"], 11),
+	note("n22", 30642, 101, undefined, "'Let's build a land with no war and no slavery.'", ["quote", "theme"], 10),
 ];
 
 export const seedLists = (): ICustomList[] => [

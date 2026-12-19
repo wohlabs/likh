@@ -2,6 +2,7 @@
 // gallery (chips over one cover grid, the default), shelves (one sideways row per list) and list (compact rows).
 import { Button, C, t } from "@/components/brand";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
+import EditListSheet from "@/components/library/EditListSheet";
 import ListSheet, { SheetState } from "@/components/library/ListSheet";
 import { Filter, useLibrary } from "@/components/library/useLibrary";
 import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -9,8 +10,8 @@ import { AuthContext } from "@/context/AuthContext";
 import { MangaProps } from "@/services/manga.service";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useCallback, useContext, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { Image, LayoutChangeEvent, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 type LibraryView = "gallery" | "shelves" | "list";
@@ -23,11 +24,22 @@ export default function Library()
 	const [width, setWidth] = useState(0);
 	const {
 		libraryIds, customLists, favList, manga, loading, failed,
-		isFavorite, isInList, load, toggleFavorite, toggleList, createList, idsFor,
+		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	} = useLibrary();
 	const [view, setView] = useState<LibraryView>("gallery");
 	const [filter, setFilter] = useState<Filter>("all");
 	const [sheet, setSheet] = useState<SheetState>(null);
+	const [editingList, setEditingList] = useState<string | null>(null);
+	const { list: listParam } = useLocalSearchParams<{ list?: string }>();
+
+	// /app?list=<id> (or favorites) opens the library on that list, e.g. from search
+	useEffect(() =>
+	{
+		if (!listParam) return;
+		setFilter(listParam);
+		if (view === "shelves") setView("gallery");
+		router.setParams({ list: undefined });
+	}, [listParam, view, router]);
 
 	const wide = windowWidth >= WIDE_MIN_WIDTH;
 	const pad = wide ? 40 : 16;
@@ -113,9 +125,9 @@ export default function Library()
 								return (
 									<View className="flex-row items-center justify-between gap-3">
 										<Text numberOfLines={2} style={[t("regular", 14, C.muted), { flex: 1 }]}>{activeList.description || "no description yet."}</Text>
-										<Pressable accessibilityRole="link" onPress={() => router.push({ pathname: "/app/custom-lists/[listId]", params: { listId: activeList._id } })} className="flex-row items-center gap-1 hover:opacity-80">
+										<Pressable accessibilityRole="button" accessibilityLabel={`edit list ${activeList.name}`} onPress={() => setEditingList(activeList._id)} className="flex-row items-center gap-1.5 rounded-full hover:bg-[var(--c-panel)]" style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+											<Feather name="edit-2" size={13} color={C.soft} />
 											<Text style={t("semibold", 14, C.soft)}>edit list</Text>
-											<Feather name="chevron-right" size={15} color={C.soft} />
 										</Pressable>
 									</View>
 								);
@@ -157,6 +169,17 @@ export default function Library()
 				onToggleList={toggleList}
 				onCreateList={createListAndShow}
 			/>
+			<EditListSheet
+				list={customLists.find((l) => l._id === editingList) ?? null}
+				onClose={() => setEditingList(null)}
+				onSave={(data) => editList(editingList!, data)}
+				onDelete={async () =>
+				{
+					const ok = await deleteList(editingList!);
+					if (ok) setFilter("all");
+					return ok;
+				}}
+			/>
 		</View>
 	);
 }
@@ -180,7 +203,7 @@ function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShel
 				<View key={s.key} style={{ gap: 14 }}>
 					<View className="flex-row items-center justify-between" style={{ paddingHorizontal: pad }}>
 						<View className="flex-row items-center gap-2.5" style={{ flexShrink: 1 }}>
-							{s.icon && <Feather name={s.icon} size={18} color={C.accent} />}
+							{s.icon && <Feather name={s.icon} size={18} color={C.accentInk} />}
 							<Text numberOfLines={1} style={[t("xbold", wide ? 24 : 20, C.text, { letterSpacing: -0.6 }), { flexShrink: 1 }]}>{s.title}</Text>
 							<Text style={t("medium", 15, C.muted)}>{s.ids.length}</Text>
 						</View>
@@ -207,7 +230,7 @@ function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShel
 					accessibilityRole="button"
 					accessibilityLabel="new shelf"
 					onPress={onNewShelf}
-					className="flex-row items-center justify-center gap-2 rounded-2xl hover:bg-[#1E1E1E]"
+					className="flex-row items-center justify-center gap-2 rounded-2xl hover:bg-[var(--c-panel)]"
 					style={{ height: 64, borderWidth: 1, borderStyle: "dashed", borderColor: C.lineStrong }}
 				>
 					<Feather name="plus" size={17} color={C.soft} />
@@ -235,12 +258,12 @@ function Chips({ chips, value, onChange, onNewList, pad }: {
 						accessibilityLabel={`${c.label}, ${c.count} manga`}
 						accessibilityState={{ selected: active }}
 						onPress={() => onChange(c.key)}
-						className={`flex-row items-center gap-1.5 rounded-full ${active ? "" : "hover:bg-[#272727]"}`}
+						className={`flex-row items-center gap-1.5 rounded-full ${active ? "" : "hover:bg-[var(--c-panel2)]"}`}
 						style={{ paddingHorizontal: 15, height: 38, backgroundColor: active ? C.text : C.panel, borderWidth: 1, borderColor: active ? C.text : C.line }}
 					>
-						{c.icon && <Feather name={c.icon} size={14} color={active ? C.dark : C.soft} />}
-						<Text numberOfLines={1} style={[t("semibold", 14, active ? C.dark : C.soft), { maxWidth: 180 }]}>{c.label}</Text>
-						<Text style={t("medium", 13, active ? "#5A5750" : C.muted)}>{c.count}</Text>
+						{c.icon && <Feather name={c.icon} size={14} color={active ? C.onText : C.soft} />}
+						<Text numberOfLines={1} style={[t("semibold", 14, active ? C.onText : C.soft), { maxWidth: 180 }]}>{c.label}</Text>
+						<Text style={t("medium", 13, active ? C.countOnText : C.muted)}>{c.count}</Text>
 					</Pressable>
 				);
 			})}
@@ -277,7 +300,7 @@ function ViewSwitch({ value, onChange }: { value: LibraryView; onChange: (v: Lib
 					className="items-center justify-center rounded-full"
 					style={{ width: 40, height: 36, backgroundColor: value === o.key ? C.text : "transparent" }}
 				>
-					<Feather name={o.icon} size={16} color={value === o.key ? C.dark : C.muted} />
+					<Feather name={o.icon} size={16} color={value === o.key ? C.onText : C.muted} />
 				</Pressable>
 			))}
 		</View>
@@ -292,7 +315,7 @@ function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMo
 	const title = getMangaTitle(manga) ?? "untitled";
 	return (
 		<View className="flex-row items-center" style={{ backgroundColor: C.panel, borderTopWidth: first ? 0 : 1, borderColor: C.line }}>
-			<Pressable accessibilityRole="link" accessibilityLabel={`open ${title}`} onPress={onOpen} onLongPress={onMore} className="flex-1 flex-row items-center gap-4 hover:bg-[#272727]" style={{ padding: 12 }}>
+			<Pressable accessibilityRole="link" accessibilityLabel={`open ${title}`} onPress={onOpen} onLongPress={onMore} className="flex-1 flex-row items-center gap-4 hover:bg-[var(--c-panel2)]" style={{ padding: 12 }}>
 				<Image source={{ uri: manga.coverImage?.large }} style={{ width: 46, height: 64, borderRadius: 8, backgroundColor: C.panel2 }} />
 				<View style={{ flex: 1, gap: 6 }}>
 					<Text numberOfLines={1} style={t("semibold", 16, C.text)}>{title}</Text>
@@ -308,7 +331,7 @@ function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMo
 				</View>
 			</Pressable>
 			<Pressable accessibilityRole="button" accessibilityLabel={favorite ? `remove ${title} from favorites` : `add ${title} to favorites`} onPress={onToggleFavorite} hitSlop={6} className="items-center justify-center hover:opacity-80" style={{ width: 44, height: 44 }}>
-				<Ionicons name={favorite ? "heart" : "heart-outline"} size={19} color={favorite ? C.accent : C.muted} />
+				<Ionicons name={favorite ? "heart" : "heart-outline"} size={19} color={favorite ? C.accentInk : C.muted} />
 			</Pressable>
 			<Pressable accessibilityRole="button" accessibilityLabel={`lists for ${title}`} onPress={onMore} hitSlop={6} className="items-center justify-center hover:opacity-80" style={{ width: 44, height: 44, marginRight: 6 }}>
 				<Feather name="more-horizontal" size={19} color={C.muted} />
@@ -322,7 +345,7 @@ function Empty({ icon, title, body, action }: { icon: keyof typeof Feather.glyph
 	return (
 		<View className="items-center gap-3" style={{ paddingVertical: 64, paddingHorizontal: 16 }}>
 			<View className="items-center justify-center rounded-full" style={{ width: 56, height: 56, backgroundColor: C.panel2 }}>
-				<Feather name={icon} size={22} color={C.accent} />
+				<Feather name={icon} size={22} color={C.accentInk} />
 			</View>
 			<Text style={t("xbold", 24, C.text, { textAlign: "center", letterSpacing: -0.5 })}>{title}</Text>
 			<Text style={t("regular", 15, C.muted, { textAlign: "center", maxWidth: 340, lineHeight: 22 })}>{body}</Text>

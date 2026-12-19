@@ -1,13 +1,13 @@
 // Sheet for one manga (favorite + which lists it's in) or for making a new list.
-// Slides up from the bottom on phones; a centered card on wide screens.
+// Uses the shared Sheet: slides up from the bottom on phones, a centered card on wide screens.
 import { C, F, t } from "@/components/brand";
 import { MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Sheet from "@/components/Sheet";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
 export type SheetState = { mode: "manga"; manga: MangaProps } | { mode: "newList" } | null;
 
@@ -22,63 +22,41 @@ export default function ListSheet({ state, lists, isFavorite, isInList, onClose,
 	onCreateList: (name: string, mangaId?: number) => Promise<boolean>;
 })
 {
-	const { width } = useWindowDimensions();
-	const insets = useSafeAreaInsets();
-	const wide = width >= 640;
 	const manga = state?.mode === "manga" ? state.manga : undefined;
 	const mangaId = manga ? Number(manga.id) : undefined;
 
 	return (
-		<Modal visible={!!state} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose}>
-			<View className={`flex-1 ${wide ? "items-center justify-center" : "justify-end"}`}>
-				<Pressable accessibilityLabel="close" onPress={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.6)" }} />
-				<View
-					accessibilityViewIsModal
-					style={{
-						backgroundColor: C.panel, borderColor: C.line, borderWidth: 1,
-						width: wide ? 420 : "100%", maxHeight: "85%",
-						borderRadius: 28, borderBottomLeftRadius: wide ? 28 : 0, borderBottomRightRadius: wide ? 28 : 0,
-						paddingBottom: wide ? 8 : Math.max(insets.bottom, 12),
-					}}
-				>
-					{!wide && <View className="self-center rounded-full" style={{ width: 40, height: 4, backgroundColor: C.lineStrong, marginTop: 10 }} />}
-
-					<View className="flex-row items-center gap-3" style={{ padding: 18, paddingBottom: 12 }}>
-						{manga?.coverImage?.large && <Image source={{ uri: manga.coverImage.large }} style={{ width: 40, height: 56, borderRadius: 8 }} />}
-						<Text numberOfLines={2} style={[t("xbold", 20, C.text, { letterSpacing: -0.4 }), { flex: 1 }]}>
-							{manga ? getMangaTitle(manga) : "new list"}
-						</Text>
-						<Pressable accessibilityRole="button" accessibilityLabel="close" onPress={onClose} hitSlop={8} className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 34, height: 34, backgroundColor: C.panel2 }}>
-							<Feather name="x" size={17} color={C.text} />
-						</Pressable>
-					</View>
-
-					<ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8 }}>
-						{mangaId !== undefined && (
-							<>
-								<SheetRow
-									label="favorites"
-									checked={isFavorite(mangaId)}
-									icon={<Ionicons name={isFavorite(mangaId) ? "heart" : "heart-outline"} size={19} color={isFavorite(mangaId) ? C.accent : C.soft} />}
-									onPress={() => onToggleFavorite(mangaId)}
-								/>
-								{lists.length > 0 && <Text style={[t("semibold", 12, C.muted, { letterSpacing: 0.6 }), { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }]}>your lists</Text>}
-								{lists.map((list) => (
-									<SheetRow
-										key={list._id}
-										label={list.name}
-										checked={isInList(list, mangaId)}
-										icon={<Feather name="bookmark" size={18} color={isInList(list, mangaId) ? C.accent : C.soft} />}
-										onPress={() => onToggleList(list, mangaId)}
-									/>
-								))}
-							</>
-						)}
-						<NewListField mangaId={mangaId} autoFocus={!manga} onCreate={onCreateList} onDone={manga ? undefined : onClose} />
-					</ScrollView>
-				</View>
-			</View>
-		</Modal>
+		<Sheet
+			visible={!!state}
+			onClose={onClose}
+			width={420}
+			title={manga ? getMangaTitle(manga) : "new list"}
+			leading={manga?.coverImage?.large ? <Image source={{ uri: manga.coverImage.large }} style={{ width: 40, height: 56, borderRadius: 8 }} /> : undefined}
+		>
+			<ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8 }}>
+				{mangaId !== undefined && (
+					<>
+						<SheetRow
+							label="favorites"
+							checked={isFavorite(mangaId)}
+							icon={<Ionicons name={isFavorite(mangaId) ? "heart" : "heart-outline"} size={19} color={isFavorite(mangaId) ? C.accentInk : C.soft} />}
+							onPress={() => onToggleFavorite(mangaId)}
+						/>
+						{lists.length > 0 && <Text style={[t("semibold", 12, C.muted, { letterSpacing: 0.6 }), { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 }]}>your lists</Text>}
+						{lists.map((list) => (
+							<SheetRow
+								key={list._id}
+								label={list.name}
+								checked={isInList(list, mangaId)}
+								icon={<Feather name="bookmark" size={18} color={isInList(list, mangaId) ? C.accentInk : C.soft} />}
+								onPress={() => onToggleList(list, mangaId)}
+							/>
+						))}
+					</>
+				)}
+				<NewListField mangaId={mangaId} autoFocus={!manga} onCreate={onCreateList} onDone={manga ? undefined : onClose} />
+			</ScrollView>
+		</Sheet>
 	);
 }
 
@@ -90,7 +68,7 @@ function SheetRow({ label, checked, icon, onPress }: { label: string; checked: b
 			accessibilityLabel={label}
 			accessibilityState={{ checked }}
 			onPress={onPress}
-			className="flex-row items-center gap-3.5 rounded-2xl hover:bg-[#272727] active:opacity-80"
+			className="flex-row items-center gap-3.5 rounded-2xl hover:bg-[var(--c-panel2)] active:opacity-80"
 			style={{ paddingHorizontal: 14, paddingVertical: 12 }}
 		>
 			{icon}

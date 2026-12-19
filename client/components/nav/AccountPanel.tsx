@@ -1,31 +1,24 @@
 // Account block for the "You" page: who you are, AniList, theme, log out.
 // These used to live in the header's user menu.
+import { openAnilistLogin, useAnilistStatus } from "@/components/AnilistRelink";
 import { Avatar } from "@/components/nav/AppNav";
 import { C, t } from "@/components/brand";
 import { AuthContext } from "@/context/AuthContext";
-import { usePersistentTheme } from "@/context/usePersistentTheme";
+import { ThemeMode, useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import React, { useContext } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 
-const ANILIST_CLIENT_ID = 30897;
-
 export const isAnilistLinked = (token?: string | null) => !!token && token !== "undefined" && token !== "null";
-
-export function linkAnilist()
-{
-	const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${ANILIST_CLIENT_ID}&response_type=token`;
-	WebBrowser.openAuthSessionAsync(authUrl);
-}
 
 export default function AccountPanel()
 {
 	const router = useRouter();
 	const { username, anilistToken, logout } = useContext(AuthContext);
-	const { themeScheme, toggleTheme } = usePersistentTheme();
+	const { status } = useAnilistStatus();
 	const linked = isAnilistLinked(anilistToken);
+	const expired = linked && status === "expired";
 
 	return (
 		<View className="rounded-3xl gap-1" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 8 }}>
@@ -39,18 +32,15 @@ export default function AccountPanel()
 
 			<Row
 				left={<Image source={{ uri: "https://docs.anilist.co/anilist.png" }} style={{ width: 22, height: 22, borderRadius: 5 }} />}
-				title={linked ? "anilist linked" : "link anilist"}
-				sub={linked ? "favorites and reading status sync both ways" : "sync favorites and reading status"}
-				right={linked ? <Feather name="check" size={18} color={C.accent} /> : <Feather name="external-link" size={16} color={C.muted} />}
-				onPress={linked ? undefined : linkAnilist}
+				title={expired ? "anilist link expired" : linked ? "anilist linked" : "link anilist"}
+				titleColor={expired ? C.error : C.text}
+				sub={expired ? "favorites and reading status aren't syncing. sign in to anilist again to fix it." : linked ? "favorites and reading status sync both ways" : "sync favorites and reading status"}
+				right={expired
+					? <Text style={[t("bold", 13, C.dark), { backgroundColor: C.accent, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, overflow: "hidden" }]}>relink</Text>
+					: linked ? <Feather name="check" size={18} color={C.accentInk} /> : <Feather name="external-link" size={16} color={C.muted} />}
+				onPress={expired || !linked ? openAnilistLogin : undefined}
 			/>
-			<Row
-				left={<Feather name={themeScheme === "dark" ? "moon" : "sun"} size={19} color={C.soft} />}
-				title="theme"
-				sub="for pages that haven't been redesigned yet"
-				right={<Text style={t("semibold", 14, C.text)}>{themeScheme}</Text>}
-				onPress={toggleTheme}
-			/>
+			<ThemeRow />
 			<Row
 				left={<Feather name="log-out" size={19} color={C.error} />}
 				title="log out"
@@ -75,7 +65,7 @@ function Row({ left, title, sub, right, onPress, titleColor = C.text }: {
 			accessibilityLabel={title}
 			onPress={onPress}
 			disabled={!onPress}
-			className={`flex-row items-center gap-4 rounded-2xl ${onPress ? "hover:bg-[#272727] active:opacity-80" : ""}`}
+			className={`flex-row items-center gap-4 rounded-2xl ${onPress ? "hover:bg-[var(--c-panel2)] active:opacity-80" : ""}`}
 			style={{ paddingHorizontal: 14, paddingVertical: 13 }}
 		>
 			<View style={{ width: 24, alignItems: "center" }}>{left}</View>
@@ -85,5 +75,38 @@ function Row({ left, title, sub, right, onPress, titleColor = C.text }: {
 			</View>
 			{right}
 		</Pressable>
+	);
+}
+
+const MODES: { value: ThemeMode; label: string; icon: keyof typeof Feather.glyphMap }[] = [
+	{ value: "dark", label: "dark", icon: "moon" },
+	{ value: "light", label: "light", icon: "sun" },
+	{ value: "system", label: "system", icon: "monitor" },
+];
+
+function ThemeRow()
+{
+	const { mode, scheme, setMode } = useTheme();
+	return (
+		<View className="flex-row items-center gap-4 flex-wrap" style={{ paddingHorizontal: 14, paddingVertical: 11 }}>
+			<View style={{ width: 24, alignItems: "center" }}><Feather name={scheme === "dark" ? "moon" : "sun"} size={19} color={C.soft} /></View>
+			<View style={{ flex: 1, minWidth: 120 }}>
+				<Text style={t("semibold", 16, C.text)}>theme</Text>
+				<Text style={t("regular", 13, C.muted)}>{mode === "system" ? `following your device (${scheme})` : "saved on this device"}</Text>
+			</View>
+			<View accessibilityRole="radiogroup" accessibilityLabel="theme" className="flex-row rounded-full" style={{ backgroundColor: C.ink, borderWidth: 1, borderColor: C.line, padding: 3 }}>
+				{MODES.map((m) =>
+				{
+					const on = m.value === mode;
+					return (
+						<Pressable key={m.value} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${m.label} theme`} onPress={() => setMode(m.value)}
+							className="flex-row items-center gap-1.5 rounded-full" style={{ paddingHorizontal: 11, paddingVertical: 7, backgroundColor: on ? C.text : "transparent" }}>
+							<Feather name={m.icon} size={13} color={on ? C.onText : C.soft} />
+							<Text style={t("semibold", 13, on ? C.onText : C.soft)}>{m.label}</Text>
+						</Pressable>
+					);
+				})}
+			</View>
+		</View>
 	);
 }

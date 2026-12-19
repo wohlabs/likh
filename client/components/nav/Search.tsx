@@ -4,28 +4,29 @@
 // from the server's combined search (GET /search), with "see all" into the full search page.
 import { C, F, t } from "@/components/brand";
 import { useLibrary } from "@/components/library/useLibrary";
+import { FLOATING_BAR_SPACE } from "@/components/nav/AppNav";
 import { addMangaToLibrary, MangaProps } from "@/services/manga.service";
 import { performAdvancedSearch } from "@/services/search.service";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, BackHandler, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const SEARCH_PLACEHOLDER = "find a manga, note or list";
 
-type Category = "manga" | "notes" | "lists";
-type Title = { userPreferred?: string | null; english?: string | null };
-type MangaHit = { id: number; title: Title; coverImage?: { large?: string }; inLibrary?: boolean };
+export type Category = "manga" | "notes" | "lists";
+export type Title = { userPreferred?: string | null; english?: string | null };
+export type MangaHit = { id: number; title: Title; coverImage?: { large?: string }; inLibrary?: boolean };
 // the server sends `manga` on notes and lists; mock data sends ids instead
-type NoteHit = { id: string; text: string; startChapter: number; endChapter?: number; manga?: { _id: number; title?: Title }; mangaId?: number };
-type ListHit = { id: string; name: string; isFavorite?: boolean; manga?: { id: number; title?: Title }[]; mangaIds?: number[] };
+export type NoteHit = { id: string; text: string; startChapter: number; endChapter?: number; manga?: { _id: number; title?: Title }; mangaId?: number };
+export type ListHit = { id: string; name: string; isFavorite?: boolean; manga?: { id: number; title?: Title }[]; mangaIds?: number[] };
 type Results = { manga: MangaHit[]; notes: NoteHit[]; lists: ListHit[] };
 
 const DEBOUNCE_MS = 300;
 const MIN_SERVER_CHARS = 2;
-const titleOf = (m: { title?: Title }) => getMangaTitle(m as never) ?? "untitled";
+export const titleOf = (m: { title?: Title }) => getMangaTitle(m as never) ?? "untitled";
 const chapterLabel = (n: NoteHit) =>
 	n.startChapter === -1 ? "all chapters" : `ch. ${n.startChapter}${n.endChapter && n.endChapter !== n.startChapter ? `–${n.endChapter}` : ""}`;
 
@@ -126,7 +127,7 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 								onPress={() => onGo(`/app/manga/${m.id}`)}
 								trailing={have ? (
 									<View className="flex-row items-center gap-1 rounded-full" style={{ backgroundColor: C.panel2, paddingHorizontal: 10, paddingVertical: 5 }}>
-										<Feather name="check" size={13} color={C.accent} />
+										<Feather name="check" size={13} color={C.accentInk} />
 										<Text style={t("semibold", 12, C.soft)}>in library</Text>
 									</View>
 								) : (
@@ -173,7 +174,7 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 			{lists.length > 0 && (
 				<Section title="your lists" onSeeAll={() => seeAll("lists")}>
 					{lists.map((l) => (
-						<Row key={`l${l.id}`} label={`list ${l.name}`} onPress={() => onGo({ pathname: "/app/custom-lists/[listId]", params: { listId: l.id } })}>
+						<Row key={`l${l.id}`} label={`list ${l.name}`} onPress={() => onGo({ pathname: "/app", params: { list: l.isFavorite ? "favorites" : l.id } })}>
 							<IconTile icon={l.isFavorite ? "heart" : "bookmark"} />
 							<Text numberOfLines={1} style={[t("semibold", 15, C.text), { flex: 1 }]}>{l.name}</Text>
 							<Text style={t("regular", 13, C.muted)}>{l.manga?.length ?? l.mangaIds?.length ?? 0} manga</Text>
@@ -200,7 +201,7 @@ function SeeAllBar({ q, onPress, hint }: { q: string; onPress: () => void; hint?
 		<Pressable
 			accessibilityRole="link"
 			onPress={onPress}
-			className="flex-row items-center justify-between hover:bg-[#272727]"
+			className="flex-row items-center justify-between hover:bg-[var(--c-panel2)]"
 			style={{ paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderColor: C.line }}
 		>
 			<Text numberOfLines={1} style={[t("semibold", 14, C.soft), { flex: 1 }]}>see all results for “{q}”</Text>
@@ -212,14 +213,14 @@ function SeeAllBar({ q, onPress, hint }: { q: string; onPress: () => void; hint?
 	);
 }
 
-function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big, right, grow }: {
+function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big, right }: {
 	s: LiveSearch; inputRef: React.RefObject<TextInput | null>; onFocus?: () => void; onEscape?: () => void; onSubmit: () => void;
-	autoFocus?: boolean; big?: boolean; right?: React.ReactNode; grow?: boolean; // grow: fill a row (phone sheet)
+	autoFocus?: boolean; big?: boolean; right?: React.ReactNode;
 })
 {
 	return (
-		<View className="flex-row items-center gap-2.5 rounded-full" style={{ flex: grow ? 1 : undefined, height: big ? 48 : 44, paddingHorizontal: 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }}>
-			<Feather name="search" size={16} color={C.muted} />
+		<View className="flex-row items-center gap-2.5 rounded-full" style={{ height: big ? 52 : 44, paddingHorizontal: big ? 18 : 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }}>
+			<Feather name="search" size={big ? 18 : 16} color={C.muted} />
 			<TextInput
 				ref={inputRef}
 				accessibilityLabel="search manga, notes and lists"
@@ -233,12 +234,12 @@ function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big,
 				placeholderTextColor={C.muted}
 				returnKeyType="search"
 				autoCorrect={false}
-				style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: big ? 16 : 15, outlineStyle: "none" } as object}
+				style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: big ? 17 : 15, outlineStyle: "none" } as object}
 			/>
 			{s.loading ? <ActivityIndicator size="small" color={C.muted} />
 				: s.query ? (
 					<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { s.setQuery(""); inputRef.current?.focus(); }} hitSlop={8}>
-						<Feather name="x" size={16} color={C.muted} />
+						<Feather name="x" size={big ? 18 : 16} color={C.muted} />
 					</Pressable>
 				) : right}
 		</View>
@@ -327,6 +328,10 @@ export function SearchSheetProvider({ children }: { children: React.ReactNode })
 
 export const useSearchSheet = () => useContext(SearchSheetContext);
 
+/**
+ * Phone search. Not a pop-up: it's drawn in place over the page (no slide), under the tab bar, which stays
+ * on top so you can leave by tapping any tab, or Search again. Nothing to reach for at the top of the screen.
+ */
 export function SearchSheet()
 {
 	const router = useRouter();
@@ -343,25 +348,30 @@ export function SearchSheet()
 	};
 	const seeAll = () => go({ pathname: "/app/search", params: { category: "manga", query: s.q } });
 
+	// Android back button closes search first
+	useEffect(() =>
+	{
+		if (!open || Platform.OS !== "android") return;
+		const sub = BackHandler.addEventListener("hardwareBackPress", () => { setOpen(false); return true; });
+		return () => sub.remove();
+	}, [open, setOpen]);
+
+	if (!open) return null;
 	return (
-		<Modal visible={open} animationType="slide" onRequestClose={close} onShow={() => inputRef.current?.focus()}>
-			<View style={{ flex: 1, backgroundColor: C.ink, paddingTop: Math.max(insets.top, 12) }}>
-				<View className="flex-row items-center gap-3" style={{ paddingHorizontal: 14, paddingBottom: 10 }}>
-					<SearchInput s={s} inputRef={inputRef} onSubmit={seeAll} onEscape={close} autoFocus big grow />
-					<Pressable accessibilityRole="button" accessibilityLabel="close search" onPress={close} hitSlop={8} className="active:opacity-70">
-						<Text style={t("semibold", 15, C.soft)}>cancel</Text>
-					</Pressable>
-				</View>
-				<ScrollView contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: 24 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-					<SearchResults s={s} onGo={go} compact={false} />
-				</ScrollView>
-				{s.q.length >= MIN_SERVER_CHARS && (
-					<View style={{ paddingBottom: insets.bottom }}>
-						<SeeAllBar q={s.q} onPress={seeAll} />
-					</View>
-				)}
+		<View accessibilityViewIsModal className="absolute inset-0" style={{ backgroundColor: C.ink, paddingTop: Math.max(insets.top, 12) }}>
+			<View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12 }}>
+				<SearchInput s={s} inputRef={inputRef} onSubmit={seeAll} onEscape={close} autoFocus big />
 			</View>
-		</Modal>
+			<ScrollView contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: FLOATING_BAR_SPACE + (s.q.length >= MIN_SERVER_CHARS ? 52 : 0) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+				<SearchResults s={s} onGo={go} compact={false} />
+			</ScrollView>
+			{s.q.length >= MIN_SERVER_CHARS && (
+				// sits just above the floating tab bar
+				<View className="absolute left-0 right-0" style={{ bottom: FLOATING_BAR_SPACE - 26, backgroundColor: C.ink }}>
+					<SeeAllBar q={s.q} onPress={seeAll} />
+				</View>
+			)}
+		</View>
 	);
 }
 
@@ -388,7 +398,7 @@ function Section({ title, onSeeAll, children }: { title: string; onSeeAll?: () =
 function Row({ children, trailing, onPress, label }: { children: React.ReactNode; trailing?: React.ReactNode; onPress: () => void; label: string })
 {
 	return (
-		<View className="flex-row items-center rounded-2xl hover:bg-[#272727]" style={{ paddingRight: trailing ? 10 : 0 }}>
+		<View className="flex-row items-center rounded-2xl hover:bg-[var(--c-panel2)]" style={{ paddingRight: trailing ? 10 : 0 }}>
 			<Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} className="flex-1 flex-row items-center gap-3 active:opacity-80" style={{ paddingHorizontal: 10, paddingVertical: 8 }}>
 				{children}
 			</Pressable>

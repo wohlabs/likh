@@ -327,6 +327,246 @@ Based on Ria's inspiration screenshots (centered card, one step at a time). Kept
 - Still to do on the 2.0 branch after this merges: the "you" page's AniList row should show the expired state too, and `app/app/_layout.tsx` will need a hand merge.
 - Committed (`45c7bdc`), pushed `feature/anilist-relink-prompt`, opened PR #81 into `main`. Needs a Render redeploy and a web deploy after merge.
 
+
+## 2026-12-18: branch renamed to `feature/ui`, fixes merged in
+- Renamed `feature/ui-nav-library` to `feature/ui` and pushed it. The old remote branch name is deleted. Older entries above keep the old name.
+- Merged `fix/add-manga-crash` (PR #80) into `feature/ui` (`daee72d`). No conflicts.
+- Merged `feature/anilist-relink-prompt` (PR #81) into `feature/ui` (`e4dd4be`).
+  - Conflict in `server/src/routes/users.ts`: kept the combined import (`AnilistInvalidTokenError` added).
+  - Conflict in `client/app/app/_layout.tsx`: kept the redesigned layout and dropped the old header menu. The AniList redirect now saves the token through `setAnilistLink` (via a ref), so the "expired" toast clears after relinking.
+  - tsc and eslint show no new errors in the merged files.
+- Deleted `feature/ui-landing-auth-404`, locally and on GitHub (merged in PR #73).
+- PRs #80 and #81 are still open against `main`. Merging them there is still needed for production.
+
+
+## 2026-12-18: manga page redesign (`feature/ui`)
+- Rewrote `app/app/manga/[mangaId].tsx` (was ~1,100 lines) into small pieces in `components/manga/`:
+  - `MangaHero`: cover, title, chapters/publication status, genres; reading-status pill (opens a status sheet), favorite and lists buttons (reuses `ListSheet` and `useLibrary`). "add to library" when the manga isn't in it.
+  - `About`: synopsis folded to 4 lines, and "your notes, summed up" (AI summary as text plus chapter key points).
+  - `NoteCard`: chapter pill, date, text (5 lines, search words highlighted), tags, first image with a "+n" count; edit button beside it.
+  - `NoteViewerSheet`: full note with images, previous/next (arrow keys on web), edit, delete with a confirm step.
+  - `NoteComposer`: the "+ note" sheet replaces the inline form. Chapter range or "whole series", text, tags (with suggestions from this manga's tags), images by picker, drop or paste; text in images is still read with tesseract. Asks before throwing away an unsaved note.
+  - `components/Sheet.tsx`: shared bottom sheet / centered card.
+- Notes section: search (text, image text, tags), tag filter chips, sort by chapter / newest / edited (tap again to reverse), empty and "no match" states, skeletons.
+- Layout: two columns from 900px (manga left, notes right, "new note" button in the header); phones stack, with a floating "+ note" button above the tab bar. Own back link; removed the old native header for this route.
+- Added a `success` toast type. Deleted unused `MangaOverviewHeader`, `NoteViewer`, `NewCustomListView`.
+- Checked in mock mode (Playwright, 1280 and 390 wide): open note, next note, tag filter, search, sort, add note, change status, delete note, edit opens the editor and comes back, empty manga. No page errors. tsc and eslint clean for the new files.
+- Not committed yet.
+
+
+## 2026-12-18 (later): the rest of the screens (`feature/ui`, local only)
+Ria: no commits tonight, keep everything local.
+- **Note editor** (`edit_note/[noteId].tsx`): full screen, the same form as "+ note". The form moved into `components/manga/NoteForm.tsx`, shared by the sheet and the editor. In the editor, save only lights up after a change; leaving with changes asks first; AniList notes say to edit them on AniList.
+- **Search page** (`app/app/search`): big field, manga / notes / lists tabs, result count, more results while scrolling, query kept in the url.
+  - manga: cover grid with "add" / "in library"
+  - notes: chapter pill and highlighted words; opens the manga page with that note open (`?note=<id>`)
+  - lists: cover stack; opens the library on that list (`/app?list=<id>`)
+  - Fixed a crash when switching tabs (old results drawn as the new kind).
+- **Lists**: "edit list" in the library opens a sheet to rename, change the description or delete the list (`EditListSheet`; `editList` and `deleteList` in `useLibrary`). `/app/custom-lists` and `/app/custom-lists/<id>` now redirect to the library. Live-search list results go there too.
+- **You page**: the AniList row shows "anilist link expired" with a relink button. Removed the theme row, since every page is now dark.
+- **Toasts**: dark pill with an icon (success / error / info / loading). Added success and info types; folded `LoadingToast` in.
+- First loading screen and root background now use the brand colors.
+- Manga page waits for a sleeping server before loading, instead of showing "couldn't find this manga".
+- Removed the old native header code from `app/app/_layout.tsx` (no screen uses it now).
+- Deleted unused `AdvancedSearchModal`, `ThemeCarousel`, `ThemeDropdown`, `AutoGrowingTextInput`, `LoadingToast`.
+- Checked in mock mode at 1280 and 390 wide: manga page, editor, search (all tabs, add, note link, list link), list rename and delete, old list urls, expired AniList, toasts. No page errors. tsc and eslint clean for the changed files.
+- Not committed.
+
+
+## 2026-12-18 (late): old components gone, light mode (`feature/ui`, local only)
+- **Cleanup**: deleted the 1.0 theme system and every component that used it:
+  - components: `MangaCard`, `NotePreviewCard`, `ThemeBadge`, `ThemeButton`, `ThemeMenu`, `ThemeSearchbar`, `ThemeText`, `ReadMore`
+  - the theme context `context/usePersistentTheme.tsx`, and `tailwind.config.js` (Tailwind 4 never read it)
+  - the old tests for `ThemeText` / `ThemeButton`
+- Removed `PaperProvider` and `VariableContextProvider` from both layouts.
+- `global.css` is now Tailwind plus the palette variables and the halftone dots.
+- `components/util.tsx` is cut down to the two helpers still in use.
+- **Dev gallery** rewritten with the new pieces: palette (current theme), type, buttons, chips/pills, cover cards, note cards, sheet, toasts, waking banner, and a theme switch.
+- **Light mode**:
+  - `components/brand.tsx` has `DARK` and `LIGHT` palettes. `C` is live: it reads whichever is active, so screens didn't need rewriting.
+  - `setPalette()` also sets `--c-*` CSS variables on web; hover classes use them (`hover:bg-[var(--c-panel2)]`).
+  - New colours:
+    - `onText`: text on C.text-filled chips and buttons
+    - `accentInk`: yellow as text, icon or border; a darker ochre in light mode
+    - `onError`: text on red buttons
+    - `bar`: tab bar background
+    - `countOnText`: small counts in selected chips
+    - `dots`: halftone
+  - `context/ThemeContext.tsx`: dark (default), light or system, saved on the device under a new key (`likh_theme`), so 1.0's saved "light" doesn't carry over. The root view is keyed on the theme: switching redraws everything while keeping the page and back history.
+  - You page: dark / light / system control.
+  - The landing and privacy pages use the shared palette. The landing's stickers (recap note, feature cards) keep fixed colours in both themes.
+  - Palette reads moved out of reanimated worklets (tab bar, auth form) so phones don't keep stale colours.
+  - Card hovers (note cards, search results) now work on web: their background comes from a class, via `hoverableBg()`. Before, the inline background always won.
+- **Tests**: `__tests__/brand-test.ts` (palette switching, same keys in both themes, `t()`), `__tests__/manga-util-test.ts` (chapter labels, status labels, html to text). 7 pass.
+- Checked in mock mode, light, at 1280 and 390: landing, login, relink toast, library, manga page, note viewer, status sheet, composer, search, You, gallery, 404. Switching themes live keeps your place, back history and the saved choice. All the dark-mode flows were rerun and pass unchanged.
+- tsc: 0 errors in the client (the old ones went with the deleted files). eslint clean.
+- Packages now unused, to remove with the dependency upgrade: react-native-paper, react-dropzone, react-native-dropdown-picker, react-native-reanimated-carousel, jwt-decode, expo-clipboard, expo-blur, expo-image.
+- Not committed.
+
+
+## 2026-12-18 (night): stats page, notes chart, waitlist landing (`feature/ui`, local only)
+- **Yellow periods**: the "." after likh / you / library / privacy is bright yellow again in light mode. On the landing page, "write about it." and the step numbers become a yellow marker swipe in light mode.
+- **Stats page** (`/app/analytics`):
+  - Reached from a new Stats tab on phones and a chart button in the desktop top bar.
+  - Tiles: total manga, chapters read, volumes read, chapters planned, mean score, standard deviation.
+  - Charts: score and length (titles / chapters / mean score toggles), a status strip, top genres.
+  - The numbers come from your AniList statistics when it's linked; otherwise they're worked out from the likh library and AniList's manga details.
+  - Expired AniList shows a relink banner.
+  - A "your notes" section: notes, chapters noted, manga noted, tags, images, top tags.
+- **Notes by chapter** (part of stats): a stock-style chart.
+  - One candle per chapter, as tall as the number of notes covering it: green when that's more than the chapter before, red when fewer.
+  - A glowing yellow line, plus volume bars for the notes that start at each chapter.
+  - Point at a candle (hover or tap) to read it; you can pick the manga.
+  - Always on a dark card.
+  - Hand-built with Views (no chart library).
+  - The maths is in `components/analytics/stats.ts`, with tests.
+- **Server** (needed for both features, local only so far):
+  - `GET /analytics`: library status and score, note spans (no note text), manga details, AniList stats and planned chapters. Read-only.
+  - `POST /waitlist` + `WaitlistEntry` model:
+    - checks the email and caps field lengths
+    - a duplicate email updates the existing entry
+    - a hidden bot-trap field
+    - 5 posts per IP per 10 minutes
+  - `POST /users` returns 403 when `SIGNUPS_CLOSED=true` (off by default, so nothing changes until it's set). Also fixed a missing `return` after the password-rule error.
+- **Waitlist landing (version B)**: same page. "Join the waitlist" replaces "Get started" / "Start your journal". The final section becomes the form:
+  - email required; name, how often you read, what you track with, and wishes optional
+  - a consent line
+  - Log in stays. With sign-ups closed, the register screen redirects to `/`, and "sign up" links become "join the waitlist".
+  - Turned on by `EXPO_PUBLIC_SIGNUPS_CLOSED=1`. In dev, `/?v=waitlist` or `/?v=signup` previews either version.
+  - Compare page: `/dev/compare?page=landing`.
+  - Privacy page has a waitlist section.
+- Mock mode:
+  - log in as `anilist` for linked-AniList stats
+  - Vinland Saga has more notes so the chart has shape
+  - waitlist email `taken@example.com` returns an error
+- Checks:
+  - Stats in mock mode at 1280 and 390, dark and light, as ria / anilist / expired: no page errors.
+  - Waitlist flow at both sizes and both themes.
+  - Server routes against an in-memory database (sign-up closed and open, analytics, waitlist validation, duplicates, bot trap, rate limit).
+  - jest 16/16, tsc and eslint clean.
+- Not committed.
+
+
+## 2026-12-18: landing tweaks (`feature/ui`, local only)
+- The small "Works with your AniList" line under the hero button is gone. The hero paragraph now ends with "Works with your [AniList logo]".
+  - The logo comes from AniList's own icon, saved as `assets/images/anilist-on-dark.png` and `anilist-on-light.png`.
+  - It's the original on dark pages; on light pages the "A" is near-black so it stays visible.
+  - Screen readers read it as "AniList".
+- Footer: the wordmark, then "Privacy · © year likh · made with 💛 by woh labs" on one line.
+- Checked at 1280 and 390 in dark and light: no page errors. tsc and eslint clean.
+- Not committed.
+
+
+## 2026-12-18: You page redesign (`feature/ui`, local only)
+- New page: `components/you/YouPage.tsx`.
+  - Desktop: a profile card on the left (avatar, name, "8 manga · 3 lists", your stats, log out) and one settings card on the right.
+  - Phones: the same cards, stacked.
+  - Removed: "your likh account", the separate "reading" section, the save button.
+- Settings card:
+  - AniList row: logo, "synced" / "not linked" / "link expired, not syncing", with a link or relink button.
+  - Theme as three picture cards: dark, light, system.
+  - "show 18+ manga" switch.
+  - Every setting saves the moment it changes; if a save fails, the switch flips back and a toast says so.
+- **Theme saved to the account**:
+  - New `theme` field on the user (dark / light / system).
+  - `GET /users/me/settings` returns it; `PUT` saves it.
+  - `PUT /users/me/settings` now changes only the fields it's sent. Before, it set `allowsAdultContent` from whatever was posted, so saving anything else would have reset it.
+  - `ThemeContext` keeps a device copy for pages before log in. After log in it uses the account's theme, and every change goes to the account.
+  - Accounts from before this get their device's current choice the first time.
+- The old page lives on as `components/you/YouPageCurrent.tsx`, shown with `/app/settings?v=current` in dev. Delete it once a version is picked.
+- `/dev/compare?page=you` shows three versions: A main (8083, log in inside its frame), B current, C redesign.
+- Checks:
+  - Mock mode at 1280 and 390 as ria / expired / anilist: theme switch keeps the page and saves, the 18+ switch saves, "your stats" opens stats, no page errors.
+  - Settings save tested on an in-memory database: theme and 18+ don't overwrite each other, and a bad theme is ignored.
+  - tsc and eslint clean.
+- Not committed.
+
+
+## 2026-12-18: You page round 2, edit name and picture (`feature/ui`, local only)
+- **Stats out of the nav**: no stats button in the desktop top bar and no Stats tab on phones.
+  - Stats open from "your stats" on the You page; the You tab stays highlighted there.
+  - The stats page has a "← you" link back.
+- **Log out last**: phones show it at the very bottom of the page, under the settings. On desktop it's at the bottom of the profile card.
+- **Edit profile** (`components/you/EditProfileSheet.tsx`), opened from "edit profile" or the pencil on the avatar:
+  - Photo: add / change / remove. Saved right away. Square-cropped and shrunk to 512px on web; phones crop in the picker.
+  - Username: 3–24 characters (a–z, 0–9, `. _ -`), saved on "save". A taken name shows an error, and it says you'll log in with the new name.
+- **Server**:
+  - `GET /users/me` returns `{ id, username, avatar }`.
+  - `PATCH /users/me` changes the username: checks the rules, lowercases it, and returns 409 if it's taken.
+  - `POST /users/me/avatar` uploads one image (JPEG/PNG/WebP/GIF, ≤ 5 MB) into the images bucket and deletes the previous picture.
+  - `DELETE /users/me/avatar` removes it.
+  - New `avatar` field on the user. Login returns `avatar`.
+  - Users are keyed by their Mongo `_id`. Notes, lists and reading status all store `userId`, and the login token carries the id, so renaming never orphans data.
+- **App**:
+  - `AuthContext` keeps `avatar`, has `setProfile()`, and re-reads `/users/me` after login so a rename or new picture made on another device shows up.
+  - `Avatar` shows the picture when there is one.
+- Mock mode: name and picture survive reloads (kept in localStorage); renaming to `taken` gives the "taken" error.
+- Checks:
+  - Mock mode at 1280 and 390: no stats in the nav, log out below the settings on phones, rename (bad / taken / good, survives reload), add and remove a photo, stats from You and back. No page errors.
+  - Server on an in-memory database: rename rules, taken name, the old name can't log in, the library stays with the same token, non-images refused, a picture only served to its owner, a replaced or removed picture's file deleted.
+  - tsc and eslint clean.
+- Not committed.
+
+
+## 2026-12-18: waitlist B redone, login logo back arrow (`feature/ui`, local only)
+- **Waitlist landing (B)**, after the ISO Meet / Telescope references:
+  - The first screen is one centred ask: the likh app tile, "Your manga journal / is almost here.", one line, and an email field with "Join the waitlist" beside it (stacked on phones).
+  - Under it: "private beta · have an account? Log in".
+  - Floating stickers drift around it on wide screens: a note, tags, a saved screenshot, an AI recap, the notes chart, a "68 chapters with notes" card.
+  - **Email only**: the extra questions are gone.
+  - The nav has "log in" plus a yellow "join waitlist" that scrolls up and puts the cursor in the email field.
+  - The final section uses the same email-only form.
+  - The rest of the page (statement, how it works) stays below the hero.
+  - Privacy page now says the waitlist collects only an email (and which page version).
+- **Login logo** (`components/auth/HomeMark.tsx`): hovering "likh." slides a back arrow in on its left (the wordmark doesn't move), and clicking goes home. Touch screens show the arrow all the time, a little softer.
+- Checks:
+  - B at 1440 and 390, light and dark: the nav button focuses the email field, bad email rejected, success state, no page errors.
+  - Login logo: arrow hidden, shows on hover, goes home; always shown on phones.
+  - tsc and eslint clean.
+- Not committed.
+
+
+## 2026-12-18: waitlist links from log in focus the email field (`feature/ui`, local only)
+- Every "join the waitlist" way off the log in screen now goes to `/?join=1`:
+  - the "new to likh? join the waitlist" link
+  - the "no account called …" error's fix
+  - the sign-up URL redirect
+- The landing page puts the cursor in the hero's email field when it sees `join=1`, like the top-right "join waitlist" button. A plain visit to `/` doesn't take focus.
+- Both versions (A sign-up, B waitlist) stay; B is kept for later.
+- The error's fix ("sign up instead" / "join the waitlist") is now announced as a link to screen readers.
+- Checked at 1280 and 390: all three routes land on `/` with the email field focused. No page errors; tsc and eslint clean.
+- Not committed.
+
+## 2026-12-18: phone sheets and search stop sliding the whole screen (`feature/ui`, local only)
+- **Sheets** (`components/Sheet.tsx`): on phones the dark backdrop slid up from the bottom together with the card (edit profile, every sheet). Now the backdrop only fades in and just the card rises (RN `Animated`, 280ms; none with reduce motion). Desktop is unchanged.
+- **List sheet** (`components/library/ListSheet.tsx`) had its own copy of the same bug; it now uses the shared `Sheet`.
+- **Phone search** (`components/nav/Search.tsx`, `app/app/_layout.tsx`): no longer a sliding full-screen modal with "cancel" in the top-right corner.
+  - It is drawn in place, with the field at the top, focused, and the tab bar stays on top.
+  - To close it, tap Search again or any other tab. Escape and the Android back button also close it.
+  - Results leave room for the tab bar.
+- Checks:
+  - Measured on a 390 phone frame by frame: the backdrop stays full-screen while fading, the card rises, the search field never moves, and the tab bar stays visible.
+  - Desktop new-list and add-to-list sheets look right.
+  - No page errors; tsc, eslint and 16 jest tests pass.
+- Not committed.
+
+## 2026-12-18: phone search bar full height (`feature/ui`, local only)
+- The phone search bar was squashed to about 22px: its `flex: 1` (meant to fill a row) shrank its height inside a column. Removed it (and the now-unused `grow` prop).
+- The phone bar is also a little bigger: 52px tall, 17px text, larger icons, a bit more space around it. The desktop top-bar search is unchanged.
+- Checked at 390: the bar measures 362×52 and there are no page errors. tsc and eslint clean.
+- Not committed.
+
+## 2026-12-18: You page drops the "edit profile" button (`feature/ui`, local only)
+- The picture's pencil and the "edit profile" button opened the same sheet, so the button is gone. Tapping the picture is now the only way in; screen readers call it "edit profile".
+- "your stats" now spans the card on its own, on phone and desktop.
+- Checked at 390 and 1280: the picture opens the sheet, no page errors, tsc and eslint clean.
+- Not committed.
+
+## 2026-12-18: tapping your name opens edit profile too (`feature/ui`, local only)
+- On the You page, the picture, name and counts are now one button that opens edit profile ("edit profile, <name>" for screen readers), so it's clear the name can be changed there too.
+- Checked at 390 and 1280: tapping the name opens the sheet, no page errors, tsc and eslint clean.
+- Not committed.
+
 ---
 
 ## Next

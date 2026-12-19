@@ -1,13 +1,14 @@
-// likh 2.0 navigation: three places — library, search, you.
+// likh 2.0 navigation: three places — library, search, you (stats live inside you).
 // Wide screens get a slim top bar; phones get a floating capsule tab bar, so the covers get the whole width.
 import { C, t, Wordmark } from "@/components/brand";
+import { useNoteImages } from "@/components/manga/util";
 import { TopBarSearch, useSearchSheet } from "@/components/nav/Search";
 import { AuthContext } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { Href, usePathname, useRouter } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import Animated, { Easing, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export type NavItem = { key: string; label: string; icon: keyof typeof Feather.glyphMap; href: Href; match: (path: string) => boolean };
@@ -19,7 +20,8 @@ export const NAV_ITEMS: NavItem[] = [
 		match: (p) => p === "/app" || p.startsWith("/app/manga") || p.startsWith("/app/custom-lists"),
 	},
 	{ key: "search", label: "Search", icon: "search", href: "/app/search", match: (p) => p.startsWith("/app/search") },
-	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") },
+	// stats open from the You page, so they count as "you"
+	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") || p.startsWith("/app/analytics") },
 ];
 
 /**
@@ -46,7 +48,7 @@ export const WIDE_MIN_WIDTH = 768;
 export function TopBar()
 {
 	const path = usePathname();
-	const { username } = useContext(AuthContext);
+	const { username, avatar } = useContext(AuthContext);
 	const goTab = useGoTab();
 	const you = NAV_ITEMS.find((i) => i.key === "you")!;
 	const onYou = you.match(path);
@@ -71,11 +73,11 @@ export function TopBar()
 					accessibilityLabel="You: account and settings"
 					accessibilityState={{ selected: onYou }}
 					onPress={() => goTab(you)}
-					className="flex-row items-center gap-2.5 rounded-full hover:bg-[#1E1E1E]"
-					style={{ paddingLeft: 14, paddingRight: 5, paddingVertical: 5, borderWidth: 1, borderColor: onYou ? C.accent : C.line }}
+					className="flex-row items-center gap-2.5 rounded-full hover:bg-[var(--c-panel)]"
+					style={{ paddingLeft: 14, paddingRight: 5, paddingVertical: 5, borderWidth: 1, borderColor: onYou ? C.accentInk : C.line }}
 				>
 					<Text numberOfLines={1} style={[t("semibold", 14, C.soft), { maxWidth: 120 }]}>{username ?? "you"}</Text>
-					<Avatar name={username} size={30} />
+					<Avatar name={username} imageId={avatar} size={30} />
 				</Pressable>
 			</View>
 		</View>
@@ -95,7 +97,7 @@ export function FloatingTabBar()
 			<View
 				accessibilityRole="tablist"
 				className="flex-row items-center rounded-full"
-				style={{ backgroundColor: "rgba(30,30,30,0.94)", borderWidth: 1, borderColor: C.lineStrong, padding: 6, gap: 4, boxShadow: "0 16px 40px -12px rgba(0,0,0,0.8)", backdropFilter: "blur(12px)" } as object}
+				style={{ backgroundColor: C.bar, borderWidth: 1, borderColor: C.lineStrong, padding: 6, gap: 4, boxShadow: "0 16px 40px -12px rgba(0,0,0,0.8)", backdropFilter: "blur(12px)" } as object}
 			>
 				{NAV_ITEMS.map((item) => (
 					<FloatingTab
@@ -105,7 +107,8 @@ export function FloatingTabBar()
 						active={sheet.open ? item.key === "search" : item.match(path)}
 						onPress={() =>
 						{
-							if (item.key === "search") return sheet.setOpen(true);
+							// search again closes it, so leaving never needs a reach to the top of the screen
+							if (item.key === "search") return sheet.setOpen(!sheet.open);
 							sheet.setOpen(false);
 							goTab(item);
 						}}
@@ -132,8 +135,9 @@ function FloatingTab({ item, active, onPress }: { item: NavItem; active: boolean
 		p.value = withTiming(active ? 1 : 0, { duration: reduce ? 0 : 300, easing: EASE });
 	}, [active, reduce, p]);
 
+	const accent = C.accent; // read outside the worklet: C is a live object
 	const tab = useAnimatedStyle(() => ({
-		backgroundColor: interpolateColor(p.value, [0, 1], ["rgba(248,224,78,0)", C.accent]),
+		backgroundColor: interpolateColor(p.value, [0, 1], ["rgba(248,224,78,0)", accent]),
 		paddingHorizontal: 16 + 4 * p.value,
 	}));
 	const label = useAnimatedStyle(() => ({ width: (labelWidth + 8) * p.value, opacity: p.value }));
@@ -194,11 +198,15 @@ export function TabTransition({ children }: { children: React.ReactNode })
 	return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-export function Avatar({ name, size }: { name?: string | null; size: number })
+/** Your picture if you've set one, otherwise your initial on yellow. */
+export function Avatar({ name, size, imageId }: { name?: string | null; size: number; imageId?: string | null })
 {
+	const [image] = useNoteImages(imageId ? [imageId] : []);
 	return (
-		<View className="items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: C.accent }}>
-			<Text style={t("xbold", size * 0.46, C.dark)}>{(name ?? "?").slice(0, 1)}</Text>
+		<View className="items-center justify-center overflow-hidden rounded-full" style={{ width: size, height: size, backgroundColor: C.accent }}>
+			{image
+				? <Image accessibilityIgnoresInvertColors source={{ uri: image }} style={{ width: size, height: size }} resizeMode="cover" />
+				: <Text style={t("xbold", size * 0.46, C.dark)}>{(name ?? "?").slice(0, 1)}</Text>}
 		</View>
 	);
 }
