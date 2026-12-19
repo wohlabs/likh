@@ -918,6 +918,16 @@ Ria: no commits tonight, keep everything local.
 - /dev/compare got a "lists" tab: main's lists page (port 8083) next to the 2.0 library; &list=<id> shows one list on both sides.
 - Ria's `client/env.development.local` (API at localhost, AniList client id) wasn't being read: Expo loads `.env.development.local`. Copied it to the dotted name (git-ignored); the undotted file is not ignored, so careful not to commit it.
 
+### run app for review (2026-12-19)
+- restarted the app on :8081 (feature/ui, real server on :3000) so it loads `client/.env.development.local` (api url + anilist client id).
+- started main (likh-main worktree, e802f3b) on :8083 so `/dev/compare?page=lists` can show old vs new lists side by side.
+- mock app still on :8082.
+
+### search titles one line, ignore undotted env (2026-12-19)
+- search tiles: title back to one line with an ellipsis (dropped the two-line clamp and min height).
+- `client/.gitignore`: added `env.development.local` (the undotted copy) so it can't be committed.
+- added to #89 (gitignore) and #93 (search), merged up the stack.
+
 ---
 
 ## Next
