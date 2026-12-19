@@ -149,7 +149,6 @@ export async function getMangaInLibrary(userId: string) : Promise<Array<number>>
 // get manga from user's collection
 router.get(`/me/manga`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
-	// console.log(userId)
 	const userId = req.user?.id
 	if (!userId)
 	{
@@ -242,7 +241,6 @@ router.post(`/me/manga`, AuthenticateMiddleware, async (req: Request, res: Respo
 // get manga from user's collection
 router.get(`/me/settings`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
-	// console.log(userId)
 	const userId = req.user?.id
 	if (!userId)
 	{
