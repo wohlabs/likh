@@ -12,14 +12,14 @@ import { anilistAuthenticatedRequest, AnilistInvalidTokenError, getErrorMessage,
 import { getMangaIdsWithNotes } from './anilist';
 
 const router: Router = Router();
+const SIGNUPS_CLOSED: string = "false"; // turn this on when we want to make likh invite-only/through waitlist
 
 router.use(express.json())
 
 // user register
 router.post(`/`, async (req: Request, res: Response) =>
 {
-	// while likh is invite-only, nobody can make an account from the app: they join the waitlist instead
-	if (process.env.SIGNUPS_CLOSED === "true")
+	if (SIGNUPS_CLOSED === "true") // toggle to make likh invite-only
 	{
 		return res.status(403).json({ error: 'Sign-ups are closed for now. Join the waitlist on likh’s home page.', signupsClosed: true });
 	}
@@ -320,6 +320,7 @@ router.patch('/me', AuthenticateMiddleware, async (req: Request, res: Response) 
 	{
 		const user = await User.findById(req.user?.id);
 		if (!user) return res.sendStatus(404);
+		// TODO: consider if we want user to change username
 		if (typeof req.body?.username === 'string')
 		{
 			const username = req.body.username.trim().toLowerCase();
