@@ -1,6 +1,9 @@
 import bcrypt from 'bcrypt';
 import express, { Request, Response, Router } from 'express';
 import jwt from 'jsonwebtoken';
+import { Types } from 'mongoose';
+import multer from 'multer';
+import { getGFSBucket } from '../config/db';
 import AuthenticateMiddleware, { JWT_SECRET } from '../middleware/Authentication';
 import { CustomList } from '../models/custom_list.model';
 import { IUser, User } from '../models/user.model';
@@ -9,17 +12,22 @@ import { anilistAuthenticatedRequest, AnilistInvalidTokenError, getErrorMessage,
 import { getMangaIdsWithNotes } from './anilist';
 
 const router: Router = Router();
+const SIGNUPS_CLOSED: string = "false"; // turn this on when we want to make likh invite-only/through waitlist
 
 router.use(express.json())
 
 // user register
 router.post(`/`, async (req: Request, res: Response) =>
 {
+	if (SIGNUPS_CLOSED === "true") // toggle to make likh invite-only
+	{
+		return res.status(403).json({ error: 'Sign-ups are closed for now. Join the waitlist on likh’s home page.', signupsClosed: true });
+	}
 	const { username, password } = req.body;
 	const validPasswordRule = /^(?=.*?[A-Z])(?=(.*[a-z]){1,})(?=(.*[\d]){1,})(?=(.*[\W]){1,})(?!.*\s).{8,}$/;
 	if (!validPasswordRule.test(password))
 	{
-		res.status(400).json({ error: 'Your password needs to:\n- have at least 8 characters.\n- contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.' });
+		return res.status(400).json({ error: 'Your password needs to:\n- have at least 8 characters.\n- contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special character.' });
 	}
 	const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -62,6 +70,7 @@ router.post('/login', async (req: Request, res: Response) =>
 	res.json({
 		token,
 		username: normUsername,
+		avatar: user.avatar?.toString() ?? null,
 		...(user.anilist_token && { anilist_token: user.anilist_token})
 	});
 });
@@ -246,7 +255,7 @@ router.get(`/me/settings`, AuthenticateMiddleware, async (req: Request, res: Res
 		{
 			throw Error("User not found")
 		}
-		return res.status(200).json({allowsAdultContent: user?.allowsAdultContent})
+		return res.status(200).json({allowsAdultContent: user?.allowsAdultContent, theme: user?.theme ?? null})
 	}
 	catch
 	{
@@ -269,13 +278,141 @@ router.put(`/me/settings`, AuthenticateMiddleware, async (req: Request, res: Res
 		{
 			throw Error("User not found")
 		}
-		user.allowsAdultContent = req.body.allowsAdultContent
-		user.save()
-		return res.status(200).json({allowsAdultContent: user?.allowsAdultContent})
+		// change only what was sent, so saving the theme doesn't reset the adult-content setting (and back)
+		const { allowsAdultContent, theme } = req.body ?? {}
+		if (typeof allowsAdultContent === "boolean") user.allowsAdultContent = allowsAdultContent
+		if (theme === "dark" || theme === "light" || theme === "system") user.theme = theme
+		await user.save()
+		return res.status(200).json({allowsAdultContent: user.allowsAdultContent, theme: user.theme ?? null})
 	}
 	catch
 	{
 		return res.sendStatus(400)
+	}
+})
+
+// ---------- profile: name and picture ----------
+// Everything you own (notes, lists, reading status) points at your user id, never your username,
+// so changing either is safe. Your username is only how you log in and what the app shows.
+
+const profileOf = (user: IUser) => ({ id: user._id, username: user.username, avatar: user.avatar?.toString() ?? null });
+
+// 3–24 characters: lowercase letters, numbers, and . _ -
+const USERNAME_RULE = /^[a-z0-9._-]{3,24}$/;
+
+router.get('/me', AuthenticateMiddleware, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id);
+		if (!user) return res.sendStatus(404);
+		return res.json(profileOf(user));
+	}
+	catch (err)
+	{
+		return res.status(500).json({ error: getErrorMessage(err) });
+	}
+})
+
+router.patch('/me', AuthenticateMiddleware, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id);
+		if (!user) return res.sendStatus(404);
+		// TODO: consider if we want user to change username
+		if (typeof req.body?.username === 'string')
+		{
+			const username = req.body.username.trim().toLowerCase();
+			if (!USERNAME_RULE.test(username))
+			{
+				return res.status(400).json({ error: 'Usernames are 3–24 characters: letters, numbers, dots, dashes and underscores.' });
+			}
+			if (username !== user.username)
+			{
+				if (await User.exists({ username, _id: { $ne: user._id } })) return res.status(409).json({ error: 'That username is taken.' });
+				user.username = username;
+			}
+		}
+		await user.save();
+		return res.json(profileOf(user));
+	}
+	catch (err: any)
+	{
+		if (err?.code === 11000) return res.status(409).json({ error: 'That username is taken.' }); // two people racing for the same name
+		return res.status(500).json({ error: getErrorMessage(err) });
+	}
+})
+
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const avatarUpload = multer({
+	storage: multer.memoryStorage(),
+	limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+	fileFilter: (_req, file, done) => done(null, AVATAR_TYPES.includes(file.mimetype)),
+});
+
+async function removeAvatarFile(id?: Types.ObjectId)
+{
+	if (!id) return;
+	try { await getGFSBucket()?.delete(id); }
+	catch (err) { console.error("Could not delete old profile picture:", getErrorMessage(err)); }
+}
+
+router.post('/me/avatar', AuthenticateMiddleware, (req: Request, res: Response, next) =>
+{
+	avatarUpload.single('avatar')(req, res, (err: unknown) =>
+	{
+		if (err) return res.status(400).json({ error: err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE' ? 'That picture is over 5 MB.' : 'Could not read that picture.' });
+		next();
+	});
+}, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id);
+		if (!user) return res.sendStatus(404);
+		const file = req.file;
+		if (!file) return res.status(400).json({ error: 'Pick a JPEG, PNG, WebP or GIF picture.' });
+		const bucket = getGFSBucket();
+		if (!bucket) return res.status(500).json({ error: 'Storage is not ready.' });
+
+		const upload = bucket.openUploadStream(`avatar_${user._id}_${Date.now()}`, {
+			metadata: { userId: String(user._id), mimeType: file.mimetype, kind: 'avatar' },
+		});
+		await new Promise<void>((resolve, reject) =>
+		{
+			upload.on('finish', () => resolve());
+			upload.on('error', reject);
+			upload.end(file.buffer);
+		});
+
+		const old = user.avatar;
+		user.avatar = upload.id as Types.ObjectId;
+		await user.save();
+		await removeAvatarFile(old);
+		return res.json(profileOf(user));
+	}
+	catch (err)
+	{
+		return res.status(500).json({ error: getErrorMessage(err) });
+	}
+})
+
+router.delete('/me/avatar', AuthenticateMiddleware, async (req: Request, res: Response) =>
+{
+	try
+	{
+		const user = await User.findById(req.user?.id);
+		if (!user) return res.sendStatus(404);
+		const old = user.avatar;
+		user.avatar = undefined;
+		await user.save();
+		await removeAvatarFile(old);
+		return res.json(profileOf(user));
+	}
+	catch (err)
+	{
+		return res.status(500).json({ error: getErrorMessage(err) });
 	}
 })
 

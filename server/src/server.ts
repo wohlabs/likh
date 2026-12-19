@@ -4,6 +4,7 @@ import express, { Request, Response } from 'express'
 import mongoose, { Types } from 'mongoose'
 import { connectDB, getGFSBucket } from './config/db.js'
 import AuthenticateMiddleware, { JwtPayload } from './middleware/Authentication'
+import AnalyticsRoutes from './routes/analytics'
 import AnilistRoutes from './routes/anilist'
 import CustomListRoutes from './routes/custom_lists'
 import MangaRoutes from './routes/manga'
@@ -11,6 +12,7 @@ import MediaEntryRoutes from './routes/media_entry'
 import NoteRoutes from './routes/notes'
 import SearchRoutes from './routes/search'
 import UserRoutes from './routes/users'
+import WaitlistRoutes from './routes/waitlist'
 import { getErrorMessage } from './Utility'
 // import { addOCRToImages, addTagsToNotes } from './migrations/addTagsToNotes'
 
@@ -39,6 +41,8 @@ app.use('/anilist', AnilistRoutes);
 app.use('/search', SearchRoutes);
 app.use('/manga', MangaRoutes);
 app.use('/media-entry', MediaEntryRoutes);
+app.use('/analytics', AnalyticsRoutes);
+app.use('/waitlist', WaitlistRoutes);
 
 // test route
 app.get(`/`, (req: Request, res: Response) => { res.json('hello world') })
