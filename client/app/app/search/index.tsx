@@ -205,7 +205,7 @@ function MangaTile({ m, width, have, adding, onOpen, onAdd }: { m: MangaHit; wid
 				<View style={{ width, aspectRatio: 0.7, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
 					{!!m.coverImage?.large && <Image source={{ uri: m.coverImage.large }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
 				</View>
-				<Text numberOfLines={2} style={[t("semibold", 14, C.text, { lineHeight: 18 }), { minHeight: 36 }]}>{title}</Text>
+				<Text numberOfLines={1} style={t("semibold", 14, C.text, { lineHeight: 18 })}>{title}</Text>
 			</Pressable>
 			{/* on top of the cover, but not inside the link */}
 			<View className="absolute" style={{ top: 8, right: 8 }}>
