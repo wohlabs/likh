@@ -83,7 +83,7 @@ function EdgeArrow({ side, wide, onPress }: { side: "left" | "right"; wide: bool
 	return (
 		<View style={{ position: "absolute", top: 0, bottom: 0, [side]: 10, justifyContent: "center" }} pointerEvents="box-none">
 			<Pressable accessibilityRole="button" accessibilityLabel={side === "right" ? "next image" : "previous image"} onPress={onPress} hitSlop={8}
-				className="active:opacity-70 hover:opacity-90">
+				className="hit-8 active:opacity-70 hover:opacity-90">
 				<Glass strength="panel" solid={solid()} style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }}>
 					<Feather name={side === "right" ? "chevron-right" : "chevron-left"} size={wide ? 22 : 19} color={C.text} />
 				</Glass>

@@ -82,7 +82,7 @@ export default function Sheet({ visible, onClose, title: titleNow, leading: lead
 export function CloseButton({ onPress, label = "close" }: { onPress: () => void; label?: string })
 {
 	return (
-		<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 34, height: 34, backgroundColor: C.panel2 }}>
+		<Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} className="hit-6 rounded-full items-center justify-center hover:opacity-80" style={{ width: 34, height: 34, backgroundColor: C.panel2 }}>
 			<Feather name="x" size={17} color={C.text} />
 		</Pressable>
 	);

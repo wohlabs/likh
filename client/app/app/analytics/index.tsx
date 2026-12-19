@@ -45,7 +45,8 @@ export default function StatsPage()
 					<Pressable
 						accessibilityRole="link"
 						onPress={() => (router.canGoBack() ? router.back() : router.replace("/app/settings"))}
-						className="flex-row items-center self-start rounded-full hover:opacity-75"
+						hitSlop={10}
+						className="hit-10 flex-row items-center self-start rounded-full hover:opacity-75"
 						style={{ gap: 4, paddingVertical: 4 }}
 					>
 						<Feather name="arrow-left" size={16} color={C.muted} />

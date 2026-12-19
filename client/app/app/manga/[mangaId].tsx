@@ -295,7 +295,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 								style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 10, outlineStyle: "none" } as object}
 							/>
 							{!!query && (
-								<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={8}>
+								<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={14} className="hit-14">
 									<Feather name="x" size={16} color={C.muted} />
 								</Pressable>
 							)}
@@ -320,14 +320,14 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 					</View>
 
 					{tags.length > 0 && (
-						<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+						<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -8 }} contentContainerStyle={{ gap: 6, paddingVertical: 8 /* room for the chips' tap areas, which the scroller would clip */ }}>
 							{tags.map((x) =>
 							{
 								const on = x === tag;
 								return (
 									<Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `stop filtering by ${x}` : `only notes tagged ${x}`}
-										onPress={() => setTag(on ? null : x)}
-										className="rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
+										onPress={() => setTag(on ? null : x)} hitSlop={{ top: 8, bottom: 8 }}
+										className="hit-y-8 rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
 										<Text style={t("semibold", 13, on ? C.dark : C.soft)}>#{x}</Text>
 									</Pressable>
 								);

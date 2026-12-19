@@ -90,8 +90,8 @@ function StatsLink({ onPress }: { onPress: () => void })
 	const [hovered, setHovered] = useState(false);
 	const fg = hovered ? C.accentInk : C.soft;
 	return (
-		<Pressable accessibilityRole="link" accessibilityLabel="your full stats" onPress={onPress} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} hitSlop={6}
-			className="flex-row items-center active:opacity-70" style={{ gap: 3 }}>
+		<Pressable accessibilityRole="link" accessibilityLabel="your full stats" onPress={onPress} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} hitSlop={12}
+			className="hit-12 flex-row items-center active:opacity-70" style={{ gap: 3 }}>
 			<Text style={t("semibold", 14, fg)}>full stats</Text>
 			<Feather name="arrow-right" size={14} color={fg} />
 		</Pressable>
@@ -176,7 +176,8 @@ function AnilistRow()
 					<Pressable
 						accessibilityRole="button"
 						onPress={openAnilistLogin}
-						className="rounded-full hover:opacity-90 active:opacity-75"
+						hitSlop={{ top: 6, bottom: 6 }}
+						className="hit-y-6 rounded-full hover:opacity-90 active:opacity-75"
 						style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: expired ? C.accent : C.text }}
 					>
 						<Text style={t("semibold", 14, expired ? C.dark : C.onText)}>{expired ? "relink" : "link"}</Text>
