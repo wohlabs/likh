@@ -84,7 +84,14 @@ router.post(`/`, upload.array('images', 10), AuthenticateMiddleware, async (req:
 	// invalid note entry
 	if ((!req.files || req.files.length == 0) && !text) return res.status(400).json('Invalid note')
 
-	await addMangaToLibrary(userId, mangaId);
+	try
+	{
+		await addMangaToLibrary(userId, mangaId);
+	}
+	catch (err)
+	{
+		return res.status(500).json({ error: getErrorMessage(err) });
+	}
 
 	const returnOcrTexts: string[] = []
 	const imageIds: Types.ObjectId[] = [];
