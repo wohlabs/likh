@@ -976,6 +976,11 @@ Ria: no commits tonight, keep everything local.
 - the source hint now says "link anilist above…" since the anilist row is on the same page.
 - checked at 1000, 1280 and 390: no errors, the redirect lands on the You page. note: PR #105 touches the old stats back link and the full stats link, so merging both will need a small conflict fix (keep the deletions).
 
+### stats PR and #103
+- committed the stats redesign on ui/stats-redesign (0455f5f) and opened #106 into feature/ui.
+- commented on #103 (stats ui wonky on mobile and small screens) with how #106 fixes it and what was checked.
+- stopped both mock servers (8082, 8083).
+
 ---
 
 ## Next
