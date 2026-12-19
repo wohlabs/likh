@@ -937,6 +937,7 @@ Ria: no commits tonight, keep everything local.
 - manga tag chip scroller got 8px vertical padding so it no longer clips the chips' rings.
 - library title: 26px below 360 wide and wraps to 2 lines instead of truncating ("ria's libr…" at 320).
 - checked in mock mode at 320/390/768 (touch): 153 taps inside the rings reach the right control, no page errors; also captured the real note viewer, shelves view and ⋯ sheet, which the first sweep missed.
+- waitlist hero: the whole "private beta · have an account? log in" line is now one link, 44px tall, text 14→16px, with "log in" kept on one line. checked at 320 and 390: tapping the plain text opens log in.
 
 ---
 
