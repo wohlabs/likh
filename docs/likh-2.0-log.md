@@ -931,6 +931,11 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### top bar: avatar only (ui/avatar-only from feature/ui, uncommitted)
+- the top-right "You" button shows just your picture, now 40px (was 30), with no name and no outlined pill around it.
+- on the You page it gets a 2px accent ring (transparent elsewhere, so nothing shifts); hover fades it slightly. the 48px button keeps the same screen-reader label, "You: account and settings".
+- checked in mock mode at 1280, light and dark: no errors, clicking it opens the You page.
+
 ---
 
 ## Next
