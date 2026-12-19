@@ -1,4 +1,4 @@
-// Dev-only: versions of a page side by side (web). Pages: a manga page (main vs this branch)
+// Dev-only: versions of a page side by side (web). Pages: a manga page (main vs this branch),
 // and solid vs glass bars.
 // The manga page shows "teacher" (anilist 35616) unless the url says another: /dev/compare?page=manga&manga=30642
 // Each version loads in its own frame at a real desktop or phone width, scaled to fit,

@@ -1,4 +1,5 @@
-// Full note: text, images, tags. Step through notes with the arrows; edit or delete from here.
+// Full note, read like the page you wrote: the chapter as the heading, the words, then images and tags.
+// Step through notes with the pager (or ← → on the web); edit or delete from the footer.
 import { Button, C, t } from "@/components/brand";
 import Sheet, { CloseButton } from "@/components/Sheet";
 import { INoteEntry } from "@/types/INotes";
@@ -52,27 +53,39 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 		<Sheet visible={!!note} onClose={onClose} width={620}>
 			{note && (
 				<>
-					<View className="flex-row items-center gap-2" style={{ paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
-						<Text style={[t("bold", 14, C.dark), { backgroundColor: C.accent, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 999, overflow: "hidden" }]}>{chapterLabel(note)}</Text>
-						<Text numberOfLines={1} style={[t("regular", 13, C.muted), { flex: 1 }]}>
-							{shortDate(note.modifiedAt || note.createdAt)}{note.fromAnilist ? " · from anilist" : ""}
-						</Text>
-						<StepButton icon="chevron-left" label="previous note" disabled={!hasPrev} onPress={() => onIndex(index! - 1)} />
-						<StepButton icon="chevron-right" label="next note" disabled={!hasNext} onPress={() => onIndex(index! + 1)} />
+					{/* the chapter pill, same colours as on the note cards, with the date beside it */}
+					<View className="flex-row items-center gap-3" style={{ paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6 }}>
+						<View className="flex-row items-center flex-wrap" style={{ flex: 1, columnGap: 10, rowGap: 6 }}>
+							<Text
+								accessibilityRole="header"
+								style={[t("xbold", 18, C.dark, { letterSpacing: -0.3 }), { backgroundColor: C.accent, paddingHorizontal: 14, paddingVertical: 5, borderRadius: 999, overflow: "hidden" }]}
+							>
+								{chapterLabel(note)}
+							</Text>
+							<Text numberOfLines={1} style={t("regular", 14, C.muted)}>
+								{shortDate(note.modifiedAt || note.createdAt)}{note.fromAnilist ? " · from anilist" : ""}
+							</Text>
+						</View>
 						<CloseButton onPress={onClose} />
 					</View>
 
-					<ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 12, gap: 14 }}>
+					<ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 16 }}>
+						{/* the words first, as big as when you wrote them */}
+						{note.text
+							? <Text selectable style={t("regular", 19, C.text, { lineHeight: 29, textTransform: "none" })}>{note.text}</Text>
+							: <Text style={t("regular", 15, C.muted)}>no text in this note.</Text>}
+
 						{images.length > 0 && (
 							<View className="gap-2">
-								<View style={{ height: 320, borderRadius: 18, overflow: "hidden", backgroundColor: C.ink, borderWidth: 1, borderColor: C.line }}>
+								{/* no black bars: the image sits on the sheet itself */}
+								<View style={{ height: 300, borderRadius: 18, overflow: "hidden" }}>
 									{!!images[shown] && <Image source={{ uri: images[shown] }} resizeMode="contain" style={{ width: "100%", height: "100%" }} accessibilityLabel={`image ${shown + 1} of ${images.length}`} />}
 								</View>
 								{images.length > 1 && (
 									<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
 										{images.map((img, i) => (
 											<Pressable key={i} accessibilityRole="button" accessibilityLabel={`show image ${i + 1}`} onPress={() => setShown(i)}
-												style={{ width: 60, height: 60, borderRadius: 12, overflow: "hidden", borderWidth: 2, borderColor: i === shown ? C.accentInk : "transparent", backgroundColor: C.panel2 }}>
+												style={{ width: 56, height: 56, borderRadius: 12, overflow: "hidden", borderWidth: 2, borderColor: i === shown ? C.accentInk : "transparent", backgroundColor: C.panel2 }}>
 												{!!img && <Image source={{ uri: img }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
 											</Pressable>
 										))}
@@ -80,39 +93,47 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 								)}
 							</View>
 						)}
-						{note.text
-							? <Text selectable style={t("regular", 17, C.text, { lineHeight: 27, textTransform: "none" })}>{note.text}</Text>
-							: <Text style={t("regular", 15, C.muted)}>no text in this note.</Text>}
+
 						{note.tags?.length > 0 && (
 							<View className="flex-row flex-wrap gap-1.5">
 								{note.tags.map((tag) => (
-									<Text key={tag} style={[t("medium", 13, C.soft), { borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }]}>#{tag}</Text>
+									<Text key={tag} style={[t("semibold", 13, C.soft), { backgroundColor: C.panel2, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, overflow: "hidden" }]}>#{tag}</Text>
 								))}
 							</View>
 						)}
 					</ScrollView>
 
-					<View className="flex-row items-center gap-2.5" style={{ paddingHorizontal: 18, paddingTop: 10, borderTopWidth: 1, borderColor: C.line }}>
-						{note.fromAnilist
-							? <Text style={t("regular", 14, C.muted, { flex: 1 })}>this note came from anilist. edit it there.</Text>
-							: confirming
-								? (
-									<>
-										<Text style={t("medium", 15, C.text, { flex: 1 })}>delete this note?</Text>
-										<Button label="keep it" bg={C.panel2} fg={C.text} onPress={() => setConfirming(false)} />
-										<Button label="delete" bg={C.error} fg={C.onError} icon="trash-2" loading={deleting} onPress={remove} />
-									</>
-								)
-								: (
-									<>
-										<Button label="edit note" icon="edit-2" onPress={() => onEdit(note)} />
-										<View style={{ flex: 1 }} />
-										<Pressable accessibilityRole="button" accessibilityLabel="delete note" onPress={() => setConfirming(true)} className="flex-row items-center gap-1.5 rounded-full hover:bg-[var(--c-panel2)]" style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
-											<Feather name="trash-2" size={15} color={C.error} />
-											<Text style={t("semibold", 15, C.error)}>delete</Text>
-										</Pressable>
-									</>
-								)}
+					{/* pager on the left, actions on the right */}
+					<View className="flex-row items-center gap-2" style={{ paddingHorizontal: 18, paddingTop: 12, borderTopWidth: 1, borderColor: C.line }}>
+						{confirming
+							? (
+								<>
+									<Text style={t("medium", 15, C.text, { flex: 1 })}>delete this note?</Text>
+									<Button label="keep it" bg={C.panel2} fg={C.text} onPress={() => setConfirming(false)} />
+									<Button label="delete" bg={C.error} fg={C.onError} icon="trash-2" loading={deleting} onPress={remove} />
+								</>
+							)
+							: (
+								<>
+									<View className="flex-row items-center" style={{ gap: 4 }}>
+										<StepButton icon="chevron-left" label="previous note" disabled={!hasPrev} onPress={() => onIndex(index! - 1)} />
+										<Text accessibilityLabel={`note ${index! + 1} of ${notes.length}`} style={t("medium", 13, C.muted, { minWidth: 48, textAlign: "center" })}>{index! + 1} of {notes.length}</Text>
+										<StepButton icon="chevron-right" label="next note" disabled={!hasNext} onPress={() => onIndex(index! + 1)} />
+									</View>
+									<View style={{ flex: 1 }} />
+									{note.fromAnilist
+										? <Text style={t("regular", 13, C.muted)}>edit it on anilist</Text>
+										: (
+											<>
+												<Pressable accessibilityRole="button" accessibilityLabel="delete note" onPress={() => setConfirming(true)} hitSlop={4}
+													className="items-center justify-center rounded-full hover:bg-[var(--c-panel2)]" style={{ width: 44, height: 44, borderWidth: 1, borderColor: C.lineStrong }}>
+													<Feather name="trash-2" size={17} color={C.error} />
+												</Pressable>
+												<Button label="edit" icon="edit-2" onPress={() => onEdit(note)} />
+											</>
+										)}
+								</>
+							)}
 					</View>
 				</>
 			)}
@@ -124,7 +145,7 @@ function StepButton({ icon, label, disabled, onPress }: { icon: "chevron-left" |
 {
 	return (
 		<Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6}
-			className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 34, height: 34, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
+			className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
 			<Feather name={icon} size={18} color={C.text} />
 		</Pressable>
 	);

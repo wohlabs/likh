@@ -820,6 +820,13 @@ Ria: no commits tonight, keep everything local.
 ### commit: note sheet for edits, tag field, chip
 - committed and pushed on `feature/liquid-glass`: edits in the sheet, the old editor route as a redirect, "# add tag" sized to its text. `client/env.production` stays untracked. nothing deployed.
 
+### 2026-12-19 · note viewer redesign (uncommitted, feature/liquid-glass)
+- `NoteViewerSheet` redesigned: chapter as the heading with the date beside it, words first (19/29), images after without the black box, filled tag chips, footer with a "‹ 2 of 4 ›" pager on the left and a round delete + white "edit" button on the right. Delete confirm row and ← → keys kept.
+- Old viewer kept as `NoteViewerSheetCurrent` (dev only, `?viewer=current`) for the compare page's new "note viewer" tab.
+- Checked in mock mode at 390 and 1280: pager, delete confirm, edit opens the edit sheet, no page errors.
+- Ria's call: keep the redesign, but the chapter goes back to the yellow pill (accent bg, dark text) to match the note cards, sized up to 18 for the heading.
+- Old viewer deleted (`NoteViewerSheetCurrent.tsx`, the `?viewer=current` param and the compare tab). Only the redesign remains.
+
 ---
 
 ## Next
