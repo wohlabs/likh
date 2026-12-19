@@ -832,6 +832,50 @@ Ria: no commits tonight, keep everything local.
 - `fix/add-manga-crash` (5384510) was already in feature/liquid-glass; nothing new to merge.
 - feature/liquid-glass merged into feature/ui (fast-forward; feature/ui had nothing new) and pushed. Draft PR #83 now carries the glass work. Checks: client tsc, jest 16/16, server tsc.
 
+### 2026-12-19 · cleanup
+- Deleted feature/liquid-glass (local + origin) after it landed in feature/ui. Local checkout is now feature/ui; future 2.0 work happens there (or on a new branch off it).
+- Deleted fix/add-manga-crash too (local, origin, and its likh-add-fix worktree) at Ria's call. PR #80 to main was closed unmerged, so the crash fix reaches main with feature/ui.
+
+### 2026-12-19 · viewer images: slide + arrows (uncommitted, feature/ui)
+- New `components/manga/NoteImages.tsx`: a note's images sit in a paging strip you can slide (phone swipe, trackpad); with more than one, a still round glass arrow sits on each edge that has more to see (tap/click to move), plus dots in a glass pill and the thumbnails, all kept in step. One image: no arrows or dots. Remounted per note so each starts at image 1.
+- First pass had the arrows nudging; Ria found it too distracting, so they're static now.
+- Dots pill removed at Ria's call (arrows + thumbnails are enough).
+- Mock note n2 (frieren ch. 12) now has two images (img1, img2) to test with.
+- Checked at 390 and 1280: slide → arrows swap, ‹ / › clicks, single-image note shows none, no page errors.
+
+### 2026-12-19 · note form: images row + drafts keep images (uncommitted, feature/ui)
+- The "throw away your changes?" prompt is gone everywhere: closing always keeps a draft. Drafts now hold images too, under their own key (`…_media`, written only when the image set changes, not per keystroke): new images (blob: urls turned into data: urls so they survive a reload, with their OCR text) and saved images taken out. If they're too big for storage the words are still kept and the toast says the images weren't. Discard restores the saved images.
+- Images moved out of the text area into one scrolling row of 64px thumbnails above the tags (Ria: "like the tags"), ending in a dashed + tile; the words keep the whole page, so no more half-empty sheet or text sliding under images.
+- "add media" in the footer only shows when there are no images (the + tile covers it otherwise); the hint becomes "drop / paste more images".
+- Checked at 1280 and 390: paste an image → row of 3, close → no prompt + "draft saved", reopen → image and text back, removed saved image stays removed, discard → back to 2 images and saved text. (A full reload in mock mode resets note times, which makes edit drafts look stale; tested with in-app navigation.)
+
+### 2026-12-19 · edit list sheet redesign (uncommitted, feature/ui)
+- `EditListSheet` now reads like the list: a quiet "✎ edit list · N manga" label + close, the name as a big xbold heading you type into, the description under it in softer text, no boxes or field labels.
+- Footer matches the note viewer: round trash button on the left, save on the right (grey until something changed and the name isn't empty). Delete asks "delete this list? / the manga stay in your library." with keep it / delete.
+- Checked at 1280 and 390: rename saves and closes, the chip shows the new name, delete confirm shows and backs out, no errors.
+
+### 2026-12-19 · new list sheet (uncommitted, feature/ui)
+- "new list" (library chips and the empty-state button) now opens `EditListSheet` in a `creating` mode instead of the old one-field ListSheet: "+ new list" label, the name as the heading (autofocused, "name your list"), an optional description, and a "+ create list" button (grey until there's a name; Enter works too). No delete.
+- `createList` / `createListAndShow` take an optional description, so it's saved with the list. ListSheet now only serves the per-manga sheet (its pinned add-to-new-list field stays).
+- Checked at 1280 and 390: name is focused on open, create closes the sheet, selects the new list and shows its description; editing it afterwards shows "edit list · 0 manga".
+
+### 2026-12-19 · filling a list (uncommitted, feature/ui)
+- Ria found "use the ⋯ on any cover to add manga to it" unclear. An empty list now says "nothing here yet. / pick manga from your library to put in this list." with an "+ add manga" button.
+- New `components/library/AddToListSheet.tsx`: "add manga to [list]" heading, a search field when the library has more than 6 manga, every library manga as a row (cover, title, checkbox) that adds/removes on tap, footer "N in this list" + done.
+- The list header always has "+ add manga" next to the edit button, which is renamed "edit list details" (and the sheet label "edit list details · N manga"), since it changes the name/description, not the manga in it.
+- Order swapped at Ria's call: "edit list details" first, then "+ add manga".
+- "+ add manga" fills yellow (accent, dark text) on hover (`AddMangaButton` in Library.tsx).
+- Labels settled with Ria: "✎ edit details" and "+ add to list" (header and the empty-state button); the sheet label reads "edit details · N manga".
+- List header on phones: description on its own line (hidden when there's none; "no description yet." dropped), buttons under it. Wide screens keep one row.
+- Checked at 1280 and 390: new list → empty state → add manga → tick two → "2 in this list" → search narrows to 1 → done shows both covers.
+
+### 2026-12-19 · library fixes + commit
+- List view rows: the whole row (heart and ⋯ included) lights up on hover; before, only the cover/title part did.
+- Sheets no longer flash on close: `Sheet` keeps showing what it showed while open until it has faded out (callers clear their state on close, which briefly showed the ⋯ sheet's "new list" version, and could blank the note viewer or flip the list sheet's label). Fixed once in `Sheet`, so every sheet gets it.
+- Shelves view: an empty list's text no longer mentions the ⋯ ("nothing here yet. open the list to add manga from your library.").
+- Checked at 1280: closing the ⋯ sheet keeps the manga title until it's gone, reopening another manga shows that one, row lights up with the pointer over the heart.
+- Committed and pushed everything since f8acb32 to feature/ui (note viewer images, note form images row + image drafts, edit/new list sheets, filling a list, these fixes).
+
 ---
 
 ## Next

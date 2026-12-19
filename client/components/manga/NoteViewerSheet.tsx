@@ -5,7 +5,8 @@ import Sheet, { CloseButton } from "@/components/Sheet";
 import { INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Image, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import NoteImages from "./NoteImages";
 import { chapterLabel, shortDate, useNoteImages } from "./util";
 
 export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit, onDelete }: {
@@ -19,11 +20,10 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 {
 	const note = index !== null ? notes[index] : undefined;
 	const images = useNoteImages(note?.images ?? []);
-	const [shown, setShown] = useState(0);
 	const [confirming, setConfirming] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
-	useEffect(() => { setShown(0); setConfirming(false); }, [note?.id]);
+	useEffect(() => { setConfirming(false); }, [note?.id]);
 
 	const hasPrev = index !== null && index > 0;
 	const hasNext = index !== null && index < notes.length - 1;
@@ -75,24 +75,7 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 							? <Text selectable style={t("regular", 19, C.text, { lineHeight: 29, textTransform: "none" })}>{note.text}</Text>
 							: <Text style={t("regular", 15, C.muted)}>no text in this note.</Text>}
 
-						{images.length > 0 && (
-							<View className="gap-2">
-								{/* no black bars: the image sits on the sheet itself */}
-								<View style={{ height: 300, borderRadius: 18, overflow: "hidden" }}>
-									{!!images[shown] && <Image source={{ uri: images[shown] }} resizeMode="contain" style={{ width: "100%", height: "100%" }} accessibilityLabel={`image ${shown + 1} of ${images.length}`} />}
-								</View>
-								{images.length > 1 && (
-									<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-										{images.map((img, i) => (
-											<Pressable key={i} accessibilityRole="button" accessibilityLabel={`show image ${i + 1}`} onPress={() => setShown(i)}
-												style={{ width: 56, height: 56, borderRadius: 12, overflow: "hidden", borderWidth: 2, borderColor: i === shown ? C.accentInk : "transparent", backgroundColor: C.panel2 }}>
-												{!!img && <Image source={{ uri: img }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
-											</Pressable>
-										))}
-									</ScrollView>
-								)}
-							</View>
-						)}
+						{images.length > 0 && <NoteImages key={note.id} images={images} />}
 
 						{note.tags?.length > 0 && (
 							<View className="flex-row flex-wrap gap-1.5">

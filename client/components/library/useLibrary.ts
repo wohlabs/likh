@@ -84,9 +84,9 @@ function useLibraryState()
 	}, [isInList, refreshLists]);
 
 	/** Returns the new list's id, or undefined if it failed. */
-	const createList = useCallback(async (name: string, id?: number) =>
+	const createList = useCallback(async (name: string, id?: number, description = "") =>
 	{
-		const res = await createCustomList(name, "", id !== undefined ? [id] : []);
+		const res = await createCustomList(name, description, id !== undefined ? [id] : []);
 		if (!res.success) return undefined;
 		setLists((prev) => (prev.some((l) => l._id === res.data._id) ? prev : [...prev, res.data]));
 		return res.data._id;

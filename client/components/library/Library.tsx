@@ -2,6 +2,7 @@
 // gallery (chips over one cover grid, the default), shelves (one sideways row per list) and list (compact rows).
 import { Button, C, t } from "@/components/brand";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
+import AddToListSheet from "@/components/library/AddToListSheet";
 import EditListSheet from "@/components/library/EditListSheet";
 import ListSheet, { SheetState } from "@/components/library/ListSheet";
 import { Filter, useLibrary } from "@/components/library/useLibrary";
@@ -30,6 +31,7 @@ export default function Library()
 	const [filter, setFilter] = useState<Filter>("all");
 	const [sheet, setSheet] = useState<SheetState>(null);
 	const [editingList, setEditingList] = useState<string | null>(null);
+	const [fillingList, setFillingList] = useState<string | null>(null); // picking manga for this list
 	const { list: listParam } = useLocalSearchParams<{ list?: string }>();
 
 	// /app?list=<id> (or favorites) opens the library on that list, e.g. from search
@@ -58,9 +60,9 @@ export default function Library()
 	const card = (id: number, w: number) => (
 		<CoverCard key={id} manga={manga[id]} width={w} isFavorite={isFavorite(id)} onOpen={() => open(id)} onToggleFavorite={() => toggleFavorite(id)} onMore={() => setSheet({ mode: "manga", manga: manga[id] })} />
 	);
-	const createListAndShow = async (name: string, id?: number) =>
+	const createListAndShow = async (name: string, id?: number, description?: string) =>
 	{
-		const newId = await createList(name, id);
+		const newId = await createList(name, id, description);
 		if (newId && id === undefined)
 		{
 			setFilter(newId);
@@ -99,7 +101,7 @@ export default function Library()
 						pad={pad} gap={gap} wide={wide} cardWidth={shelfCard} card={card}
 						shelves={[
 							{ key: "favorites", title: "favorites", icon: "heart", ids: idsFor("favorites"), empty: "tap the heart on any cover to keep it here." },
-							...customLists.map((l) => ({ key: l._id, title: l.name, ids: idsFor(l._id), empty: "use the ⋯ on any cover to add manga to this list." })),
+							...customLists.map((l) => ({ key: l._id, title: l.name, ids: idsFor(l._id), empty: "nothing here yet. open the list to add manga from your library." })),
 							{ key: "all", title: "everything", icon: "layers", ids: idsFor("all"), empty: "" },
 						]}
 						onSeeAll={(f) => { setFilter(f); setView("gallery"); }}
@@ -124,17 +126,29 @@ export default function Library()
 								const activeList = customLists.find((l) => l._id === filter);
 								if (!activeList) return null;
 								return (
-									<View className="flex-row items-center justify-between gap-3">
-										<Text numberOfLines={2} style={[t("regular", 14, C.muted), { flex: 1 }]}>{activeList.description || "no description yet."}</Text>
-										<Pressable accessibilityRole="button" accessibilityLabel={`edit list ${activeList.name}`} onPress={() => setEditingList(activeList._id)} className="flex-row items-center gap-1.5 rounded-full hover:bg-[var(--c-panel)]" style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
-											<Feather name="edit-2" size={13} color={C.soft} />
-											<Text style={t("semibold", 14, C.soft)}>edit list</Text>
-										</Pressable>
+									// wide: description on the left, actions on the right; phones: description, then the actions under it
+									<View style={wide ? { flexDirection: "row", alignItems: "center", gap: 12 } : { gap: 6 }}>
+										{wide || activeList.description
+											? <Text numberOfLines={2} style={[t("regular", 14, C.muted), wide && { flex: 1 }]}>{activeList.description}</Text>
+											: null}
+										<View className="flex-row items-center" style={{ gap: 4, marginLeft: wide ? 0 : -10 }}>
+											<Pressable accessibilityRole="button" accessibilityLabel={`edit details for ${activeList.name}`} onPress={() => setEditingList(activeList._id)} className="flex-row items-center gap-1.5 rounded-full hover:bg-[var(--c-panel)]" style={{ paddingHorizontal: 10, paddingVertical: 6 }}>
+												<Feather name="edit-2" size={13} color={C.soft} />
+												<Text style={t("semibold", 14, C.soft)}>edit details</Text>
+											</Pressable>
+											<AddMangaButton name={activeList.name} onPress={() => setFillingList(activeList._id)} />
+										</View>
 									</View>
 								);
 							})()}
 							{ids.length === 0 ? (
-								<Empty icon="book-open" {...emptyText(filter)} />
+								<Empty
+									icon="book-open"
+									{...emptyText(filter)}
+									action={customLists.some((l) => l._id === filter) && libraryIds.length > 0
+										? <Button label="add to list" icon="plus" onPress={() => setFillingList(filter)} />
+										: undefined}
+								/>
 							) : view === "list" ? (
 								<View className="rounded-3xl overflow-hidden" style={{ borderWidth: 1, borderColor: C.line }}>
 									{ids.map((id, i) => (
@@ -161,7 +175,7 @@ export default function Library()
 			</ScrollView>
 
 			<ListSheet
-				state={sheet}
+				state={sheet?.mode === "manga" ? sheet : null}
 				lists={customLists}
 				isFavorite={isFavorite}
 				isInList={isInList}
@@ -170,10 +184,20 @@ export default function Library()
 				onToggleList={toggleList}
 				onCreateList={createListAndShow}
 			/>
+			<AddToListSheet
+				list={customLists.find((l) => l._id === fillingList) ?? null}
+				libraryIds={libraryIds}
+				manga={manga}
+				isInList={isInList}
+				onToggle={toggleList}
+				onClose={() => setFillingList(null)}
+			/>
+			{/* a new list uses the same sheet as editing one, empty */}
 			<EditListSheet
 				list={customLists.find((l) => l._id === editingList) ?? null}
-				onClose={() => setEditingList(null)}
-				onSave={(data) => editList(editingList!, data)}
+				creating={sheet?.mode === "newList"}
+				onClose={() => { setEditingList(null); if (sheet?.mode === "newList") setSheet(null); }}
+				onSave={(data) => (sheet?.mode === "newList" ? createListAndShow(data.name, undefined, data.description) : editList(editingList!, data))}
 				onDelete={async () =>
 				{
 					const ok = await deleteList(editingList!);
@@ -188,7 +212,7 @@ export default function Library()
 function emptyText(filter: Filter)
 {
 	if (filter === "favorites") return { title: "no favorites yet.", body: "tap the heart on any cover to add it here." };
-	return { title: "this list is empty.", body: "use the ⋯ on any cover to add manga to it." };
+	return { title: "nothing here yet.", body: "pick manga from your library to put in this list." };
 }
 
 type ShelfDef = { key: Filter; title: string; icon?: keyof typeof Feather.glyphMap; ids: number[]; empty: string };
@@ -314,9 +338,12 @@ function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMo
 })
 {
 	const title = getMangaTitle(manga) ?? "untitled";
+	// the whole row lights up on hover, heart and ⋯ included, not just the part that opens the manga
+	const [hovered, setHovered] = useState(false);
 	return (
-		<View className="flex-row items-center" style={{ backgroundColor: C.panel, borderTopWidth: first ? 0 : 1, borderColor: C.line }}>
-			<Pressable accessibilityRole="link" accessibilityLabel={`open ${title}`} onPress={onOpen} onLongPress={onMore} className="flex-1 flex-row items-center gap-4 hover:bg-[var(--c-panel2)]" style={{ padding: 12 }}>
+		<View className="flex-row items-center" onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)}
+			style={{ backgroundColor: hovered ? C.panel2 : C.panel, borderTopWidth: first ? 0 : 1, borderColor: C.line }}>
+			<Pressable accessibilityRole="link" accessibilityLabel={`open ${title}`} onPress={onOpen} onLongPress={onMore} className="flex-1 flex-row items-center gap-4" style={{ padding: 12 }}>
 				<Image source={{ uri: manga.coverImage?.large }} style={{ width: 46, height: 64, borderRadius: 8, backgroundColor: C.panel2 }} />
 				<View style={{ flex: 1, gap: 6 }}>
 					<Text numberOfLines={1} style={t("semibold", 16, C.text)}>{title}</Text>
@@ -338,6 +365,21 @@ function ListRow({ manga, first, favorite, lists, onOpen, onToggleFavorite, onMo
 				<Feather name="more-horizontal" size={19} color={C.muted} />
 			</Pressable>
 		</View>
+	);
+}
+
+// "+ add to list" in a list's header: quiet until hovered, then the yellow of the main actions
+function AddMangaButton({ name, onPress }: { name: string; onPress: () => void })
+{
+	const [hovered, setHovered] = useState(false);
+	const fg = hovered ? C.dark : C.soft;
+	return (
+		<Pressable accessibilityRole="button" accessibilityLabel={`add manga to ${name}`} onPress={onPress} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)}
+			className="flex-row items-center gap-1.5 rounded-full active:opacity-80"
+			style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: hovered ? C.accent : "transparent", transitionDuration: "120ms" } as object}>
+			<Feather name="plus" size={14} color={fg} />
+			<Text style={t("semibold", 14, fg)}>add to list</Text>
+		</Pressable>
 	);
 }
 

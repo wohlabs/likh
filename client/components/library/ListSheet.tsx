@@ -1,4 +1,4 @@
-// Sheet for one manga (favorite + which lists it's in) or for making a new list.
+// Sheet for one manga: favorite + which lists it's in, with a field to add it to a new list. (A new list on its own uses EditListSheet.)
 // Uses the shared Sheet: slides up from the bottom on phones, a centered card on wide screens.
 import { C, F, t } from "@/components/brand";
 import { MangaProps } from "@/services/manga.service";

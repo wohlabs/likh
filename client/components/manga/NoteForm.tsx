@@ -1,6 +1,7 @@
 // The note form, in the note sheet on the manga page (new notes and edits).
 // Reads top to bottom like a page: where you are ("ch. 41 – end" or the whole series), the note itself
-// (no box around it), images, a row of tags, then add images / save. Images: pick, drop or paste on web.
+// (no box around it, it has the page), then a scrolling row of images and one of tags, then add media / save. Images: pick, drop or paste on web.
+// Closing never asks: words, chapters, tags and images are all kept as a draft on this device.
 // Text in new images is read on-device (tesseract) so notes can be searched by it.
 import { Button, C, F, t } from "@/components/brand";
 import { Dropdown } from "@/components/Dropdown";
@@ -23,6 +24,23 @@ import { useNoteImages } from "./util";
 type FormImage = { key: string; uri: string; savedId?: string; fileName?: string };
 
 export type NoteFormHandle = { requestClose: () => void };
+
+// the image half of a draft: new images (as something that survives a reload) and saved ones taken out
+type DraftMedia = { added: { fileName: string; uri: string; ocr?: string }[]; deleted: string[]; base?: string };
+const mediaSig = (added: { fileName?: string }[], deleted: string[]) => `${added.map((a) => a.fileName).join("|")}#${deleted.join("|")}`;
+// a blob: url (dropped or pasted on the web) is gone after a reload, so keep the bytes as a data: url
+const keepable = async (uri: string) =>
+{
+	if (!uri.startsWith("blob:")) return uri;
+	const blob = await (await fetch(uri)).blob();
+	return await new Promise<string>((resolve, reject) =>
+	{
+		const r = new FileReader();
+		r.onload = () => resolve(r.result as string);
+		r.onerror = () => reject(r.error);
+		r.readAsDataURL(blob);
+	});
+};
 
 const input = () => ({ color: C.text, fontFamily: F.regular, fontSize: 16, outlineStyle: "none" }) as object;
 
@@ -67,9 +85,9 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 	const [dragging, setDragging] = useState(false);
-	const [confirmClose, setConfirmClose] = useState(false);
 	const [draftLoaded, setDraftLoaded] = useState(false);
 	const [hasDraft, setHasDraft] = useState(false);
+	const media = useRef<{ key: string; ok: boolean }>({ key: "", ok: true }); // the image part of the draft, saved on its own
 	const { width } = useWindowDimensions();
 	const canDrop = Platform.OS === "web" && width >= 640;
 	const narrow = width < 560;
@@ -94,8 +112,10 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 	// for an edit, remember which version of the note the draft started from
 	const draft = useMemo(() => ({ text, start, end, wholeSeries, tags, base: note?.modifiedAt }), [text, start, end, wholeSeries, tags, note?.modifiedAt]);
 	const fieldsChanged = text !== initial.text || start !== initial.start || end !== initial.end || wholeSeries !== initial.whole || tags.join() !== initial.tags.join();
+	const imagesChanged = added.length > 0 || deleted.length > 0;
 	// worth keeping: a new note with something in it, or an edit that changed something
-	const worthKeeping = editing ? fieldsChanged : !!text.trim() || tags.length > 0;
+	const worthKeeping = editing ? fieldsChanged || imagesChanged : !!text.trim() || tags.length > 0 || added.length > 0;
+	const mediaKey = `${draftKey}_media`;
 
 	// bring back the draft for this manga, if there is one
 	useEffect(() =>
@@ -116,7 +136,28 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 				setHasDraft(true);
 			}
 			catch { /* a broken draft: ignore it */ }
-		}).finally(() => setDraftLoaded(true));
+		})
+			// then the images it had: new ones (with the text read from them) and saved ones taken out
+			.then(() => AsyncStorage.getItem(mediaKey))
+			.then((raw) =>
+			{
+				if (!raw) return;
+				try
+				{
+					const m = JSON.parse(raw) as DraftMedia;
+					if (editing && m.base !== note?.modifiedAt) { AsyncStorage.removeItem(mediaKey); return; }
+					setDeleted(m.deleted ?? []);
+					setImages((prev) => [
+						...prev.filter((img) => !img.savedId || !m.deleted?.includes(img.savedId)),
+						...(m.added ?? []).map((a) => ({ key: a.fileName, uri: a.uri, fileName: a.fileName })),
+					]);
+					setOcr((prev) => ({ ...prev, ...Object.fromEntries((m.added ?? []).filter((a) => a.ocr !== undefined).map((a) => [a.fileName, a.ocr!])) }));
+					media.current.key = mediaSig(m.added ?? [], m.deleted ?? []);
+					setHasDraft(true);
+				}
+				catch { /* ignore */ }
+			})
+			.finally(() => setDraftLoaded(true));
 	}, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps -- once per note
 
 	// save it as you type (a moment after you stop); an emptied note drops the draft
@@ -126,37 +167,64 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 		if (!worthKeeping)
 		{
 			setHasDraft(false);
-			AsyncStorage.removeItem(draftKey);
+			AsyncStorage.multiRemove([draftKey, mediaKey]);
+			media.current.key = "";
 			return;
 		}
 		const id = setTimeout(() => { AsyncStorage.setItem(draftKey, JSON.stringify(draft)); setHasDraft(true); }, 500);
 		return () => clearTimeout(id);
-	}, [draftKey, draftLoaded, draft, worthKeeping, saving]);
+	}, [draftKey, mediaKey, draftLoaded, draft, worthKeeping, saving]);
+
+	// the images in the draft: written only when they change (they're big), never on every keystroke
+	const saveMedia = useCallback(async () =>
+	{
+		const sig = mediaSig(added, deleted);
+		if (sig === media.current.key) return media.current.ok;
+		media.current.key = sig;
+		if (!added.length && !deleted.length) { await AsyncStorage.removeItem(mediaKey); return (media.current.ok = true); }
+		try
+		{
+			const list = await Promise.all(added.map(async (img) => ({ fileName: img.fileName!, uri: await keepable(img.uri), ocr: ocr[img.fileName!] })));
+			await AsyncStorage.setItem(mediaKey, JSON.stringify({ added: list, deleted, base: note?.modifiedAt } satisfies DraftMedia));
+			media.current.ok = true;
+		}
+		catch (e)
+		{
+			// too big for this device's storage: the words are still kept
+			console.warn("could not keep the images in the draft", e);
+			AsyncStorage.removeItem(mediaKey);
+			media.current.ok = false;
+		}
+		return media.current.ok;
+	}, [added, deleted, ocr, mediaKey, note?.modifiedAt]);
+
+	useEffect(() =>
+	{
+		if (!draftLoaded || saving || reading > 0) return;
+		const id = setTimeout(() => { saveMedia(); }, 300);
+		return () => clearTimeout(id);
+	}, [draftLoaded, saving, reading, saveMedia]);
 
 	const discardDraft = () =>
 	{
-		AsyncStorage.removeItem(draftKey);
+		AsyncStorage.multiRemove([draftKey, mediaKey]);
+		media.current.key = "";
+		setImages((note?.images ?? []).map((id, i) => ({ key: id, uri: savedImages[i] ?? "", savedId: id })));
+		setDeleted([]);
 		// back to how it started: empty for a new note, the saved note for an edit
 		setText(initial.text); setStart(initial.start); setEnd(initial.end); setWholeSeries(initial.whole); setTags(initial.tags);
 		setHasDraft(false);
 	};
 
+	// closing never asks: everything (words, chapters, tags, images) is kept as a draft on this device
 	const requestClose = useCallback(() =>
 	{
 		if (saving) return;
-		// what you wrote is kept as a draft, so just close; only image changes (which a draft can't hold) still ask
-		if (added.length === 0 && deleted.length === 0)
-		{
-			if (worthKeeping)
-			{
-				AsyncStorage.setItem(draftKey, JSON.stringify(draft));
-				Toast.show({ type: "info", text1: "draft saved" });
-			}
-			return onCancel();
-		}
-		if (dirty) return setConfirmClose(true);
+		if (!worthKeeping) return onCancel();
+		AsyncStorage.setItem(draftKey, JSON.stringify(draft));
 		onCancel();
-	}, [saving, dirty, onCancel, draftKey, added.length, deleted.length, worthKeeping, draft]);
+		saveMedia().then((ok) => Toast.show({ type: "info", text1: "draft saved", text2: ok ? undefined : "the new images were too big to keep" }));
+	}, [saving, onCancel, draftKey, worthKeeping, draft, saveMedia]);
 	useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
 
 	const addImages = useCallback((picked: { uri: string; fileName: string }[]) =>
@@ -264,7 +332,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 				method: editing ? "PATCH" : "POST", body: form, headers: { authorization: `Bearer ${token}` },
 			});
 			if (!res.ok) throw new Error(`status ${res.status}`);
-			await AsyncStorage.removeItem(draftKey);
+			await AsyncStorage.multiRemove([draftKey, mediaKey]);
 			onSaved();
 		}
 		catch (err)
@@ -301,30 +369,38 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 					placeholderTextColor={C.muted}
 					style={[input(), { flexGrow: 1, minHeight: 200, fontSize: 19, lineHeight: 29, textAlignVertical: "top", paddingVertical: 6 }]}
 				/>
-
-				{/* images */}
-				{(images.length > 0 || dragging) && (
-					<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-						{images.map((img) => (
-							<View key={img.key} style={{ width: 84, height: 84, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
-								{img.uri ? <Image source={{ uri: img.uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /> : <View className="flex-1 items-center justify-center"><ActivityIndicator size="small" color={C.muted} /></View>}
-								{!img.savedId && img.fileName && ocr[img.fileName] === undefined && reading > 0 && (
-									<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color={C.text} /></View>
-								)}
-								<Pressable accessibilityRole="button" accessibilityLabel="remove image" onPress={() => removeImage(img)} hitSlop={6}
-									className="absolute items-center justify-center rounded-full" style={{ top: 4, right: 4, width: 24, height: 24, backgroundColor: "rgba(20,20,20,0.85)" }}>
-									<Feather name="x" size={13} color={C.text} />
-								</Pressable>
-							</View>
-						))}
-						{dragging && (
-							<View className="items-center justify-center" style={{ width: 84, height: 84, borderRadius: 14, borderWidth: 2, borderStyle: "dashed", borderColor: C.accentInk }}>
-								<Feather name="download" size={18} color={C.accentInk} />
-							</View>
-						)}
-					</ScrollView>
-				)}
 			</ScrollView>
+
+			{/* images: one scrolling row, like the tags, so the words keep the page */}
+			{(images.length > 0 || dragging) && (
+				<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}
+					contentContainerStyle={{ paddingHorizontal: padX, paddingBottom: 10, gap: 8, alignItems: "center" }}>
+					{images.map((img, i) => (
+						<View key={img.key} accessibilityLabel={`image ${i + 1}`} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}>
+							{img.uri ? <Image source={{ uri: img.uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /> : <View className="flex-1 items-center justify-center"><ActivityIndicator size="small" color={C.muted} /></View>}
+							{!img.savedId && img.fileName && ocr[img.fileName] === undefined && reading > 0 && (
+								<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color={C.text} /></View>
+							)}
+							<Pressable accessibilityRole="button" accessibilityLabel="remove image" onPress={() => removeImage(img)} hitSlop={6}
+								className="absolute items-center justify-center rounded-full" style={{ top: 3, right: 3, width: 20, height: 20, backgroundColor: "rgba(20,20,20,0.85)" }}>
+								<Feather name="x" size={11} color="#fff" />
+							</Pressable>
+						</View>
+					))}
+					{dragging
+						? (
+							<View className="items-center justify-center" style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 2, borderStyle: "dashed", borderColor: C.accentInk }}>
+								<Feather name="download" size={16} color={C.accentInk} />
+							</View>
+						)
+						: (
+							<Pressable accessibilityRole="button" accessibilityLabel="add more media" onPress={pick}
+								className="items-center justify-center hover:bg-[var(--c-panel2)]" style={{ width: 64, height: 64, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: C.lineStrong }}>
+								<Feather name="plus" size={18} color={C.muted} />
+							</Pressable>
+						)}
+				</ScrollView>
+			)}
 
 			{/* tags: one scrolling row, your tags first, then the field, then suggestions */}
 			<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}
@@ -362,41 +438,34 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 
 			<View className="gap-2" style={{ paddingHorizontal: padX, paddingTop: 12, borderTopWidth: 1, borderColor: C.line }}>
 				{!!error && <Text accessibilityRole="alert" style={t("regular", 14, C.error)}>{error}</Text>}
-				{confirmClose
-					? (
-						<View className="flex-row items-center gap-2.5">
-							<Text style={t("medium", 15, C.text, { flex: 1 })}>{editing ? "throw away your changes?" : "throw this note away?"}</Text>
-							<Button label="keep writing" bg={C.panel2} fg={C.text} onPress={() => setConfirmClose(false)} />
-							<Button label="discard" bg={C.error} fg={C.onError} onPress={onCancel} />
-						</View>
-					)
-					: (
-						<View className="flex-row items-center gap-2.5">
-							<Pressable accessibilityRole="button" accessibilityLabel="add media" onPress={pick} hitSlop={4}
-								className="flex-row items-center gap-2 rounded-full hover:bg-[var(--c-panel2)]" style={{ height: 44, paddingHorizontal: 16, borderWidth: 1, borderColor: C.lineStrong }}>
-								<Feather name="image" size={17} color={C.soft} />
-								<Text style={t("semibold", 14, C.soft)}>add media</Text>
+				<View className="flex-row items-center gap-2.5">
+					{/* once there are images, the + at the end of their row adds more */}
+					{images.length === 0 && (
+						<Pressable accessibilityRole="button" accessibilityLabel="add media" onPress={pick} hitSlop={4}
+							className="flex-row items-center gap-2 rounded-full hover:bg-[var(--c-panel2)]" style={{ height: 44, paddingHorizontal: 16, borderWidth: 1, borderColor: C.lineStrong }}>
+							<Feather name="image" size={17} color={C.soft} />
+							<Text style={t("semibold", 14, C.soft)}>add media</Text>
+						</Pressable>
+					)}
+					<Text numberOfLines={1} style={t("regular", 13, C.muted, { flex: 1 })}>
+						{reading > 0 ? "reading text in images…" : canDrop ? (images.length ? "drop / paste more images" : "or drop / paste") : ""}
+					</Text>
+					{/* what you wrote is kept; one line on wide screens, stacked on phones where the footer is tight */}
+					{hasDraft && (
+						<View accessibilityLiveRegion="polite" style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "flex-end" : "center", gap: narrow ? 1 : 6 }}>
+							<View className="flex-row items-center" style={{ gap: 4 }}>
+								<Feather name="save" size={12} color={C.muted} />
+								<Text style={t("regular", 12, C.muted)}>draft saved</Text>
+							</View>
+							{!narrow && <Text style={t("regular", 12, C.muted)}>·</Text>}
+							<Pressable accessibilityRole="button" accessibilityLabel="discard draft" onPress={discardDraft} hitSlop={8} className="hover:opacity-80">
+								<Text style={t("semibold", 12, C.soft, { textDecorationLine: "underline" })}>discard</Text>
 							</Pressable>
-							<Text numberOfLines={1} style={t("regular", 13, C.muted, { flex: 1 })}>
-								{reading > 0 ? "reading text in images…" : canDrop ? "or drop / paste" : ""}
-							</Text>
-							{/* what you wrote is kept; one line on wide screens, stacked on phones where the footer is tight */}
-							{hasDraft && (
-								<View accessibilityLiveRegion="polite" style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "flex-end" : "center", gap: narrow ? 1 : 6 }}>
-									<View className="flex-row items-center" style={{ gap: 4 }}>
-										<Feather name="save" size={12} color={C.muted} />
-										<Text style={t("regular", 12, C.muted)}>draft saved</Text>
-									</View>
-									{!narrow && <Text style={t("regular", 12, C.muted)}>·</Text>}
-									<Pressable accessibilityRole="button" accessibilityLabel="discard draft" onPress={discardDraft} hitSlop={8} className="hover:opacity-80">
-										<Text style={t("semibold", 12, C.soft, { textDecorationLine: "underline" })}>discard</Text>
-									</Pressable>
-								</View>
-							)}
-							{/* grey until there's something to save, instead of a faded yellow */}
-							<Button label="save" icon="check" bg={canSave || saving ? C.accent : C.panel2} fg={canSave || saving ? C.dark : C.muted} loading={saving} disabled={!canSave} onPress={save} />
 						</View>
 					)}
+					{/* grey until there's something to save, instead of a faded yellow */}
+					<Button label="save" icon="check" bg={canSave || saving ? C.accent : C.panel2} fg={canSave || saving ? C.dark : C.muted} loading={saving} disabled={!canSave} onPress={save} />
+				</View>
 			</View>
 		</View>
 	);

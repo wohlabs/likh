@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const SHEET_WIDE_MIN = 640;
 
-export default function Sheet({ visible, onClose, title, leading, width = 440, tall, children, footer }: {
+export default function Sheet({ visible, onClose, title: titleNow, leading: leadingNow, width = 440, tall, children: childrenNow, footer: footerNow }: {
 	visible: boolean;
 	onClose: () => void;
 	title?: string;
@@ -20,6 +20,12 @@ export default function Sheet({ visible, onClose, title, leading, width = 440, t
 	footer?: React.ReactNode; // pinned under the scrolling content
 })
 {
+	// while it fades out, keep showing what it showed when open: callers clear their state on close,
+	// which would otherwise flash the sheet's empty or "new" version (or a blank card) for a moment
+	const kept = useRef({ title: titleNow, leading: leadingNow, children: childrenNow, footer: footerNow });
+	if (visible) kept.current = { title: titleNow, leading: leadingNow, children: childrenNow, footer: footerNow };
+	const { title, leading, children, footer } = kept.current;
+
 	const { width: screen, height } = useWindowDimensions();
 	const insets = useSafeAreaInsets();
 	const wide = screen >= SHEET_WIDE_MIN;

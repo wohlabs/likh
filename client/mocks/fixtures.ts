@@ -54,7 +54,7 @@ const note = (
 
 export const seedNotes = (): MockNote[] => [
 	note("n1", 118586, 1, 3, "Frieren measuring time in decades while everyone around her measures it in years. The whole series is going to be about regret arriving late.", ["theme", "favorite"], 21),
-	note("n2", 118586, 12, undefined, "Himmel's statue scene. 'Even if I'm gone, I want people to remember us.' Quietly devastating.", ["quote"], 14, ["img1"]),
+	note("n2", 118586, 12, undefined, "Himmel's statue scene. 'Even if I'm gone, I want people to remember us.' Quietly devastating.", ["quote"], 14, ["img1", "img2"]),
 	note("n3", 118586, 25, 27, "Fern and Stark arguing is the comic relief but it's also the clearest picture of how Frieren learns to care.", ["character"], 6),
 	note("n4", 118586, 40, 41, "Exam arc begins. Love how magic is treated as a craft people study, not a superpower.", ["worldbuilding"], 2),
 	note("n5", 30642, 1, 8, "Prologue arc feels like a revenge story. Thorfinn is all anger and no direction.", ["arc"], 40),
