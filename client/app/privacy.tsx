@@ -3,23 +3,15 @@
 //   1. fill in CONTACT_EMAIL and SERVER_HOST below,
 //   2. have the owners read it end to end (and a lawyer, if likh starts charging),
 //   3. update it whenever the app starts collecting something new.
+import { C, t } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
-import { Pressable, ScrollView, Text, TextStyle, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 const LAST_UPDATED = "December 17, 2026";
 const CONTACT_EMAIL = ""; // TODO: add a contact email before publishing
 const SERVER_HOST = ""; // TODO: name the company hosting the likh server and database
-
-const C = { ink: "#141414", line: "#2F2F2F", text: "#F4F1EA", soft: "#D4D0C7", muted: "#A19E97", accent: "#F8E04E", dark: "#141414" };
-const t = (font: "regular" | "medium" | "bold" | "xbold", size: number, color: string, extra: TextStyle = {}): TextStyle => ({
-	fontFamily: { regular: "Outfit_400Regular", medium: "Outfit_500Medium", bold: "Outfit_700Bold", xbold: "Outfit_800ExtraBold" }[font],
-	fontSize: size,
-	color,
-	textTransform: "lowercase",
-	...extra,
-});
 
 type Section = { title: string; items: string[] };
 
@@ -32,6 +24,14 @@ const SECTIONS: Section[] = [
 			"Your notes: the text, chapter numbers, tags, and when each note was created or changed.",
 			"Your screenshots: images you attach to notes are stored in our database, along with any text detected in them so you can search it.",
 			"AniList, if you link it: an access token that lets likh read your reading status and notes from AniList. You can link AniList or not; likh works without it.",
+		],
+	},
+	{
+		title: "If you join the waitlist",
+		items: [
+			"While sign-ups are closed, the home page has a waitlist form. It collects only your email, plus which version of the home page you signed up from.",
+			"We use it only to email you when there's a spot for you. We won't send you anything else or share it with anyone.",
+			"Want off the list? Contact us (below) and we'll delete your entry.",
 		],
 	},
 	{

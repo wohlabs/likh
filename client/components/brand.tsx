@@ -1,11 +1,11 @@
-// likh 2.0 brand pieces shared by the dark pages (auth, 404, privacy…):
-// palette, type helper, wordmark, pill button.
-// The landing page (components/landing/Landing.tsx) still has its own copy of the palette and helpers.
+// likh 2.0 brand pieces: palette (dark + light), type helper, wordmark, pill button.
 import { Feather } from "@expo/vector-icons";
 import React from "react";
-import { ActivityIndicator, Pressable, Text, TextStyle, ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, TextStyle, ViewStyle } from "react-native";
 
-export const C = {
+// Two palettes with the same keys. `C` always reads the active one (see setPalette),
+// so components just use C.ink, C.text… and get the right colour after a theme switch.
+const DARK = {
 	ink: "#141414", // page
 	panel: "#1E1E1E",
 	panel2: "#272727",
@@ -14,10 +14,71 @@ export const C = {
 	text: "#F4F1EA",
 	muted: "#A19E97",
 	soft: "#D4D0C7", // lighter body text
-	dark: "#141414", // text on light surfaces
-	accent: "#F8E04E", // highlighter yellow
+	dark: "#141414", // text on yellow (accent) surfaces, in both themes
+	onText: "#141414", // text on surfaces filled with C.text (selected chips, default buttons)
+	accent: "#F8E04E", // highlighter yellow, as a fill
+	accentInk: "#F8E04E", // yellow as text, icon or border colour (darker in light mode so it reads)
 	error: "#F28B82",
+	onError: "#141414", // text on error-filled buttons
+	bar: "rgba(30,30,30,0.94)", // floating tab bar
+	countOnText: "#5A5750", // small counts inside a selected chip
+	dots: "rgba(255,255,255,0.09)", // landing halftone
 };
+
+const LIGHT: typeof DARK = {
+	ink: "#F7F5F0", // warm paper
+	panel: "#FFFFFF",
+	panel2: "#EFECE6",
+	line: "#E4E0D7",
+	lineStrong: "#CBC5B9",
+	text: "#1A1917",
+	muted: "#6B675F",
+	soft: "#3B3934",
+	dark: "#141414",
+	onText: "#F7F5F0",
+	accent: "#F8E04E",
+	accentInk: "#7A6200",
+	error: "#C2382D",
+	onError: "#FFFFFF",
+	bar: "rgba(255,255,255,0.94)",
+	countOnText: "#B9B4A9",
+	dots: "rgba(20,20,20,0.07)",
+};
+
+export type Palette = typeof DARK;
+export type Scheme = "dark" | "light";
+export const PALETTES: Record<Scheme, Palette> = { dark: DARK, light: LIGHT };
+
+let active: Palette = DARK;
+let activeScheme: Scheme = "dark";
+
+export const C = {} as Palette;
+for (const key of Object.keys(DARK) as (keyof Palette)[])
+	Object.defineProperty(C, key, { get: () => active[key], enumerable: true });
+
+export const currentScheme = () => activeScheme;
+
+/**
+ * Background for something that also has a hover colour. On web the colour comes from a class
+ * (bg-[var(--c-…)]) so `hover:` can override it; an inline style would always win.
+ * Elsewhere there is no hover, so it's inline. Use with className `bg-[var(--c-<key>)]`.
+ */
+export const hoverableBg = (key: keyof Palette): ViewStyle => (Platform.OS === "web" ? {} : { backgroundColor: C[key] });
+
+/** Switch the palette. On web it also sets CSS variables (--c-ink, --c-panel…) for hover classes and the page. */
+export function setPalette(scheme: Scheme)
+{
+	activeScheme = scheme;
+	active = PALETTES[scheme];
+	if (typeof document !== "undefined")
+	{
+		const root = document.documentElement;
+		(Object.keys(active) as (keyof Palette)[]).forEach((k) => root.style.setProperty(`--c-${k}`, active[k]));
+		root.style.colorScheme = scheme;
+		document.body && (document.body.style.backgroundColor = active.ink);
+		document.querySelector('meta[name="theme-color"]')?.setAttribute("content", active.ink);
+	}
+}
 
 export const F = {
 	regular: "Outfit_400Regular",
@@ -70,12 +131,14 @@ export function Highlight({ children, size, align = "start" }: { children: strin
 }
 
 export function Button({
-	label, onPress, bg = C.text, fg = C.dark, icon, size = "md", loading, disabled, full,
+	label, onPress, bg, fg, icon, size = "md", loading, disabled, full,
 }: {
 	label: string; onPress: () => void; bg?: string; fg?: string; icon?: keyof typeof Feather.glyphMap;
 	size?: "md" | "lg"; loading?: boolean; disabled?: boolean; full?: boolean;
 })
 {
+	bg ??= C.text;
+	fg ??= bg === C.text ? C.onText : C.dark;
 	const lg = size === "lg";
 	const off = disabled || loading;
 	return (
