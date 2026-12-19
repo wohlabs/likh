@@ -53,24 +53,6 @@ async function findOwnNote(noteId: string, userId?: string)
 	return Note.findOne({ _id: noteId, userId }).exec();
 }
 
-
-/**
- * Pre-processes an image buffer to fit inside max dimensions safely.
- * This drops memory footprint before hitting the OCR engine.
- */
-async function scaleDownBuffer(filePath: string, maxSide: number = 512): Promise<Buffer> {
-  // We use the 'resize' method with 'fit: inside' to ensure the image 
-  // maintains its aspect ratio while not exceeding the max dimensions.
-  return await sharp(filePath)
-    .resize({
-      width: maxSide,
-      height: maxSide,
-      fit: 'inside',
-      withoutEnlargement: true // Prevents upscaling if the image is already small
-    })
-    .toBuffer();
-}
-
 // create new note
 router.post(`/`, upload.array('images', 10), AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
