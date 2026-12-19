@@ -49,6 +49,7 @@ app.get(`/`, (req: Request, res: Response) => { res.json('hello world') })
 
 app.get('/images/:id', AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
+	if (!Types.ObjectId.isValid(req.params.id)) return res.status(400).json('Invalid image id');
 	const id = new Types.ObjectId(req.params.id);
 	const userId = req.user?.id
 	try
@@ -75,6 +76,7 @@ app.get('/images/:id', AuthenticateMiddleware, async (req: Request, res: Respons
 
 app.get('/images/:id/metadata', AuthenticateMiddleware, async (req: Request, res: Response) =>
 {
+	if (!Types.ObjectId.isValid(req.params.id)) return res.status(400).json('Invalid image id');
 	const id = new Types.ObjectId(req.params.id);
 	const userId = req.user?.id
 	try
