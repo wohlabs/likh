@@ -3,15 +3,17 @@
 // Results: your own manga first (instant, no server), then every manga (with "add"), your notes and your lists
 // from the server's combined search (GET /search), with "see all" into the full search page.
 import { C, F, t } from "@/components/brand";
+import { Glass, glassField } from "@/components/Glass";
 import { useLibrary } from "@/components/library/useLibrary";
 import { FLOATING_BAR_SPACE } from "@/components/nav/AppNav";
 import { addMangaToLibrary, MangaProps } from "@/services/manga.service";
 import { performAdvancedSearch } from "@/services/search.service";
+import { useTheme } from "@/context/ThemeContext";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, BackHandler, Image, Platform, Pressable, ScrollView, Text, TextInput, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const SEARCH_PLACEHOLDER = "find a manga, note or list";
@@ -213,13 +215,13 @@ function SeeAllBar({ q, onPress, hint }: { q: string; onPress: () => void; hint?
 	);
 }
 
-function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big, right }: {
+function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big, right, surface }: {
 	s: LiveSearch; inputRef: React.RefObject<TextInput | null>; onFocus?: () => void; onEscape?: () => void; onSubmit: () => void;
-	autoFocus?: boolean; big?: boolean; right?: React.ReactNode;
+	autoFocus?: boolean; big?: boolean; right?: React.ReactNode; surface?: ViewStyle; // surface: e.g. a wash when it sits on glass
 })
 {
 	return (
-		<View className="flex-row items-center gap-2.5 rounded-full" style={{ height: big ? 52 : 44, paddingHorizontal: big ? 18 : 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }}>
+		<View className="flex-row items-center gap-2.5 rounded-full" style={[{ height: big ? 52 : 44, paddingHorizontal: big ? 18 : 16, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }, surface]}>
 			<Feather name="search" size={big ? 18 : 16} color={C.muted} />
 			<TextInput
 				ref={inputRef}
@@ -254,6 +256,7 @@ export function TopBarSearch()
 	const s = useLiveSearch();
 	const inputRef = useRef<TextInput>(null);
 	const [open, setOpen] = useState(false);
+	const { glassOn, scheme } = useTheme();
 
 	// "/" or ⌘K / Ctrl+K jumps to the search bar
 	useEffect(() =>
@@ -292,24 +295,23 @@ export function TopBarSearch()
 				onFocus={() => setOpen(true)}
 				onEscape={close}
 				onSubmit={seeAll}
+				surface={glassOn ? glassField(scheme) : undefined}
 				right={<View className="rounded-md" style={{ borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 6, paddingVertical: 1 }}><Text style={t("medium", 12, C.muted, { textTransform: "none" })}>/</Text></View>}
 			/>
 			{open && !!s.q && (
 				<>
 					{/* click anywhere else to close */}
 					<Pressable accessibilityLabel="close search" onPress={close} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: -1 } as object} />
-					<View
-						style={{
-							position: "absolute", top: 52, left: 0, right: 0, maxHeight: 540,
-							backgroundColor: C.panel, borderWidth: 1, borderColor: C.lineStrong, borderRadius: 22,
-							boxShadow: "0 30px 60px -20px rgba(0,0,0,0.85)", overflow: "hidden",
-						} as object}
+					<Glass
+						strength="panel"
+						solid={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.lineStrong, boxShadow: "0 30px 60px -20px rgba(0,0,0,0.85)" } as object}
+						style={{ position: "absolute", top: 52, left: 0, right: 0, maxHeight: 540, borderRadius: 22, overflow: "hidden" }}
 					>
 						<ScrollView contentContainerStyle={{ padding: 8 }} keyboardShouldPersistTaps="handled">
 							<SearchResults s={s} onGo={go} compact />
 						</ScrollView>
 						{s.q.length >= MIN_SERVER_CHARS && <SeeAllBar q={s.q} onPress={seeAll} hint="enter ↵" />}
-					</View>
+					</Glass>
 				</>
 			)}
 		</View>

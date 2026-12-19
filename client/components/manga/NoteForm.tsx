@@ -1,17 +1,21 @@
-// The note form, shared by the "+ note" sheet and the full-screen editor:
-// chapter range, text, tags and images (pick, drop or paste on web).
+// The note form, shared by the "+ note" sheet and the full-screen editor.
+// Reads top to bottom like a page: where you are ("ch. 41 – end" or the whole series), the note itself
+// (no box around it), images, a row of tags, then add images / save. Images: pick, drop or paste on web.
 // Text in new images is read on-device (tesseract) so notes can be searched by it.
 import { Button, C, F, t } from "@/components/brand";
+import { Dropdown } from "@/components/Dropdown";
 import { CloseButton } from "@/components/Sheet";
 import { sanitizeFilename } from "@/components/util";
 import { AuthContext } from "@/context/AuthContext";
 import { API_URL } from "@/services/AxiosInstance";
 import { INoteEntry } from "@/types/INotes";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
-import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import Toast from "react-native-toast-message";
 import { createWorker, PSM } from "tesseract.js";
 import { useNoteImages } from "./util";
 
@@ -24,7 +28,7 @@ const input = () => ({ color: C.text, fontFamily: F.regular, fontSize: 16, outli
 
 type NoteFormProps = {
 	mangaId: string;
-	mangaTitle: string;
+	mangaTitle: string; // not shown any more (the sheet opens over that manga), kept so callers need no change
 	note?: INoteEntry; // edit this note; otherwise make a new one
 	suggestedChapter?: number;
 	knownTags: string[];
@@ -33,17 +37,21 @@ type NoteFormProps = {
 	page?: boolean; // full-screen editor rather than a sheet
 };
 
-function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, onCancel, onSaved, page }: NoteFormProps, ref: React.Ref<NoteFormHandle>)
+function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, onSaved, page }: NoteFormProps, ref: React.Ref<NoteFormHandle>)
 {
-	const { token } = useContext(AuthContext);
+	const { token, username } = useContext(AuthContext);
 	const editing = !!note;
+	// notes keep a draft on this device, so closing never loses what you wrote:
+	// one per account and manga for a new note, one per note when editing
+	const draftKey = `likh_note_draft_${username ?? "me"}_${mangaId}${note ? `_${note.id}` : ""}`;
 	const initial = useMemo(() => ({
 		text: note?.text ?? "",
-		start: note && note.startChapter >= 0 ? String(note.startChapter) : "",
+		// a new note starts at the chapter you're probably on, as a real value (a blank start saves as "whole series")
+		start: note ? (note.startChapter >= 0 ? String(note.startChapter) : "") : suggestedChapter ? String(suggestedChapter) : "",
 		end: note?.endChapter ? String(note.endChapter) : "",
 		whole: !!note && note.startChapter < 0,
 		tags: note?.tags ?? [],
-	}), [note]);
+	}), [note, suggestedChapter]);
 
 	const [text, setText] = useState(initial.text);
 	const [start, setStart] = useState(initial.start);
@@ -60,8 +68,11 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 	const [error, setError] = useState("");
 	const [dragging, setDragging] = useState(false);
 	const [confirmClose, setConfirmClose] = useState(false);
+	const [draftLoaded, setDraftLoaded] = useState(false);
+	const [hasDraft, setHasDraft] = useState(false);
 	const { width } = useWindowDimensions();
 	const canDrop = Platform.OS === "web" && width >= 640;
+	const narrow = width < 560;
 
 	// fill in saved images as they load
 	useEffect(() =>
@@ -79,12 +90,73 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 		|| tags.join() !== initial.tags.join() || added.length > 0 || deleted.length > 0;
 	const canSave = (text.trim().length > 0 || images.length > 0) && !saving && reading === 0 && (!editing || dirty);
 
+	// --- drafts (new notes only) ---
+	// for an edit, remember which version of the note the draft started from
+	const draft = useMemo(() => ({ text, start, end, wholeSeries, tags, base: note?.modifiedAt }), [text, start, end, wholeSeries, tags, note?.modifiedAt]);
+	const fieldsChanged = text !== initial.text || start !== initial.start || end !== initial.end || wholeSeries !== initial.whole || tags.join() !== initial.tags.join();
+	// worth keeping: a new note with something in it, or an edit that changed something
+	const worthKeeping = editing ? fieldsChanged : !!text.trim() || tags.length > 0;
+
+	// bring back the draft for this manga, if there is one
+	useEffect(() =>
+	{
+		AsyncStorage.getItem(draftKey).then((raw) =>
+		{
+			if (!raw) return;
+			try
+			{
+				const d = JSON.parse(raw) as typeof draft;
+				// the note was changed since (another device, or saved): the draft is out of date
+				if (editing && d.base !== note?.modifiedAt) { AsyncStorage.removeItem(draftKey); return; }
+				setText(d.text ?? "");
+				if (d.start !== undefined) setStart(d.start);
+				setEnd(d.end ?? "");
+				setWholeSeries(!!d.wholeSeries);
+				setTags(d.tags ?? []);
+				setHasDraft(true);
+			}
+			catch { /* a broken draft: ignore it */ }
+		}).finally(() => setDraftLoaded(true));
+	}, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps -- once per note
+
+	// save it as you type (a moment after you stop); an emptied note drops the draft
+	useEffect(() =>
+	{
+		if (!draftLoaded || saving) return;
+		if (!worthKeeping)
+		{
+			setHasDraft(false);
+			AsyncStorage.removeItem(draftKey);
+			return;
+		}
+		const id = setTimeout(() => { AsyncStorage.setItem(draftKey, JSON.stringify(draft)); setHasDraft(true); }, 500);
+		return () => clearTimeout(id);
+	}, [draftKey, draftLoaded, draft, worthKeeping, saving]);
+
+	const discardDraft = () =>
+	{
+		AsyncStorage.removeItem(draftKey);
+		// back to how it started: empty for a new note, the saved note for an edit
+		setText(initial.text); setStart(initial.start); setEnd(initial.end); setWholeSeries(initial.whole); setTags(initial.tags);
+		setHasDraft(false);
+	};
+
 	const requestClose = useCallback(() =>
 	{
 		if (saving) return;
+		// what you wrote is kept as a draft, so just close; only image changes (which a draft can't hold) still ask
+		if (added.length === 0 && deleted.length === 0)
+		{
+			if (worthKeeping)
+			{
+				AsyncStorage.setItem(draftKey, JSON.stringify(draft));
+				Toast.show({ type: "info", text1: "draft saved" });
+			}
+			return onCancel();
+		}
 		if (dirty) return setConfirmClose(true);
 		onCancel();
-	}, [saving, dirty, onCancel]);
+	}, [saving, dirty, onCancel, draftKey, added.length, deleted.length, worthKeeping, draft]);
 	useImperativeHandle(ref, () => ({ requestClose }), [requestClose]);
 
 	const addImages = useCallback((picked: { uri: string; fileName: string }[]) =>
@@ -192,6 +264,7 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 				method: editing ? "PATCH" : "POST", body: form, headers: { authorization: `Bearer ${token}` },
 			});
 			if (!res.ok) throw new Error(`status ${res.status}`);
+			await AsyncStorage.removeItem(draftKey);
 			onSaved();
 		}
 		catch (err)
@@ -207,43 +280,26 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 
 	return (
 		<View style={{ flex: 1 }}>
-			<View className="flex-row items-center gap-3" style={{ paddingHorizontal: padX, paddingTop: page ? 0 : 18, paddingBottom: 6 }}>
-				<View style={{ flex: 1 }}>
-					<Text accessibilityRole="header" style={t("xbold", page ? 30 : 22, C.text, { letterSpacing: -0.5 })}>{editing ? "edit note" : "new note"}</Text>
-					<Text numberOfLines={1} style={t("regular", 14, C.muted, { textTransform: "none" })}>{mangaTitle}</Text>
+			<View className="flex-row items-center gap-3" style={{ paddingHorizontal: padX, paddingTop: page ? 0 : 18, paddingBottom: 4 }}>
+				{/* reads as one line: "new note for [ch. 41 ▾]" */}
+				<View className="flex-row flex-wrap items-center" style={{ flex: 1, columnGap: 10, rowGap: 6 }}>
+					<Text accessibilityRole="header" style={t("xbold", page ? 30 : 22, C.text, { letterSpacing: -0.5 })}>{editing ? "edit note for" : "new note for"}</Text>
+					<ChapterChip start={start} end={end} wholeSeries={wholeSeries} setStart={setStart} setEnd={setEnd} setWholeSeries={setWholeSeries} />
 				</View>
 				{!page && <CloseButton onPress={requestClose} />}
 			</View>
 
-			<ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: padX, paddingTop: 8, paddingBottom: 14, gap: 14 }}>
-				{/* chapter range */}
-				<View className="flex-row items-center gap-2 flex-wrap">
-					{wholeSeries
-						? <Text style={t("medium", 15, C.soft)}>about the whole series</Text>
-						: (
-							<>
-								<ChapterField label="from chapter" value={start} onChange={setStart} placeholder={suggestedChapter ? String(suggestedChapter) : "ch."} autoFocus={!editing} />
-								<Text style={t("regular", 15, C.muted)}>to</Text>
-								<ChapterField label="to chapter" value={end} onChange={setEnd} placeholder="optional" />
-							</>
-						)}
-					<Pressable accessibilityRole="switch" accessibilityState={{ checked: wholeSeries }} accessibilityLabel="about the whole series" onPress={() => setWholeSeries(!wholeSeries)}
-						className="flex-row items-center gap-1.5 rounded-full" style={{ paddingHorizontal: 12, paddingVertical: 8, marginLeft: "auto", backgroundColor: wholeSeries ? C.accent : C.panel2 }}>
-						<Feather name="layers" size={14} color={wholeSeries ? C.dark : C.soft} />
-						<Text style={t("semibold", 13, wholeSeries ? C.dark : C.soft)}>whole series</Text>
-					</Pressable>
-				</View>
-
-				{/* text */}
+			<ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: padX, paddingTop: 10, paddingBottom: 12, gap: 12 }}>
+				{/* the note itself: no box, it's the page */}
 				<TextInput
 					accessibilityLabel="note"
 					multiline
 					value={text}
 					onChangeText={setText}
-					autoFocus={editing}
+					autoFocus
 					placeholder="what stood out? a line, a theory, a feeling…"
 					placeholderTextColor={C.muted}
-					style={[input(), { minHeight: page ? 280 : 180, fontSize: 17, lineHeight: 26, textAlignVertical: "top", backgroundColor: page ? C.panel : C.ink, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 16 }]}
+					style={[input(), { flexGrow: 1, minHeight: page ? 280 : 200, fontSize: 19, lineHeight: 29, textAlignVertical: "top", paddingVertical: 6 }]}
 				/>
 
 				{/* images */}
@@ -268,42 +324,38 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 						)}
 					</ScrollView>
 				)}
+			</ScrollView>
 
-				{/* tags */}
-				<View className="gap-2">
-					<View className="flex-row flex-wrap items-center gap-1.5">
-						{tags.map((tag) => (
-							<Pressable key={tag} accessibilityRole="button" accessibilityLabel={`remove tag ${tag}`} onPress={() => setTags(tags.filter((x) => x !== tag))}
-								className="flex-row items-center gap-1 rounded-full" style={{ backgroundColor: C.text, paddingLeft: 10, paddingRight: 7, paddingVertical: 4 }}>
-								<Text style={t("semibold", 13, C.onText)}>#{tag}</Text>
-								<Feather name="x" size={12} color={C.onText} />
-							</Pressable>
-						))}
-						<View className="flex-row items-center gap-1 rounded-full" style={{ borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 10, minWidth: 130 }}>
-							<Text style={t("medium", 14, C.muted)}>#</Text>
-							<TextInput
-								accessibilityLabel="add a tag"
-								value={tagDraft}
-								onChangeText={(v) => (v.endsWith(",") || v.endsWith(" ") ? addTag(v.slice(0, -1)) : setTagDraft(v))}
-								onSubmitEditing={() => addTag(tagDraft)}
-								submitBehavior="submit"
-								placeholder="add tag"
-								placeholderTextColor={C.muted}
-								autoCapitalize="none"
-								style={[input(), { fontSize: 14, paddingVertical: 6, flex: 1, minWidth: 80 }]}
-							/>
-						</View>
-					</View>
-					{tagSuggestions.length > 0 && (
-						<View className="flex-row flex-wrap gap-1.5">
-							{tagSuggestions.map((k) => (
-								<Pressable key={k} accessibilityRole="button" accessibilityLabel={`add tag ${k}`} onPress={() => addTag(k)} className="rounded-full hover:bg-[var(--c-panel2)]" style={{ paddingHorizontal: 9, paddingVertical: 3 }}>
-									<Text style={t("medium", 13, C.muted)}>+ #{k}</Text>
-								</Pressable>
-							))}
-						</View>
-					)}
+			{/* tags: one scrolling row, your tags first, then the field, then suggestions */}
+			<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}
+				contentContainerStyle={{ paddingHorizontal: padX, paddingBottom: 12, gap: 6, alignItems: "center" }}>
+				{tags.map((tag) => (
+					<Pressable key={tag} accessibilityRole="button" accessibilityLabel={`remove tag ${tag}`} onPress={() => setTags(tags.filter((x) => x !== tag))}
+						className="flex-row items-center gap-1 rounded-full" style={{ height: 32, backgroundColor: C.text, paddingLeft: 11, paddingRight: 8 }}>
+						<Text style={t("semibold", 13, C.onText)}>#{tag}</Text>
+						<Feather name="x" size={12} color={C.onText} />
+					</Pressable>
+				))}
+				<View className="flex-row items-center rounded-full" style={{ height: 32, backgroundColor: C.panel2, paddingLeft: 11, paddingRight: 4 }}>
+					<Text style={t("semibold", 13, C.muted)}>#</Text>
+					<TextInput
+						accessibilityLabel="add a tag"
+						value={tagDraft}
+						onChangeText={(v) => (v.endsWith(",") || v.endsWith(" ") ? addTag(v.slice(0, -1)) : setTagDraft(v))}
+						onSubmitEditing={() => addTag(tagDraft)}
+						submitBehavior="submit"
+						placeholder="tag"
+						placeholderTextColor={C.muted}
+						autoCapitalize="none"
+						style={[input(), { fontSize: 13, width: tagDraft ? Math.max(40, tagDraft.length * 8 + 12) : 40, paddingVertical: 4, paddingHorizontal: 2 }]}
+					/>
 				</View>
+				{tagSuggestions.map((k) => (
+					<Pressable key={k} accessibilityRole="button" accessibilityLabel={`add tag ${k}`} onPress={() => addTag(k)}
+						className="rounded-full justify-center hover:bg-[var(--c-panel2)]" style={{ height: 32, paddingHorizontal: 11, borderWidth: 1, borderColor: C.line }}>
+						<Text style={t("medium", 13, C.muted)}>#{k}</Text>
+					</Pressable>
+				))}
 			</ScrollView>
 
 			<View className="gap-2" style={{ paddingHorizontal: padX, paddingTop: 12, borderTopWidth: 1, borderColor: C.line }}>
@@ -318,15 +370,31 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 					)
 					: (
 						<View className="flex-row items-center gap-2.5">
-							<Pressable accessibilityRole="button" accessibilityLabel="add images" onPress={pick} className="flex-row items-center gap-2 rounded-full hover:bg-[var(--c-panel2)]" style={{ paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: C.lineStrong }}>
-								<Feather name="image" size={16} color={C.soft} />
-								<Text style={t("semibold", 15, C.soft)}>images</Text>
+							<Pressable accessibilityRole="button" accessibilityLabel="add media" onPress={pick} hitSlop={4}
+								className="flex-row items-center gap-2 rounded-full hover:bg-[var(--c-panel2)]" style={{ height: 44, paddingHorizontal: 16, borderWidth: 1, borderColor: C.lineStrong }}>
+								<Feather name="image" size={17} color={C.soft} />
+								<Text style={t("semibold", 14, C.soft)}>add media</Text>
 							</Pressable>
 							<Text numberOfLines={1} style={t("regular", 13, C.muted, { flex: 1 })}>
-								{reading > 0 ? "reading text in images…" : canDrop ? "or drop / paste images" : ""}
+								{reading > 0 ? "reading text in images…" : canDrop ? "or drop / paste" : ""}
 							</Text>
-							{page && <Button label="cancel" bg={C.panel2} fg={C.text} onPress={requestClose} />}
-							<Button label={editing ? "save changes" : "save note"} icon="check" bg={C.accent} fg={C.dark} loading={saving} disabled={!canSave} onPress={save} />
+							{/* what you wrote is kept; one line on wide screens, stacked on phones where the footer is tight */}
+							{hasDraft && (
+								<View accessibilityLiveRegion="polite" style={{ flexDirection: narrow ? "column" : "row", alignItems: narrow ? "flex-end" : "center", gap: narrow ? 1 : 6 }}>
+									<View className="flex-row items-center" style={{ gap: 4 }}>
+										<Feather name="save" size={12} color={C.muted} />
+										<Text style={t("regular", 12, C.muted)}>draft saved</Text>
+									</View>
+									{!narrow && <Text style={t("regular", 12, C.muted)}>·</Text>}
+									<Pressable accessibilityRole="button" accessibilityLabel="discard draft" onPress={discardDraft} hitSlop={8} className="hover:opacity-80">
+										<Text style={t("semibold", 12, C.soft, { textDecorationLine: "underline" })}>discard</Text>
+									</Pressable>
+								</View>
+							)}
+							{/* phones: "back" at the top does the same, and the footer has no room */}
+							{page && !narrow && <Button label="cancel" bg={C.panel2} fg={C.text} onPress={requestClose} />}
+							{/* grey until there's something to save, instead of a faded yellow */}
+							<Button label="save" icon="check" bg={canSave || saving ? C.accent : C.panel2} fg={canSave || saving ? C.dark : C.muted} loading={saving} disabled={!canSave} onPress={save} />
 						</View>
 					)}
 			</View>
@@ -337,21 +405,67 @@ function NoteFormImpl({ mangaId, mangaTitle, note, suggestedChapter, knownTags, 
 const NoteForm = forwardRef<NoteFormHandle, NoteFormProps>(NoteFormImpl);
 export default NoteForm;
 
-function ChapterField({ label, value, onChange, placeholder, autoFocus }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean })
+/** "ch. 41 ▾" (or "ch. 41–43", "whole series"). Opens a small menu: from / to, or the whole series. */
+function ChapterChip({ start, end, wholeSeries, setStart, setEnd, setWholeSeries }: {
+	start: string; end: string; wholeSeries: boolean;
+	setStart: (v: string) => void; setEnd: (v: string) => void; setWholeSeries: (v: boolean) => void;
+})
+{
+	const [open, setOpen] = useState(false);
+	const ref = useRef<View>(null);
+	const label = wholeSeries || !start ? "whole series" : end && end !== start ? `ch. ${start}–${end}` : `ch. ${start}`;
+
+	return (
+		<View ref={ref} collapsable={false} style={{ alignSelf: "flex-start" }}>
+			<Pressable accessibilityRole="button" accessibilityLabel={`this note is about ${label}. change`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
+				className="flex-row items-center gap-1.5 rounded-full hover:opacity-90 active:opacity-80" style={{ height: 34, paddingLeft: 13, paddingRight: 10, backgroundColor: C.panel2 }}>
+				<Feather name={wholeSeries || !start ? "layers" : "bookmark"} size={14} color={C.accentInk} />
+				<Text style={t("semibold", 14, C.text)}>{label}</Text>
+				<Feather name={open ? "chevron-up" : "chevron-down"} size={15} color={C.muted} />
+			</Pressable>
+
+			<Dropdown anchor={ref} visible={open} onClose={() => setOpen(false)} width={260} label="what this note is about">
+				<View style={{ padding: 6 }}>
+					<Pressable accessibilityRole="radio" accessibilityState={{ checked: wholeSeries }} accessibilityLabel="whole series" onPress={() => { setWholeSeries(true); setOpen(false); }}
+						className="flex-row items-center rounded-2xl hover:bg-[var(--c-panel2)]" style={{ paddingHorizontal: 12, paddingVertical: 12, backgroundColor: wholeSeries ? C.panel2 : "transparent" }}>
+						<Text style={[t("semibold", 15, wholeSeries ? C.text : C.soft), { flex: 1 }]}>whole series</Text>
+						{wholeSeries && <Feather name="check" size={17} color={C.accentInk} />}
+					</Pressable>
+					<Pressable accessibilityRole="radio" accessibilityState={{ checked: !wholeSeries }} accessibilityLabel="chapters" onPress={() => setWholeSeries(false)}
+						className="rounded-2xl" style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 10, backgroundColor: !wholeSeries ? C.panel2 : "transparent" }}>
+						<View className="flex-row items-center">
+							<Text style={[t("semibold", 15, !wholeSeries ? C.text : C.soft), { flex: 1 }]}>chapters</Text>
+							{!wholeSeries && <Feather name="check" size={17} color={C.accentInk} />}
+						</View>
+						{!wholeSeries && (
+							<View className="flex-row items-center" style={{ gap: 8 }}>
+								<ChapterInput label="from chapter" value={start} onChange={setStart} placeholder="from" onDone={() => setOpen(false)} />
+								<Text style={t("medium", 14, C.muted)}>–</Text>
+								<ChapterInput label="to chapter, optional" value={end} onChange={setEnd} placeholder="to" onDone={() => setOpen(false)} />
+							</View>
+						)}
+					</Pressable>
+				</View>
+			</Dropdown>
+		</View>
+	);
+}
+
+/** A boxed chapter number inside the chapter menu. */
+function ChapterInput({ label, value, onChange, placeholder, onDone }: { label: string; value: string; onChange: (v: string) => void; placeholder: string; onDone: () => void })
 {
 	return (
-		<View className="flex-row items-center gap-1.5 rounded-full" style={{ backgroundColor: C.ink, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14 }}>
-			<Text style={t("semibold", 14, C.muted)}>ch.</Text>
-			<TextInput
-				accessibilityLabel={label}
-				value={value}
-				onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ""))}
-				placeholder={placeholder}
-				placeholderTextColor={C.muted}
-				keyboardType="decimal-pad"
-				autoFocus={autoFocus}
-				style={[input(), { width: 72, paddingVertical: 9 }]}
-			/>
-		</View>
+		<TextInput
+			accessibilityLabel={label}
+			value={value}
+			onChangeText={(v) => onChange(v.replace(/[^0-9.]/g, ""))}
+			onSubmitEditing={onDone}
+			placeholder={placeholder}
+			placeholderTextColor={C.muted}
+			keyboardType="decimal-pad"
+			returnKeyType="done"
+			selectTextOnFocus
+			style={[input(), { flex: 1, minWidth: 0, height: 40, fontSize: 15, textAlign: "center", backgroundColor: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: 12 }]}
+		/>
 	);
 }

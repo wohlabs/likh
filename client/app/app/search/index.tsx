@@ -3,14 +3,14 @@ import { C, F, hoverableBg, t } from "@/components/brand";
 import { useLibrary } from "@/components/library/useLibrary";
 import { Marked } from "@/components/manga/NoteCard";
 import { chapterLabel } from "@/components/manga/util";
-import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { Category, ListHit, MangaHit, NoteHit, titleOf } from "@/components/nav/Search";
 import { addMangaToLibrary } from "@/services/manga.service";
 import { searchCategory } from "@/services/search.service";
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 const CATEGORIES: { value: Category; label: string; icon: keyof typeof Feather.glyphMap }[] = [
 	{ value: "manga", label: "manga", icon: "book" },
@@ -42,6 +42,23 @@ export default function SearchPage()
 	const [adding, setAdding] = useState<Record<number, boolean>>({});
 	const latest = useRef(0);
 	const inputRef = useRef<TextInput>(null);
+
+	// the top bar hides its search box on this page, so "/" and ⌘K / Ctrl+K come here instead
+	useEffect(() =>
+	{
+		if (Platform.OS !== "web") return;
+		const onKey = (e: KeyboardEvent) =>
+		{
+			const typing = e.target instanceof HTMLElement && ["INPUT", "TEXTAREA"].includes(e.target.tagName);
+			if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing))
+			{
+				e.preventDefault();
+				inputRef.current?.focus();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
 
 	// keep the url in step, so back/forward and sharing work
 	useEffect(() =>
@@ -90,9 +107,10 @@ export default function SearchPage()
 	const contentW = Math.min(width, 1180) - pad * 2;
 	const gap = wide ? 20 : 12;
 	const coverW = Math.floor((contentW - gap * (cols - 1)) / cols);
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 
 	return (
-		<ScrollView onScroll={onScroll} scrollEventThrottle={200} keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ paddingBottom: wide ? 64 : FLOATING_BAR_SPACE }}>
+		<ScrollView onScroll={onScroll} scrollEventThrottle={200} keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ paddingTop: topSpace, paddingBottom: wide ? 64 : FLOATING_BAR_SPACE }}>
 			<View style={{ width: "100%", maxWidth: 1180, alignSelf: "center", paddingHorizontal: pad, paddingTop: wide ? 40 : 18, gap: 18 }}>
 				<Text accessibilityRole="header" style={t("xbold", wide ? 40 : 30, C.text, { letterSpacing: -1 })}>search.</Text>
 

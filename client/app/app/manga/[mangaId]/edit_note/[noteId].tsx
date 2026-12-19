@@ -1,6 +1,7 @@
 // Full-screen note editor: the same form as "+ note", with room to write.
 import { Button, C, t } from "@/components/brand";
 import NoteForm, { NoteFormHandle } from "@/components/manga/NoteForm";
+import { useTopSpace } from "@/components/nav/AppNav";
 import { AuthContext } from "@/context/AuthContext";
 import { getMangaData, getMangaDetails } from "@/services/manga.service";
 import { getNote } from "@/services/notes.service";
@@ -22,6 +23,7 @@ export default function EditNoteScreen()
 	const wide = width >= 768;
 	const anilistToken = useContext(AuthContext).anilistToken || "";
 	const form = useRef<NoteFormHandle>(null);
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 
 	const [note, setNote] = useState<INoteEntry>();
 	const [missing, setMissing] = useState(false);
@@ -50,7 +52,7 @@ export default function EditNoteScreen()
 	};
 
 	return (
-		<View style={{ flex: 1, backgroundColor: C.ink, paddingTop: wide ? 24 : Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 14) }}>
+		<View style={{ flex: 1, backgroundColor: C.ink, paddingTop: wide ? 24 + topSpace : Math.max(insets.top, 12), paddingBottom: Math.max(insets.bottom, 14) }}>
 			<View style={{ flex: 1, width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: wide ? 40 : 16 }}>
 				<Pressable accessibilityRole="link" accessibilityLabel="back to the manga" onPress={() => (form.current ? form.current.requestClose() : leave())}
 					className="flex-row items-center gap-1.5 self-start rounded-full hover:bg-[var(--c-panel)]" style={{ paddingVertical: 8, paddingRight: 12, paddingLeft: 6, marginLeft: -6, marginBottom: 10 }}>

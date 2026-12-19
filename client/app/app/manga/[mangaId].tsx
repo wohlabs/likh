@@ -1,17 +1,17 @@
-// Manga page: the manga up top, your notes as the main thing, one "+ note" action.
+// Manga page: the manga up top, your notes as the main thing, one "new note" action next to the heading.
 // Phones stack everything; wide screens put the manga on the left and notes on the right.
 import { Button, C, F, t } from "@/components/brand";
-import ListSheet, { SheetState } from "@/components/library/ListSheet";
+import { Dropdown } from "@/components/Dropdown";
 import { useLibrary } from "@/components/library/useLibrary";
-import About from "@/components/manga/About";
-import MangaHero, { Actions, HeroProps } from "@/components/manga/MangaHero";
+import About, { NotesSummary } from "@/components/manga/About";
+import MangaHero, { HeroProps } from "@/components/manga/MangaHero";
 import NoteCard from "@/components/manga/NoteCard";
 import NoteComposer from "@/components/manga/NoteComposer";
 import NoteViewerSheet from "@/components/manga/NoteViewerSheet";
-import { FLOATING_BAR_SPACE } from "@/components/nav/AppNav";
+import { FLOATING_BAR_SPACE, useTopSpace } from "@/components/nav/AppNav";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
-import { addMangaToLibrary, getMangaData, getMangaDetails, MangaProps } from "@/services/manga.service";
+import { addMangaToLibrary, getMangaData, getMangaDetails } from "@/services/manga.service";
 import { getMangaStatus, updateMangaStatus } from "@/services/media_entry.service";
 import { deleteMangaNote } from "@/services/notes.service";
 import { getMangaTitle, IMangaDetails } from "@/types/IManga";
@@ -19,7 +19,7 @@ import { IMangaNotes, INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import Fuse from "fuse.js";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -28,7 +28,7 @@ type SortBy = "chapter" | "newest" | "edited";
 
 export default function MangaPage()
 {
-	const { mangaId, error, note: noteParam } = useLocalSearchParams<{ mangaId: string; error?: string; note?: string }>();
+	const { mangaId, error, note: noteParam, compose } = useLocalSearchParams<{ mangaId: string; error?: string; note?: string; compose?: string }>();
 	const id = Number(mangaId);
 	const router = useRouter();
 	const { width } = useWindowDimensions();
@@ -46,7 +46,6 @@ export default function MangaPage()
 	const [adding, setAdding] = useState(false);
 	const [composing, setComposing] = useState(false);
 	const [viewing, setViewing] = useState<number | null>(null);
-	const [sheet, setSheet] = useState<SheetState>(null);
 	const [query, setQuery] = useState("");
 	const [tag, setTag] = useState<string | null>(null);
 	const [sortBy, setSortBy] = useState<SortBy>("chapter");
@@ -81,6 +80,9 @@ export default function MangaPage()
 
 	// reload when coming back from the note editor
 	useFocusEffect(useCallback(() => { if (isAvailable) { loadNotes(); loadStatus(); } }, [loadNotes, loadStatus, isAvailable]));
+
+	// dev only: ?compose=1 opens the new-note sheet (handy for checking it)
+	useEffect(() => { if (__DEV__ && compose === "1" && manga) setComposing(true); }, [compose, manga]);
 
 	// errors passed in the url (e.g. from the editor)
 	useEffect(() =>
@@ -162,12 +164,8 @@ export default function MangaPage()
 		if (!lib.libraryIds.includes(id)) lib.load(); // a first note adds the manga to the library
 	};
 
-	const asProps: MangaProps | undefined = manga && {
-		id: String(id), title: { english: manga.title.english ?? "", userPreferred: manga.title.userPreferred ?? "" },
-		coverImage: { large: manga.coverImage?.large ?? "", medium: manga.coverImage?.large ?? "" },
-	};
-
 	const back = () => (router.canGoBack() ? router.back() : router.dismissTo("/app"));
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 
 	// --- render ---
 	if (mangaState === "missing")
@@ -183,8 +181,9 @@ export default function MangaPage()
 
 	const heroProps: HeroProps | undefined = manga && {
 		manga, wide, inLibrary: lib.libraryIds.includes(id), adding, status,
-		favorite: lib.isFavorite(id), listCount: lib.customLists.filter((l) => lib.isInList(l, id)).length,
-		onAdd: add, onStatus: changeStatus, onFavorite: () => lib.toggleFavorite(id), onLists: () => asProps && setSheet({ mode: "manga", manga: asProps }),
+		favorite: lib.isFavorite(id), lists: lib.customLists, isInList: (l) => lib.isInList(l, id),
+		onAdd: add, onStatus: changeStatus, onFavorite: () => lib.toggleFavorite(id),
+		onToggleList: (l) => lib.toggleList(l, id), onCreateList: async (name) => !!(await lib.createList(name, id)),
 	};
 
 	const notesSection = (
@@ -192,13 +191,15 @@ export default function MangaPage()
 			loaded={notesLoaded} total={notes.length} shown={shown} query={query} setQuery={setQuery}
 			tags={allTags} tag={tag} setTag={setTag} sortBy={sortBy} ascending={ascending}
 			onSort={(s) => (s === sortBy ? setAscending(!ascending) : (setSortBy(s), setAscending(s === "chapter")))}
+			onSortTo={(s, asc) => { setSortBy(s); setAscending(asc); }}
 			onOpen={openNote} onEdit={editNote} onNew={() => setComposing(true)} wide={wide}
+			summary={<NotesSummary mangaId={String(id)} noteCount={notes.length} />}
 		/>
 	);
 
 	return (
 		<View style={{ flex: 1, backgroundColor: C.ink }}>
-			<ScrollView contentContainerStyle={{ paddingBottom: wide ? 64 : FLOATING_BAR_SPACE + 40 }} keyboardShouldPersistTaps="handled">
+			<ScrollView contentContainerStyle={{ paddingTop: topSpace, paddingBottom: wide ? 64 : FLOATING_BAR_SPACE + 16 }} keyboardShouldPersistTaps="handled">
 				<View style={{ width: "100%", maxWidth: 1180, alignSelf: "center", paddingHorizontal: pad, paddingTop: wide ? 28 : 12 }}>
 					<Pressable accessibilityRole="link" accessibilityLabel="back" onPress={back} className="flex-row items-center gap-1.5 self-start rounded-full hover:bg-[var(--c-panel)]" style={{ paddingVertical: 8, paddingRight: 12, paddingLeft: 6, marginLeft: -6, marginBottom: wide ? 14 : 8 }}>
 						<Feather name="arrow-left" size={18} color={C.soft} />
@@ -212,39 +213,20 @@ export default function MangaPage()
 								<View className="flex-row" style={{ gap: 48, alignItems: "flex-start" }}>
 									<View style={{ width: 300 }} className="gap-6">
 										<MangaHero {...heroProps} />
-										<About mangaId={String(id)} description={manga?.description} noteCount={notes.length} />
+										{manga && <About manga={manga} wide />}
 									</View>
 									<View style={{ flex: 1, minWidth: 0 }}>{notesSection}</View>
 								</View>
 							)
 							: (
 								<View className="gap-6">
-									<View>
-										<MangaHero {...heroProps} />
-										<Actions {...heroProps} />
-									</View>
-									{notes.length === 0 && <About mangaId={String(id)} description={manga?.description} noteCount={0} />}
+									<MangaHero {...heroProps} />
+									{manga && <About manga={manga} wide={false} />}
 									{notesSection}
-									{notes.length > 0 && <About mangaId={String(id)} description={manga?.description} noteCount={notes.length} />}
 								</View>
 							)}
 				</View>
 			</ScrollView>
-
-			{!wide && manga && (
-				<View pointerEvents="box-none" className="absolute" style={{ right: 18, bottom: FLOATING_BAR_SPACE - 8 }}>
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="new note"
-						onPress={() => setComposing(true)}
-						className="flex-row items-center gap-2 rounded-full active:opacity-80"
-						style={{ backgroundColor: C.accent, paddingHorizontal: 20, height: 52, boxShadow: "0px 6px 18px rgba(0,0,0,0.45)" } as object}
-					>
-						<Feather name="plus" size={20} color={C.dark} />
-						<Text style={t("bold", 16, C.dark)}>note</Text>
-					</Pressable>
-				</View>
-			)}
 
 			{manga && (
 				<NoteComposer
@@ -258,25 +240,15 @@ export default function MangaPage()
 				/>
 			)}
 			<NoteViewerSheet notes={shown} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} onEdit={editNote} onDelete={removeNote} />
-			<ListSheet
-				state={sheet}
-				lists={lib.customLists}
-				isFavorite={lib.isFavorite}
-				isInList={lib.isInList}
-				onClose={() => setSheet(null)}
-				onToggleFavorite={lib.toggleFavorite}
-				onToggleList={lib.toggleList}
-				onCreateList={async (name, mid) => !!(await lib.createList(name, mid))}
-			/>
 		</View>
 	);
 }
 
-function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag, sortBy, ascending, onSort, onOpen, onEdit, onNew, wide }: {
+function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag, sortBy, ascending, onSort, onSortTo, onOpen, onEdit, onNew, wide, summary }: {
 	loaded: boolean; total: number; shown: INoteEntry[]; query: string; setQuery: (q: string) => void;
 	tags: string[]; tag: string | null; setTag: (t: string | null) => void;
-	sortBy: SortBy; ascending: boolean; onSort: (s: SortBy) => void;
-	onOpen: (n: INoteEntry) => void; onEdit: (n: INoteEntry) => void; onNew: () => void; wide: boolean;
+	sortBy: SortBy; ascending: boolean; onSort: (s: SortBy) => void; onSortTo: (s: SortBy, ascending: boolean) => void;
+	onOpen: (n: INoteEntry) => void; onEdit: (n: INoteEntry) => void; onNew: () => void; wide: boolean; summary: React.ReactNode;
 })
 {
 	const searchRef = useRef<TextInput>(null);
@@ -291,13 +263,15 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 						{!loaded ? "loading…" : total === 0 ? "nothing yet" : filtering ? `${shown.length} of ${total}` : `${total} note${total === 1 ? "" : "s"}`}
 					</Text>
 				</View>
-				{wide && <Button label="new note" icon="plus" bg={C.accent} fg={C.dark} onPress={onNew} />}
+				<Button label="new note" icon="plus" bg={C.accent} fg={C.dark} onPress={onNew} />
 			</View>
+
+			{summary}
 
 			{total > 0 && (
 				<>
-					<View className="flex-row items-center gap-2 flex-wrap">
-						<View className="flex-row items-center gap-2 rounded-full" style={{ flexGrow: 1, flexBasis: 220, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, minWidth: 0 }}>
+					<View className="flex-row items-center gap-2" style={{ flexWrap: wide ? "wrap" : "nowrap" }}>
+						<View className="flex-row items-center gap-2 rounded-full" style={{ flexGrow: 1, flexBasis: wide ? 220 : 0, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, minWidth: 0 }}>
 							<Feather name="search" size={16} color={C.muted} />
 							<TextInput
 								ref={searchRef}
@@ -314,7 +288,8 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 								</Pressable>
 							)}
 						</View>
-						<View className="flex-row items-center rounded-full" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 3 }}>
+						{!wide && <SortMenu sortBy={sortBy} ascending={ascending} onSortTo={onSortTo} />}
+						{wide && <View className="flex-row items-center rounded-full" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 3 }}>
 							{(["chapter", "newest", "edited"] as SortBy[]).map((s) =>
 							{
 								const on = s === sortBy;
@@ -329,7 +304,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 									</Pressable>
 								);
 							})}
-						</View>
+						</View>}
 					</View>
 
 					{tags.length > 0 && (
@@ -340,7 +315,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 								return (
 									<Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `stop filtering by ${x}` : `only notes tagged ${x}`}
 										onPress={() => setTag(on ? null : x)}
-										className="rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : "transparent", borderWidth: 1, borderColor: on ? C.accent : C.lineStrong }}>
+										className="rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
 										<Text style={t("semibold", 13, on ? C.dark : C.soft)}>#{x}</Text>
 									</Pressable>
 								);
@@ -358,7 +333,6 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 							<Feather name="edit-3" size={26} color={C.accentInk} />
 							<Text style={t("bold", 18, C.text)}>no notes for this one yet.</Text>
 							<Text style={t("regular", 15, C.muted, { textAlign: "center", maxWidth: 340, lineHeight: 22 })}>jot down a line you loved, a theory, or where you stopped.</Text>
-							<Button label="write the first note" icon="plus" bg={C.accent} fg={C.dark} onPress={onNew} />
 						</View>
 					)
 					: shown.length === 0
@@ -380,11 +354,54 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 	);
 }
 
+// phones: one button next to the search; every choice says its direction in words
+const SORTS: { label: string; short: string; by: SortBy; ascending: boolean }[] = [
+	{ label: "chapter, first to last", short: "chapter", by: "chapter", ascending: true },
+	{ label: "chapter, last to first", short: "chapter", by: "chapter", ascending: false },
+	{ label: "newest first", short: "newest", by: "newest", ascending: false },
+	{ label: "oldest first", short: "oldest", by: "newest", ascending: true },
+	{ label: "recently edited", short: "edited", by: "edited", ascending: false },
+];
+
+function SortMenu({ sortBy, ascending, onSortTo }: { sortBy: SortBy; ascending: boolean; onSortTo: (s: SortBy, ascending: boolean) => void })
+{
+	const [open, setOpen] = useState(false);
+	const ref = useRef<View>(null);
+	const current = SORTS.find((x) => x.by === sortBy && x.ascending === ascending) ?? SORTS.find((x) => x.by === sortBy) ?? SORTS[0];
+
+	return (
+		<View ref={ref} collapsable={false}>
+			<Pressable accessibilityRole="button" accessibilityLabel={`sort: ${current.label}. change`} accessibilityState={{ expanded: open }} onPress={() => setOpen(true)}
+				// fixed width, so the search field next to it never changes size; white like the active sort pill on desktop
+				className="flex-row items-center justify-center gap-1 rounded-full active:opacity-80" style={{ height: 44, width: 112, backgroundColor: C.text }}>
+				<Text style={t("semibold", 14, C.onText)}>{current.short}</Text>
+				<Feather name={current.ascending ? "arrow-up" : "arrow-down"} size={14} color={C.onText} />
+			</Pressable>
+			<Dropdown anchor={ref} visible={open} onClose={() => setOpen(false)} width={230} align="end" label="sort notes">
+				<View style={{ padding: 6 }}>
+					{SORTS.map((x) =>
+					{
+						const on = x === current;
+						return (
+							<Pressable key={x.label} accessibilityRole="menuitem" accessibilityState={{ checked: on }} accessibilityLabel={x.label}
+								onPress={() => { onSortTo(x.by, x.ascending); setOpen(false); }}
+								className="flex-row items-center gap-3 rounded-2xl active:opacity-80" style={{ paddingHorizontal: 12, paddingVertical: 11 }}>
+								<Text style={[t(on ? "semibold" : "medium", 15, on ? C.text : C.soft), { flex: 1 }]}>{x.label}</Text>
+								{on && <Feather name="check" size={17} color={C.accentInk} />}
+							</Pressable>
+						);
+					})}
+				</View>
+			</Dropdown>
+		</View>
+	);
+}
+
 function HeroSkeleton({ wide }: { wide: boolean })
 {
 	return (
 		<View style={{ flexDirection: wide ? "column" : "row", gap: 16 }}>
-			<View style={{ width: wide ? 300 : 116, aspectRatio: 0.7, borderRadius: 18, backgroundColor: C.panel }} />
+			<View style={{ width: wide ? 300 : 108, aspectRatio: 0.7, borderRadius: 18, backgroundColor: C.panel }} />
 			<View style={{ flex: wide ? undefined : 1, gap: 10, paddingTop: 6 }}>
 				<View style={{ height: 26, width: "80%", borderRadius: 8, backgroundColor: C.panel }} />
 				<View style={{ height: 14, width: "45%", borderRadius: 6, backgroundColor: C.panel }} />

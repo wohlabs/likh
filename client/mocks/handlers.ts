@@ -24,14 +24,16 @@ const db = {
 	notes: seedNotes(),
 	lists: seedLists() as ICustomList[],
 	media: seedMediaEntries() as Record<number, IUserMediaEntry>,
-	settings: { allowsAdultContent: false },
+	settings: { allowsAdultContent: false } as Record<string, unknown>,
 	nextId: 100,
 	waitlist: [] as Record<string, unknown>[],
 };
 
 export type MockResponse = { status: number; data?: unknown; headers?: Record<string, string> };
 
-const ok = (data?: unknown): MockResponse => ({ status: 200, data });
+// copy the data like a real network would, so the app never holds the mock's own arrays
+// (it did: a new list was pushed into the array the app had in state, then added again = shown twice)
+const ok = (data?: unknown): MockResponse => ({ status: 200, data: data === undefined ? undefined : JSON.parse(JSON.stringify(data)) });
 const notFound = (): MockResponse => ({ status: 404, data: { error: "Not found (mock)" } });
 const newId = () => `mock${db.nextId++}`;
 

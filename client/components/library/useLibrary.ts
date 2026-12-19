@@ -1,5 +1,5 @@
 // Your library — what you read, your lists, and the actions on them — loaded once and shared by
-// the library page and the search (LibraryProvider wraps the app in app/app/_layout.tsx).
+// the library page and the search (LibraryProvider wraps the app in app/_layout.tsx, above the theme redraw).
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
 import { addToCustomList, createCustomList, deleteCustomList, favoriteManga, getCustomLists } from "@/services/custom_lists";
@@ -88,7 +88,7 @@ function useLibraryState()
 	{
 		const res = await createCustomList(name, "", id !== undefined ? [id] : []);
 		if (!res.success) return undefined;
-		setLists((prev) => [...prev, res.data]);
+		setLists((prev) => (prev.some((l) => l._id === res.data._id) ? prev : [...prev, res.data]));
 		return res.data._id;
 	}, []);
 

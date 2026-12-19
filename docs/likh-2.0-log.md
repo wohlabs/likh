@@ -578,6 +578,221 @@ Ria: no commits tonight, keep everything local.
   - In mock mode at 390 and 1280: logged out goes to log in, a reload keeps you on the page, and returning from AniList clears the token, stays on the page and shows "synced". No page errors.
   - Local server restarts and answers.
 
+## 2026-12-18: PR #83 is a draft until the team review
+- `feature/ui` is the latest branch: it has everything on `main`, plus the add-manga crash fix and the 2.0 work. It goes into `main` once, at the end, after the team reviews it.
+- PR #83 is now a draft so it isn't merged early. Mark it ready for review once the team signs off.
+- The add-manga crash fix (#80) is on `feature/ui` but not yet on `main`. It can go to `main` as a hotfix any time; `feature/ui` already has the same commit.
+
+## 2026-12-18: glass effects, first pass (branch `feature/liquid-glass`, off `feature/ui`, local only)
+- New `Glass` piece (`client/components/Glass.tsx`) for things that float over the page. Covers, notes and charts stay solid.
+  - iOS 26+: Apple's Liquid Glass via `expo-glass-effect` (~0.1.10, new dependency), in likh's own light/dark.
+  - Web: CSS glass. Blur, extra colour from behind, a bright top edge and a soft sheen. Two strengths: "bar" (clearest) and "panel" (frosted, for results you read).
+  - Android, older iPhones, or glass off: the solid look from before.
+- Used on the phone tab bar, the desktop top bar, and the desktop search field and results.
+  - With glass on, the desktop top bar floats over the page, so covers scroll under it. Screens add its height to their top padding (`useTopSpace()`), and the "waking up the server" strip rides under the bar.
+- "Glass effects" switch on the You page, under theme. Off by default, and saved to the account like the theme (`glass` in `/users/me/settings` and the user model). It is only shown where glass can be drawn. It stays off while the device asks for less transparency (iOS Reduce Transparency, or the browser's prefers-reduced-transparency).
+- Compare: `/dev/compare?page=glass`, A solid (`/app?glass=0`) vs B glass (`/app?glass=1`). `?glass=` is a dev-only preview for that page load and is never saved.
+- Checks:
+  - Mock mode, 1280 and 390, dark and light. Glass is drawn on the top bar and tab bar, with covers visible through them.
+  - Headings on library, search, stats, You and the note editor start at the same place with glass on and off, so nothing is hidden under the bar.
+  - The switch saves, survives a reload, and turns back off.
+  - No page errors. tsc (client and server), 16 jest tests and eslint pass (2 old warnings).
+  - Not yet seen on a real iPhone: needs a new iOS build with Xcode 26.
+- Not committed.
+
+## 2026-12-18: calmer phone tab switching, like the portfolio nav (`feature/liquid-glass`, local only)
+- Switching tabs on phones felt jumpy. The active tab unfolded its label, which pushed the other tabs sideways, and the new page also faded and lifted in.
+- Now, like the portfolio's bottom nav:
+  - All three tabs are the same size (64×48) and show only their icon, so nothing in the bar moves.
+  - The yellow highlight swaps to the new tab with a quick 150ms fade (none with reduce motion).
+  - The new page is there straight away. Wide screens keep their gentle page fade, since they don't use this bar.
+- Screen readers still hear each tab's name.
+- Checked at 390 with glass on and off: tab positions are identical before and after switching, the page doesn't move, no page errors. tsc, eslint and 16 jest tests pass.
+- Not committed.
+
+## 2026-12-18: phone tab pill glides between tabs (`feature/liquid-glass`, local only)
+- The quick swap still didn't feel smooth: for a moment both the old and new tab were half yellow, then the page jumped in.
+- Now one yellow pill sits behind the tabs and glides to the one you pick (320ms, easing out). Each icon turns dark as the pill lands. The bar keeps its shape: three same-size icon tabs.
+- The new page fades in softly on phones (220ms, no lift), in step with the pill. Wide screens keep their fade and small lift. Reduce motion turns both off.
+- Search follows too: opening search glides the pill to search, and tapping it again glides back.
+- Checked at 390 with glass on and off, sampling the pill every frame: it moves in small easing steps (e.g. 7 → 30 → 58 → … → 143px) in every direction, with no page errors. tsc, eslint and 16 jest tests pass.
+- Not committed.
+
+## 2026-12-18: desktop search results are real frosted glass (`feature/liquid-glass`, local only)
+- The results under the desktop search box looked almost solid (78% dark / 82% light). Making them clearer showed a deeper problem: they weren't blurred at all, so covers showed through sharp behind the text.
+  - Cause: the results sit inside the glass top bar, and a browser won't let anything inside a blurring element blur the page behind it.
+  - Fix: on web, `Glass` now draws its surface (tint, blur, edge, shadow) on its own layer behind the content, not on the element that holds the content. The holder's border becomes padding of the same size, so the layout doesn't move.
+- Results panel is now 50% dark / 52% light with a heavier blur (36px) and the soft sheen, so covers turn to soft colour and the text stays easy to read.
+- The tab pill is now placed against the row of tabs, so it stays lined up with the new layering.
+- Checks:
+  - Screenshots of the results over covers in dark and light.
+  - Glass on and off give the same top bar height and logo position, the same tab bar size (214×62), and the same heading positions on library, search, stats and You.
+  - The pill lines up with its tab and still glides. No page errors. tsc, eslint and 16 jest tests pass.
+- Not committed.
+
+## 2026-12-18: one search field on the search page (`feature/liquid-glass`, local only)
+- On desktop the search page showed two search boxes, the top bar's and the page's own, and they could hold different words.
+- Now the top bar hides its search box while you're on the search page. The page's big field (with manga / notes / lists) is the only one. Every other page keeps the search in the top bar.
+- The "/" and ⌘K / Ctrl+K shortcuts focus the page's field there.
+- Phones already had only the page's field (there's no top bar).
+- Checked at 1280 and 390: one field on the search page, "/" focuses it, the top-bar search comes back on the library, no page errors. tsc and eslint clean.
+- Not committed.
+
+
+### manga page tidy-up (`feature/liquid-glass`, local only)
+- next to the cover: just the title (and on desktop the actions). the facts moved into the about card's heading: "about · 700 chapters · finished". genres now sit at the bottom of the about card.
+- "your notes, summed up" is its own card at the top of the notes, under the "your notes." heading and above the empty state or the note list.
+- empty state is just "no notes for this one yet." and its line; the duplicate "write the first note" button is gone.
+- "new note" sits right of "your notes." on phones too, like desktop. the floating "+ note" button is gone.
+- reading status and lists open as dropdowns under (or above, when there's no room) their buttons on every screen size, instead of a centred card or bottom sheet. new `components/Dropdown.tsx` (transparent modal, measures the button, glass panel, tap outside or escape closes).
+- status pill no longer stretches: status, favorite and the list icon sit left-aligned in a row. the list dropdown toggles lists and has the "new list with this manga" field.
+- fixed the "create" button getting cut off when the new-list field is in a narrow space (`minWidth: 0` on the input).
+- checked in mock mode at 390 and 1280: picking a status saves and closes the menu, escape closes, no console errors. tsc and eslint clean.
+
+
+### manga page on phones, list shown twice, synopsis codes (`feature/liquid-glass`, local only)
+- phones: chapters · finished, then status, favorite and lists now sit under the title, beside the cover (cover 108 wide, 40px buttons; wraps if a phone is too narrow). "add to library" sits there too. the about card below says just "about" on phones; desktop still says "about · 224 chapters · finished".
+- the new list showing twice was a mock bug: the mock answered with its own live array, so the app's state and the mock shared it. making a list pushed it in once on the mock side and once on the app side. the mock now copies every reply like a real network does. real servers weren't affected.
+- also guarded the new-list field against a double submit (a ref), and the app ignores a list it already has.
+- synopses with html codes (`&ldquo;`, `&rsquo;`, `&hellip;`, `&#x2019;`…) now show the real characters.
+- checked in mock mode at 390 and 1280: one row per new list (enter and click), status menu fits, no console errors. tsc, eslint and 16 tests pass.
+
+
+### compare page: dropped finished pages (`feature/liquid-glass`, local only)
+- removed "nav + library" and "landing: sign-up vs waitlist" from `/dev/compare`, since both are final. left: "you page" (now the default) and "solid vs glass".
+- the landing's `?v=signup` / `?v=waitlist` preview switch in the app itself is untouched.
+
+
+### compare page: manga page, main vs 2.0 (`feature/liquid-glass`, local only)
+- `/dev/compare` now opens on "manga page": A is main (8083) at `/app/manga/35616` ("teacher"), B is this branch at the same page. another manga: `?page=manga&manga=<anilist id>`.
+- moved the `likh-main` copy from `687b4d4` (5 commits behind) to the current main, `e802f3b` (no package changes).
+- started the branch app in mock mode (8082), main's app (8083) and the local server (3000), which main needs. main's frame asks you to log in once.
+
+
+### "add to library" vs "new note" (`feature/liquid-glass`, local only)
+- two yellow "+" buttons read as the same action. "new note" stays the one yellow action; "add to library" is now a grey pill with the library tab's book icon (`MangaHero.tsx`).
+- checked at 1280 and 390 in mock mode; tsc and eslint clean.
+
+
+### glass toasts, under the top bar on desktop (`feature/liquid-glass`, local only)
+- `ThemeToast` (note saved, errors, info, loading) now uses `Glass` (panel strength) when glass is on; the solid pill otherwise.
+- there were two toast hosts (root layout and `app/app/_layout.tsx`); the root one won, so offsets set in the app layout did nothing. removed the app-layout one; the root host sets `topOffset` to sit 14px under the top bar (plus the waking notice when the server is asleep) in the app on wide screens. phones and the logged-out pages keep the default.
+- the anilist relink toast moves under the top bar too, so it no longer covers the search box.
+- checked in mock mode by saving a note: desktop toast top 82 (bar is 68), blur on with glass and off without, phone unchanged at 40. no errors; tsc and eslint clean.
+
+
+### glass anilist relink toast (`feature/liquid-glass`, local only)
+- `AnilistRelinkToast` now uses `Glass` (panel strength) like the other toasts; solid card when glass is off.
+- checked in mock mode as "expired": desktop sits at 82 under the top bar, phone at 40, blur on with glass and off without, text stays readable over covers. no errors; tsc and eslint clean.
+
+
+### slimmer list dropdown (`feature/liquid-glass`, local only)
+- list dropdown on the manga page is 240 wide (was 300).
+- new-list field: placeholder "add to new list" (was "new list with this manga"); the "+" on the left and the "create" text button are gone, replaced by one round "+" button on the right (grey until you type, yellow when ready, label "create list"). same field in the library's list sheet.
+- checked in mock mode at 390 and 1280: creates the list in one row, no errors; tsc and eslint clean.
+
+
+### list dropdown with many lists (`feature/liquid-glass`, local only)
+- tested with 23 lists: the menu ran to the screen edge, the new-list field was cut off on desktop and hidden behind the tab bar on phones, and it scrolled away with the lists.
+- now the lists scroll on their own (max 280 tall, about 6 rows) and the "add to new list" field is pinned under them. `Dropdown` takes a `maxHeight` (default 440) so menus never stretch to the screen edge.
+- checked at 390 and 1280: menu 345 tall, the last list scrolls into view, field always visible above the tab bar. no errors; tsc and eslint clean.
+
+
+### phone manga header + library list sheet with many lists (`feature/liquid-glass`, local only)
+- phones: cover on the left; title, then status, favorite and lists on the right. the facts line under the title is gone; the about card says "about · ongoing" / "about · 7 chapters · finished" on every screen size again.
+- library list sheet tested with 23 lists: the lists scrolled but "add to new list" sat below the screen edge (phone and desktop). now the lists scroll on their own and the field is pinned at the bottom of the sheet (`ListSheet.tsx`).
+- checked at 390 and 1280: field visible at the bottom (y 782 / 770) before and after scrolling to the last list; frieren shows "about · ongoing". no errors; tsc and eslint clean.
+
+
+### you page: redesign kept, theme-switch flicker fixed (`feature/liquid-glass`, local only)
+- picked C (the redesign). removed "you page" from `/dev/compare` (left: manga page, solid vs glass), deleted `YouPageCurrent.tsx` and the dev-only `?v=current` switch in `app/app/settings/index.tsx`.
+- bug: switching theme made "8 manga · 3 lists" blank out and reload, and "show 18+ manga" flick off then on. cause: the root view is keyed on the theme, so the whole app redraws from scratch; the library lived under it (reloaded) and the 18+ switch started at off until the server answered.
+- fix: `LibraryProvider` moved from `app/app/_layout.tsx` to the root layout, above the theme redraw, so the library stays loaded. the 18+ switch remembers its last value per account (module cache) and starts from it.
+- checked in mock mode at 1280 and 390: sampled every frame across four theme switches, counts and the 18+ switch never changed. no errors; tsc, eslint and 16 tests pass.
+
+
+### calmer note filters on phones (`feature/liquid-glass`, local only)
+- phones: the three-way sort pill is gone. search and sort share one row: the search field plus a small "⇅ chapter" button that opens a dropdown with plain-word choices: chapter first to last / last to first, newest first, oldest first, recently edited. no arrow to decode.
+- tag chips on phones are filled (panel colour, no outline) so they read lighter; the active one is still yellow.
+- desktop keeps the segmented sort (it fits in one row there).
+- checked at 390 in mock mode: same row, picking "chapter, last to first" puts ch. 101 first, menu closes. no errors; tsc and eslint clean.
+
+
+### phone sort button: fixed width, arrows, white (`feature/liquid-glass`, local only)
+- the sort button is a fixed 112 wide, so the search field stays the same width whatever is picked (was changing with the label).
+- white like the active desktop sort pill, with the label and an arrow: "chapter ↑", "chapter ↓", "newest ↓", "oldest ↑", "edited ↓".
+- checked at 390 in mock mode: search width 184 for all five choices. no errors; tsc and eslint clean.
+
+
+### new-note form redesign, A/B on compare (`feature/liquid-glass`, local only)
+- redesign (`NoteForm.tsx`, used by the new-note sheet and the full-screen editor):
+  - where in the manga is one small line: a "ch. 41 – end" pill plus a "whole series" toggle (it says "chapters instead" when on). was two big fields with "whole series" wrapped onto its own line.
+  - the note is the page: no box, bigger text (19/29), it fills the space.
+  - tags are one scrolling row above the footer: your tags (white, tap to remove), a small "# tag" field, then suggestions.
+  - footer: a round image button, the drop/paste hint on web, save. save is grey until there's something to save (was a faded yellow).
+  - saving, images, OCR, discard prompt unchanged.
+- the old form is kept as `NoteFormCurrent.tsx` (dev only) for the comparison. dev-only url params on the manga page: `?compose=1` opens the new-note sheet, `&form=current` shows the old form.
+- `/dev/compare?page=note`: A current vs B redesign, on frieren (has tags).
+- checked in mock mode at 390 and 1280: filled range, text and tags, whole-series toggle, saved ("note saved"); editor page renders with the new form. no errors; tsc and eslint clean.
+
+
+### new-note form: clearer chapters, "add media" (`feature/liquid-glass`, local only)
+- the "ch. 41 – end" pill and the "whole series" / "chapters instead" toggle read as confusing. replaced with a two-way switch, "chapters | whole series" (white = picked, like the sort pill), and when it's chapters, labelled boxes "from [41] to [—]" beside it (wraps under it on phones).
+- a new note now starts with the suggested chapter filled in as a real value, selected so typing replaces it. before it was only a grey hint, and leaving it blank quietly saved the note as "whole series".
+- the image button now says "add media" next to the icon; web hint is "or drop / paste".
+- checked at 390 and 1280 in mock mode: start prefilled 41, switching to whole series hides the boxes, saved note shows ch. 41. no errors; tsc and eslint clean.
+
+
+### new-note form: chapters as one chip (`feature/liquid-glass`, local only)
+- the "chapters | whole series" switch plus from/to boxes still felt cluttered. now it's one quiet chip under the title: "ch. 41 ▾" (or "ch. 41–43", "whole series").
+- tapping it opens a small dropdown: "chapters" with two boxes (41 – 43), or "whole series". enter or tapping outside closes it.
+- the note text now gets focus when the sheet opens (the chapter is already filled in).
+- checked at 390 and 1280 in mock mode: chip updates to "ch. 41–43", whole series and back, saved note shows "ch. 41–43", the sheet stays open when the menu closes. no errors; tsc and eslint clean.
+
+
+### new-note form: cleaner header (`feature/liquid-glass`, local only)
+- removed the manga title under "new note" / "edit note" (the sheet opens over that manga's page) and the bookmark icon on the chapter chip. header is now just the heading, the close button and "ch. 41 ▾".
+- checked the sheet at 390 and 1280 and the full-screen editor at 390. no errors; tsc and eslint clean.
+
+
+### new-note form: "new note for [ch. 41 ▾]" (`feature/liquid-glass`, local only)
+- the chip (bookmark icon back) now sits in the heading, so it reads "new note for [ch. 41 ▾]" / "edit note for [ch. 1–3 ▾]". manga title stays out. wraps under the heading if a screen is too narrow.
+- checked the sheet at 390 and 1280 and the editor at 390; range save still gives "ch. 41–43". no errors; tsc and eslint clean.
+
+
+### chapter menu: whole series first (`feature/liquid-glass`, local only)
+- in the chapter dropdown, "whole series" now comes before "chapters" (with its from/to boxes).
+- checked at 390 and 1280: switching both ways and saving a range still work. no errors; tsc and eslint clean.
+
+
+### new notes save drafts (`feature/liquid-glass`, local only)
+- a new note is kept as a draft on this device while you type (half a second after you stop), per account and manga (`likh_note_draft_<username>_<mangaId>` in AsyncStorage): text, chapters, whole series, tags.
+- closing (tap outside, ✕, escape) no longer asks "throw this note away?": it closes and shows a small "draft saved" toast. opening "new note" on that manga again brings the draft back.
+- a small "✓ draft saved · discard" line sits above the tags while there's a draft; discard clears it and empties the note. saving the note clears the draft; emptying the note drops it.
+- the old prompt stays for two cases: a new note with added images (they can't be kept in a draft) and editing an existing note.
+- checked at 390 and 1280 in mock mode: type, close without a prompt, toast, reopen restores text and tag, discard, save clears it. no errors; tsc and eslint clean.
+
+
+### drafts for note edits too (`feature/liquid-glass`, local only)
+- editing a note now keeps a draft as well, one per note (`likh_note_draft_<username>_<mangaId>_<noteId>`). leaving the editor (back, cancel) closes without "throw away your changes?" and shows "draft saved"; opening the note again brings your edit back.
+- the draft remembers which version of the note it started from (`modifiedAt`); if the note changed since (saved, or edited on another device), the old draft is dropped instead of overwriting newer text.
+- "discard" puts the saved note back; saving clears the draft; undoing your changes by hand drops it.
+- the prompt still shows only when images were added or removed (a draft can't hold those).
+- checked at 390 and 1280 in mock mode: edit, leave with no prompt, toast, reopen restores, discard returns the saved text, save clears; an out-of-date draft is ignored and removed. new-note drafts retested. no errors; tsc and eslint clean.
+
+
+### note form: redesign kept, footer tidy (`feature/liquid-glass`, local only)
+- kept the redesign: deleted `NoteFormCurrent.tsx`, the `previous` prop on `NoteComposer`, the `&form=current` param and the "new note" page on `/dev/compare` (left: manga page, solid vs glass). `?compose=1` stays as a dev-only shortcut that opens the sheet.
+- "draft saved · discard" moved into the footer, just left of the save button, with a check-circle icon. phones stack it ("draft saved" over "discard") because the footer is tight.
+- the button is "✓ save" for new notes and edits (was "save note" / "save changes").
+- full-screen editor on phones: no "cancel" in the footer ("back" at the top does the same); it overflowed the screen before.
+- checked at 390 and 1280, sheet and editor: save stays inside the screen (371 / 374 of 390), draft flows (new and edit) pass. no errors; tsc and eslint clean.
+
+
+### draft icon, first commit on feature/liquid-glass
+- "draft saved" uses a save (floppy) icon instead of the check-circle.
+- committed everything on `feature/liquid-glass` (server: glass setting; client: glass, nav, manga page, note form, drafts, toasts, fixes) and pushed the branch. `client/env.production` stays untracked. nothing deployed.
+
 ---
 
 ## Next

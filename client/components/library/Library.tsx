@@ -5,7 +5,7 @@ import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import EditListSheet from "@/components/library/EditListSheet";
 import ListSheet, { SheetState } from "@/components/library/ListSheet";
 import { Filter, useLibrary } from "@/components/library/useLibrary";
-import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { AuthContext } from "@/context/AuthContext";
 import { MangaProps } from "@/services/manga.service";
 import { getMangaTitle } from "@/types/IManga";
@@ -42,6 +42,7 @@ export default function Library()
 	}, [listParam, view, router]);
 
 	const wide = windowWidth >= WIDE_MIN_WIDTH;
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 	const pad = wide ? 40 : 16;
 	const gap = wide ? 22 : 14;
 	const shelfCard = wide ? 168 : 124;
@@ -73,7 +74,7 @@ export default function Library()
 
 	return (
 		<View style={{ flex: 1, backgroundColor: C.ink }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
-			<ScrollView contentContainerStyle={{ paddingBottom: wide ? 64 : FLOATING_BAR_SPACE }}>
+			<ScrollView contentContainerStyle={{ paddingTop: topSpace, paddingBottom: wide ? 64 : FLOATING_BAR_SPACE }}>
 				{/* header */}
 				<View className="flex-row items-end justify-between gap-4" style={{ paddingHorizontal: pad, paddingTop: wide ? 44 : 22 }}>
 					<View style={{ flexShrink: 1 }}>

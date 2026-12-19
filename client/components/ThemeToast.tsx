@@ -1,5 +1,6 @@
-// Toasts in the likh 2.0 look: a dark pill with an icon. Types: success, error, info, loading, anilistRelink.
+// Toasts in the likh 2.0 look: a pill with an icon, in glass when glass is on. Types: success, error, info, loading, anilistRelink.
 import { C, t } from "@/components/brand";
+import { Glass } from "@/components/Glass";
 import { Feather } from "@expo/vector-icons";
 import { ActivityIndicator, Text, View } from "react-native";
 import { AnilistRelinkToast, RELINK_TOAST } from "./AnilistRelink";
@@ -20,10 +21,11 @@ export function ThemeToast({ text1, text2, variant = "info" }: Props)
 {
 	const color = variant === "error" ? C.error : variant === "success" ? C.accent : C.soft;
 	return (
-		<View
+		<Glass
 			accessibilityRole="alert"
-			className="flex-row items-center gap-3 rounded-full"
-			style={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.lineStrong, paddingLeft: 14, paddingRight: 20, paddingVertical: 11, maxWidth: "92%", boxShadow: "0px 8px 24px rgba(0,0,0,0.45)" } as object}
+			strength="panel"
+			solid={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.lineStrong, boxShadow: "0px 8px 24px rgba(0,0,0,0.45)" } as object}
+			style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 999, paddingLeft: 14, paddingRight: 20, paddingVertical: 11, maxWidth: "92%" }}
 		>
 			{variant === "loading"
 				? <ActivityIndicator size="small" color={C.accentInk} />
@@ -36,6 +38,6 @@ export function ThemeToast({ text1, text2, variant = "info" }: Props)
 				{!!text1 && <Text style={t("semibold", 15, C.text, { textTransform: "none" })}>{text1}</Text>}
 				{!!text2 && <Text style={t("regular", 13, C.muted, { textTransform: "none" })}>{text2}</Text>}
 			</View>
-		</View>
+		</Glass>
 	);
 }

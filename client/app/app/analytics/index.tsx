@@ -5,7 +5,7 @@ import { Card, ColumnChart, Empty, Metric, RowBars, Segmented, StatusStrip, Tile
 import NotesTimeline from "@/components/analytics/NotesTimeline";
 import { notedManga, noteSummary, overview } from "@/components/analytics/stats";
 import { Button, C, t } from "@/components/brand";
-import { FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { ServerContext } from "@/context/ServerContext";
 import { getAnalytics } from "@/services/analytics.service";
 import { AnalyticsData } from "@/types/IAnalytics";
@@ -36,8 +36,9 @@ export default function StatsPage()
 		if (isAvailable) load();
 	}, [isAvailable, load]);
 
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 	return (
-		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: wide ? 40 : 20, paddingBottom: wide ? 56 : FLOATING_BAR_SPACE, alignItems: "center" }}>
+		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: (wide ? 40 : 20) + topSpace, paddingBottom: wide ? 56 : FLOATING_BAR_SPACE, alignItems: "center" }}>
 			<View style={{ width: "100%", maxWidth: 1120, gap: 22 }}>
 				<View style={{ gap: 6 }}>
 					{/* stats open from the You page */}

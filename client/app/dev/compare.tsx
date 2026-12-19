@@ -1,5 +1,6 @@
-// Dev-only: versions of a page side by side (web). Pages: navigation + library (main vs this branch),
-// the landing page (open sign-up vs waitlist), and the You page (main, current, redesign).
+// Dev-only: versions of a page side by side (web). Pages: a manga page (main vs this branch)
+// and solid vs glass bars.
+// The manga page shows "teacher" (anilist 35616) unless the url says another: /dev/compare?page=manga&manga=30642
 // Each version loads in its own frame at a real desktop or phone width, scaled to fit,
 // so its layout behaves exactly as it would on that screen.
 import { Redirect, router, useLocalSearchParams } from "expo-router";
@@ -19,27 +20,22 @@ type Version = { key: string; title: string; note: string; src: string };
 // It's another origin, so log in once inside its frame.
 const MAIN_URL = "http://localhost:8083";
 
+const DEFAULT_MANGA = "35616"; // "teacher" (sensei, wakarimasen)
+
+// "{manga}" in a src is swapped for the manga id
 const PAGES: Record<string, { label: string; versions: Version[] }> = {
-	library: {
-		label: "nav + library",
+	manga: {
+		label: "manga page",
 		versions: [
-			{ key: "a", title: "A · main (live today)", note: "old header, gradient covers", src: `${MAIN_URL}/app` },
-			{ key: "b", title: "B · likh 2.0", note: "top bar, gallery / shelves / list", src: "/app" },
+			{ key: "a", title: "A · main (live today)", note: "header with dropdowns, inline add-a-note box", src: `${MAIN_URL}/app/manga/{manga}` },
+			{ key: "b", title: "B · likh 2.0", note: "actions under the title, about card, new note button", src: "/app/manga/{manga}" },
 		],
 	},
-	you: {
-		label: "you page",
+	glass: {
+		label: "solid vs glass",
 		versions: [
-			{ key: "a", title: "A · main (live today)", note: "settings page on main", src: `${MAIN_URL}/app/settings` },
-			{ key: "b", title: "B · current", note: "this branch before the redesign", src: "/app/settings?v=current" },
-			{ key: "c", title: "C · redesign", note: "profile + settings, saves instantly", src: "/app/settings" },
-		],
-	},
-	landing: {
-		label: "landing: sign-up vs waitlist",
-		versions: [
-			{ key: "a", title: "A · open sign-up", note: "anyone can make an account (live today)", src: "/?v=signup" },
-			{ key: "b", title: "B · waitlist", note: "email-only waitlist hero, floating stickers; log in stays", src: "/?v=waitlist" },
+			{ key: "a", title: "A · solid", note: "bars as they are today", src: "/app?glass=0" },
+			{ key: "b", title: "B · glass", note: "see-through tab bar, top bar and search; covers scroll under", src: "/app?glass=1" },
 		],
 	},
 };
@@ -76,13 +72,14 @@ function Frame({ src, device, columnWidth, height }: { src: string; device: Devi
 export default function Compare()
 {
 	const { width, height } = useWindowDimensions();
-	const params = useLocalSearchParams<{ page?: string; device?: string }>();
-	const page = params.page && PAGES[params.page] ? params.page : "library";
+	const params = useLocalSearchParams<{ page?: string; device?: string; manga?: string }>();
+	const page = params.page && PAGES[params.page] ? params.page : "manga";
 	const device: Device = params.device === "phone" ? "phone" : "desktop";
 
 	if (!__DEV__ || Platform.OS !== "web") return <Redirect href="/" />;
 
-	const { versions } = PAGES[page];
+	const mangaId = params.manga && /^\d+$/.test(params.manga) ? params.manga : DEFAULT_MANGA;
+	const versions = PAGES[page].versions.map((v) => ({ ...v, src: v.src.replace("{manga}", mangaId) }));
 	const gap = 16;
 	const columnWidth = Math.max(device === "phone" ? 300 : 420, (width - gap * (versions.length + 1)) / versions.length);
 	const frameHeight = height - 100;

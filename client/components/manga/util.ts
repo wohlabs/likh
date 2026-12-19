@@ -37,6 +37,23 @@ export const shortDate = (iso: string) =>
 	return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 
+const ENTITIES: Record<string, string> = {
+	nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+	ldquo: "\u201C", rdquo: "\u201D", lsquo: "\u2018", rsquo: "\u2019", hellip: "\u2026",
+	mdash: "\u2014", ndash: "\u2013", middot: "\u00B7", bull: "\u2022", deg: "\u00B0", times: "\u00D7",
+};
+
+/** "&rsquo;", "&#39;" or "&#x2019;" → the character. Unknown names are left as they were. */
+function decodeEntity(whole: string, code: string)
+{
+	if (code[0] === "#")
+	{
+		const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+		return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : whole;
+	}
+	return ENTITIES[code.toLowerCase()] ?? whole;
+}
+
 export function htmlToPlainText(html: string)
 {
 	return html
@@ -44,12 +61,7 @@ export function htmlToPlainText(html: string)
 		.replace(/<br\s*\/?>/gi, "\n")
 		.replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n")
 		.replace(/<[^>]+>/g, "")
-		.replace(/&nbsp;/gi, " ")
-		.replace(/&amp;/gi, "&")
-		.replace(/&lt;/gi, "<")
-		.replace(/&gt;/gi, ">")
-		.replace(/&quot;/gi, '"')
-		.replace(/&#39;/gi, "'")
+		.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, decodeEntity)
 		.replace(/\n\s*\n+/g, "\n\n")
 		.replace(/[ \t]+\n/g, "\n")
 		.trim();

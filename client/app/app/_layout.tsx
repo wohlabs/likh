@@ -1,16 +1,14 @@
 import { C, t } from "@/components/brand";
-import { LibraryProvider } from "@/components/library/useLibrary";
 import { FloatingTabBar, TabTransition, TopBar, WakingBanner, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { SearchSheet, SearchSheetProvider } from "@/components/nav/Search";
-import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
+import { useTheme } from "@/context/ThemeContext";
 import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
 import { Stack, usePathname, useRouter, useSegments } from "expo-router";
 import { useContext, useEffect, useRef } from "react";
 import { ActivityIndicator, Linking, Platform, Text, useWindowDimensions, View } from "react-native";
-import Toast from "react-native-toast-message";
 
 export default function AppLayout()
 {
@@ -19,6 +17,7 @@ export default function AppLayout()
 	const setAnilistLinkRef = useRef(setAnilistLink);
 	setAnilistLinkRef.current = setAnilistLink;
 	const { isAvailable } = useContext(ServerContext);
+	const { glassOn } = useTheme(); // with glass, the floating top bar shows the waking notice itself
 	const segments = useSegments();
 	const path = usePathname();
 	const router = useRouter();
@@ -59,26 +58,23 @@ export default function AppLayout()
 
 	return (
 		<>
-			<LibraryProvider>
-				<SearchSheetProvider>
-					<View style={{ flex: 1, backgroundColor: C.ink }}>
-						{showNav && wide && <TopBar />}
+			<SearchSheetProvider>
+				<View style={{ flex: 1, backgroundColor: C.ink }}>
+					{showNav && wide && <TopBar />}
+					<View style={{ flex: 1 }}>
+						{!isAvailable && !(glassOn && showNav && wide) && <WakingBanner />}
 						<View style={{ flex: 1 }}>
-							{!isAvailable && <WakingBanner />}
-							<View style={{ flex: 1 }}>
-								<TabTransition>
-									<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }} />
-								</TabTransition>
-								{!isAvailable && !handlesWaking && <WaitingPanel />}
-							</View>
-							{/* phone search draws over the page but under the tab bar, so the tabs stay usable */}
-							{showNav && !wide && <SearchSheet />}
-							{showNav && !wide && !inEditor && <FloatingTabBar />}
+							<TabTransition>
+								<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }} />
+							</TabTransition>
+							{!isAvailable && !handlesWaking && <WaitingPanel />}
 						</View>
+						{/* phone search draws over the page but under the tab bar, so the tabs stay usable */}
+						{showNav && !wide && <SearchSheet />}
+						{showNav && !wide && !inEditor && <FloatingTabBar />}
 					</View>
-				</SearchSheetProvider>
-			</LibraryProvider>
-			<Toast config={toastConfig} />
+				</View>
+			</SearchSheetProvider>
 		</>
 	);
 }

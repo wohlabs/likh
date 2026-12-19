@@ -5,7 +5,7 @@ import { MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Sheet from "@/components/Sheet";
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
@@ -33,7 +33,8 @@ export default function ListSheet({ state, lists, isFavorite, isInList, onClose,
 			title={manga ? getMangaTitle(manga) : "new list"}
 			leading={manga?.coverImage?.large ? <Image source={{ uri: manga.coverImage.large }} style={{ width: 40, height: 56, borderRadius: 8 }} /> : undefined}
 		>
-			<ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8 }}>
+			{/* the lists scroll; the new-list field stays pinned under them, so it's never pushed off screen */}
+			<ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 8 }} keyboardShouldPersistTaps="handled">
 				{mangaId !== undefined && (
 					<>
 						<SheetRow
@@ -54,13 +55,15 @@ export default function ListSheet({ state, lists, isFavorite, isInList, onClose,
 						))}
 					</>
 				)}
-				<NewListField mangaId={mangaId} autoFocus={!manga} onCreate={onCreateList} onDone={manga ? undefined : onClose} />
 			</ScrollView>
+			<View style={{ paddingHorizontal: 8, paddingBottom: 8 }}>
+				<NewListField mangaId={mangaId} autoFocus={!manga} onCreate={onCreateList} onDone={manga ? undefined : onClose} />
+			</View>
 		</Sheet>
 	);
 }
 
-function SheetRow({ label, checked, icon, onPress }: { label: string; checked: boolean; icon: React.ReactNode; onPress: () => void })
+export function SheetRow({ label, checked, icon, onPress }: { label: string; checked: boolean; icon: React.ReactNode; onPress: () => void })
 {
 	return (
 		<Pressable
@@ -80,7 +83,7 @@ function SheetRow({ label, checked, icon, onPress }: { label: string; checked: b
 	);
 }
 
-function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
+export function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 	mangaId?: number; autoFocus: boolean; onCreate: (name: string, mangaId?: number) => Promise<boolean>; onDone?: () => void;
 })
 {
@@ -88,13 +91,17 @@ function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const ready = name.trim().length > 0 && !busy;
+	// Enter can fire submit twice before the busy state lands (seen on the web), so guard with a ref too
+	const sending = useRef(false);
 
 	const submit = async () =>
 	{
-		if (!ready) return;
+		if (!ready || sending.current) return;
+		sending.current = true;
 		setBusy(true);
 		setError("");
 		const ok = await onCreate(name.trim(), mangaId);
+		sending.current = false;
 		setBusy(false);
 		if (!ok) return setError("couldn't make that list. try again?");
 		setName("");
@@ -104,18 +111,17 @@ function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 	return (
 		<View style={{ paddingHorizontal: 6, paddingTop: 10 }} className="gap-1.5">
 			<View className="flex-row items-center gap-2 rounded-full" style={{ backgroundColor: C.ink, borderWidth: 1, borderColor: C.line, paddingLeft: 16, paddingRight: 5, paddingVertical: 5 }}>
-				<Feather name="plus" size={16} color={C.muted} />
 				<TextInput
 					accessibilityLabel="new list name"
 					value={name}
 					onChangeText={setName}
 					onSubmitEditing={submit}
 					autoFocus={autoFocus}
-					placeholder={mangaId !== undefined ? "new list with this manga" : "name your list"}
+					placeholder={mangaId !== undefined ? "add to new list" : "name your list"}
 					placeholderTextColor={C.muted}
 					returnKeyType="done"
 					maxLength={60}
-					style={{ flex: 1, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 8, outlineStyle: "none" } as object}
+					style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 8, outlineStyle: "none" } as object}
 				/>
 				<Pressable
 					accessibilityRole="button"
@@ -124,9 +130,10 @@ function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 					onPress={submit}
 					disabled={!ready}
 					className="rounded-full items-center justify-center"
-					style={{ backgroundColor: ready ? C.accent : C.panel2, paddingHorizontal: 16, height: 36 }}
+					hitSlop={4}
+					style={{ backgroundColor: ready ? C.accent : C.panel2, width: 34, height: 34 }}
 				>
-					{busy ? <ActivityIndicator size="small" color={C.dark} /> : <Text style={t("bold", 14, ready ? C.dark : C.muted)}>create</Text>}
+					{busy ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={18} color={ready ? C.dark : C.muted} />}
 				</Pressable>
 			</View>
 			{!!error && <Text accessibilityRole="alert" style={[t("regular", 13, C.error), { paddingHorizontal: 12 }]}>{error}</Text>}

@@ -5,10 +5,11 @@ import { openAnilistLogin, useAnilistStatus } from "@/components/AnilistRelink";
 import { C, PALETTES, Scheme, t } from "@/components/brand";
 import { useLibrary } from "@/components/library/useLibrary";
 import { isAnilistLinked } from "@/components/nav/AccountPanel";
-import { Avatar, FLOATING_BAR_SPACE, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { Avatar, FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import EditProfileSheet from "@/components/you/EditProfileSheet";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
+import { GLASS_SUPPORTED } from "@/components/glassSupport";
 import { ThemeMode, useTheme } from "@/context/ThemeContext";
 import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
@@ -22,9 +23,10 @@ export default function YouPage()
 	const { width } = useWindowDimensions();
 	const wide = width >= WIDE_MIN_WIDTH;
 	const twoCol = width >= 900;
+	const topSpace = useTopSpace(); // room for the floating glass top bar
 
 	return (
-		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: wide ? 40 : 20, paddingBottom: wide ? 56 : FLOATING_BAR_SPACE, alignItems: "center" }}>
+		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: wide ? 36 : 16, paddingTop: (wide ? 40 : 20) + topSpace, paddingBottom: wide ? 56 : FLOATING_BAR_SPACE, alignItems: "center" }}>
 			<View style={{ width: "100%", maxWidth: 1000, gap: wide ? 26 : 18 }}>
 				<Text accessibilityRole="header" style={t("xbold", wide ? 44 : 34, C.text, { letterSpacing: wide ? -1.8 : -1.2 })}>
 					you<Text style={{ color: C.accent }}>.</Text>
@@ -133,6 +135,7 @@ function Settings()
 			<AnilistRow />
 			<Divider />
 			<ThemeRow />
+			{GLASS_SUPPORTED && <><Divider /><GlassRow /></>}
 			<Divider />
 			<AdultRow />
 		</View>
@@ -261,16 +264,55 @@ function Preview({ scheme, tiles = 3 }: { scheme: Scheme; tiles?: number })
 	);
 }
 
+/** Glass on/off. Saved to the account like the theme; shown only where glass can be drawn. */
+function GlassRow()
+{
+	const { glass, glassOn, setGlass } = useTheme();
+	const held = glass && !glassOn; // on, but the device asks for less transparency
+	return (
+		<SettingRow
+			title="glass effects"
+			sub={held ? "off while your device asks for less transparency" : "see-through bars and search"}
+			right={(
+				<Switch
+					accessibilityLabel="glass effects: see-through bars and search"
+					value={glass}
+					onValueChange={setGlass}
+					trackColor={{ false: C.lineStrong, true: C.accent }}
+					thumbColor={C.text}
+					{...{ activeThumbColor: C.dark }}
+				/>
+			)}
+		/>
+	);
+}
+
+// last known value, per account: switching theme redraws the page, and without this the switch
+// started off and flicked on once the server answered
+let adultCache: { token: string; on: boolean } | null = null;
+
 function AdultRow()
 {
 	const { isAvailable } = useContext(ServerContext);
-	const [on, setOn] = useState<boolean | null>(null);
+	const { token } = useContext(AuthContext);
+	const cached = adultCache && adultCache.token === token ? adultCache.on : null;
+	const [on, setOnState] = useState<boolean | null>(cached);
+	const setOn = (value: boolean) =>
+	{
+		setOnState(value);
+		if (token) adultCache = { token, on: value };
+	};
 
 	useEffect(() =>
 	{
-		if (!isAvailable) return;
-		api.get("/users/me/settings").then((res) => setOn(!!res.data.allowsAdultContent)).catch(() => {});
-	}, [isAvailable]);
+		if (!isAvailable || !token) return;
+		api.get("/users/me/settings").then((res) =>
+		{
+			const value = !!res.data.allowsAdultContent;
+			setOnState(value);
+			adultCache = { token, on: value };
+		}).catch(() => {});
+	}, [isAvailable, token]);
 
 	const change = async (next: boolean) =>
 	{
