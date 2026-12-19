@@ -891,6 +891,26 @@ Ria: no commits tonight, keep everything local.
 - Committed and pushed the You page counts line and the glass switch removal (incl. reverting d5e49de's server bits) to feature/ui.
 - Ria wants feature/ui / PR #83 split into smaller reviewable PRs; drafted a split by issue (see chat). #84 (note drafts) needs no server change: drafts live on the device (AsyncStorage).
 
+### 2026-12-19 · split into 7 stacked PRs
+- Read the open issues on GitHub to link them right: #14 (notes timeline) is on the stats page; #78 is already on main via #81 but still open.
+- Built in a temporary worktree (removed after), each branch on the one before:
+  - #86 `fix/expired-anilist-crash` → main (closes #82): the crash fix cherry-picked onto main.
+  - #87 `server/stats-waitlist-profile` (analytics, waitlist, profile, theme endpoints; SIGNUPS_CLOSED).
+  - #89 `ui/1-foundation`: brand, sheet/dropdown/glass, shell + search bar, contexts, useLibrary, mocks, compare. Temporary `LegacyProviders` in app/_layout.tsx (1.0 ThemeProvider + nativewind vars + PaperProvider) keep not-yet-migrated screens running; util.tsx keeps the 1.0 helpers.
+  - #90 `ui/2-library`, #91 `ui/3-manga-notes` (closes #84), #92 `ui/4-you-stats-landing` (closes #30, #14, #46), #93 `ui/5-search-cleanup` (search, gallery, deletes 1.0 + the bridge).
+- Every slice: tsc shows only main's 6 old errors (none at the top), lint clean on changed files, jest passes, and it runs in mock mode (library, manga, viewer, composer, you, stats, landing, search checked at 1280 and 390). The top of the stack is byte-identical to feature/ui.
+- Closed #78 at Ria's call (shipped in #81).
+- Commented on #83 with the order. App parts are review-only until all are in main; deploy:prod only after.
+
+### 2026-12-19 · running against the real server
+- Started the server from feature/ui (`npm run dev`, port 3000, server/.env, the database the .env points at, which looks like production) and the app without mock mode on port 8081 (API falls back to localhost:3000). Mock app still on 8082. Login page loads, no errors. I didn't log in or write anything.
+
+### 2026-12-19 · waitlist is the default home page (uncommitted, feature/ui)
+- Ria expected the waitlist as the main page. It only showed with EXPO_PUBLIC_SIGNUPS_CLOSED=1, which nothing set (not .env.production either), so the home page fell back to sign up.
+- `signups.ts`: closed unless EXPO_PUBLIC_SIGNUPS_CLOSED=0. Home is the waitlist; /app/users/register redirects to /?join=1; login's link says "join the waitlist".
+- The server still only blocks sign-up with SIGNUPS_CLOSED=true (not in server/.env). Ria: keep the server as is for now. App-only change, so #87 is unchanged; added to #92 and carried into #93 so the stack still matches feature/ui.
+- Checked on the real-server app (8081) at 1280 and 390.
+
 ---
 
 ## Next
