@@ -3,7 +3,7 @@ import { Image, Pressable, PressableProps, StyleProp, StyleSheet, View, ViewStyl
 import { INoteEntry } from "../types/INotes";
 import ReadMore from "./ReadMore";
 import ThemeText from "./ThemeText";
-import { getImageBase64, getImageBase64WithOcr } from "./util";
+import { getImageBase64WithOcr } from "./util";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 import ThemeBadge from "./ThemeBadge";
 

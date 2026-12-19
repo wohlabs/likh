@@ -62,21 +62,3 @@ export const formatData = (data: any[], numColumns: number) =>
 	}
 	return copyData;
 };
-
-export const getImageBase64 = async (imageId: string) : Promise<string> => 
-{
-	try
-	{
-		const blob = (await api.get(`/images/${imageId}`, {
-			responseType: 'blob',
-		}))?.data
-		const imageBase64 = await blobToBase64(blob)
-		if (imageBase64 instanceof ArrayBuffer) return ""
-		if (imageBase64 === null) return ""
-		else return imageBase64
-	}
-	catch
-	{
-		return ""
-	}
-}

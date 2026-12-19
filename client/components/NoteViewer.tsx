@@ -4,7 +4,7 @@ import { INoteEntry } from "../types/INotes";
 import ThemeButton from "./ThemeButton";
 import ThemeText from "./ThemeText";
 import { ThemeMenu, ThemeMenuItem } from "./ThemeMenu";
-import { getImageBase64, getImageBase64WithOcr } from "./util";
+import { getImageBase64WithOcr } from "./util";
 import { Ionicons } from "@expo/vector-icons";
 import { usePersistentTheme } from "@/context/usePersistentTheme";
 import ThemeBadge from "./ThemeBadge";
