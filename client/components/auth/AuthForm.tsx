@@ -5,10 +5,12 @@
 // Motion: steps slide in from the side, the card resizes smoothly, the heading
 // fades between modes, errors shake the card, password rules tick off as they're met
 // and fold into "password looks good" once all are.
-import { Button, C, F, Highlight, t, Wordmark } from "@/components/brand";
+import { Button, C, F, Highlight, t } from "@/components/brand";
 import { AuthContext } from "@/context/AuthContext";
 import { loginUser, registerUser } from "@/services/users.service";
 import { Feather } from "@expo/vector-icons";
+import HomeMark from "@/components/auth/HomeMark";
+import { signupsClosed } from "@/components/landing/signups";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
@@ -65,7 +67,8 @@ function Field({
 	const [shown, setShown] = useState(false);
 	const focus = useSharedValue(0);
 	useEffect(() => { focus.value = withTiming(focused ? 1 : 0, { duration: 160 }); }, [focused, focus]);
-	const ring = useAnimatedStyle(() => ({ borderColor: interpolateColor(focus.value, [0, 1], [C.line, C.accent]) }));
+	const [lineColor, focusColor] = [C.line, C.accentInk]; // read outside the worklet: C is a live object
+	const ring = useAnimatedStyle(() => ({ borderColor: interpolateColor(focus.value, [0, 1], [lineColor, focusColor]) }));
 
 	return (
 		<View className="gap-2">
@@ -126,9 +129,10 @@ function RuleRow({ label, ok }: { label: string; ok: boolean })
 		on.value = withTiming(ok ? 1 : 0, { duration: 180 });
 		if (ok && !reduce) scale.value = withSequence(withTiming(1.25, { duration: 110 }), withSpring(1, { damping: 10, stiffness: 280 }));
 	}, [ok, on, scale, reduce]);
+	const [accent, offBorder] = [C.accent, C.lineStrong]; // read outside the worklet
 	const dot = useAnimatedStyle(() => ({
-		backgroundColor: interpolateColor(on.value, [0, 1], ["rgba(0,0,0,0)", C.accent]),
-		borderColor: interpolateColor(on.value, [0, 1], [C.lineStrong, C.accent]),
+		backgroundColor: interpolateColor(on.value, [0, 1], ["rgba(0,0,0,0)", accent]),
+		borderColor: interpolateColor(on.value, [0, 1], [offBorder, accent]),
 		transform: [{ scale: scale.value }],
 	}));
 	return (
@@ -255,7 +259,12 @@ export default function AuthForm()
 			if (!result.success)
 			{
 				if (/not found/i.test(result.error))
-					return fail({ text: `there's no account called "${name}".`, fix: { label: "sign up instead", run: () => switchMode() } });
+					return fail({
+						text: `there's no account called "${name}".`,
+						fix: signupsClosed()
+							? { label: "join the waitlist", run: () => router.replace("/?join=1") }
+							: { label: "sign up instead", run: () => switchMode() },
+					});
 				if (/incorrect password/i.test(result.error)) return fail({ text: "that password doesn't match." });
 				return fail({ text: result.error });
 			}
@@ -282,7 +291,7 @@ export default function AuthForm()
 			<Text style={t("medium", 15, C.error, { flex: 1, lineHeight: 22 })}>
 				{problem.text}
 				{problem.fix && (
-					<Text onPress={problem.fix.run} style={{ color: C.text, textDecorationLine: "underline" }}>
+					<Text accessibilityRole="link" onPress={problem.fix.run} style={{ color: C.text, textDecorationLine: "underline" }}>
 						{" "}{problem.fix.label}
 					</Text>
 				)}
@@ -297,7 +306,7 @@ export default function AuthForm()
 
 			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop: Math.max(48, height * 0.12) }}>
 				<View className="w-full items-center" style={{ maxWidth: 440 }}>
-					<Wordmark size={30} align="center" onPress={() => router.dismissTo("/")} />
+					<HomeMark size={30} onPress={() => router.dismissTo("/")} />
 
 					<Animated.View key={`title-${mode}`} entering={fade} className="items-center gap-1" style={{ marginTop: 28 }}>
 						<Text accessibilityRole="header" style={t("xbold", mid ? 48 : 40, C.text, { letterSpacing: -1.6, lineHeight: mid ? 52 : 44, textAlign: "center" })}>
@@ -355,8 +364,8 @@ export default function AuthForm()
 
 						<View className="flex-row justify-center gap-1.5 mt-6">
 							<Text style={t("regular", 15, C.muted)}>{copy.swapAsk}</Text>
-							<Pressable accessibilityRole="link" onPress={() => switchMode()} className="hover:opacity-80">
-								<Text style={t("semibold", 15, C.accent)}>{copy.swapTo}</Text>
+							<Pressable accessibilityRole="link" onPress={() => (mode === "login" && signupsClosed() ? router.replace("/?join=1") : switchMode())} className="hover:opacity-80">
+								<Text style={t("semibold", 15, C.accentInk)}>{mode === "login" && signupsClosed() ? "join the waitlist" : copy.swapTo}</Text>
 							</Pressable>
 						</View>
 					</Animated.View>
