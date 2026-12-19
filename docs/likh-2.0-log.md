@@ -891,6 +891,46 @@ Ria: no commits tonight, keep everything local.
 - Committed and pushed the You page counts line and the glass switch removal (incl. reverting d5e49de's server bits) to feature/ui.
 - Ria wants feature/ui / PR #83 split into smaller reviewable PRs; drafted a split by issue (see chat). #84 (note drafts) needs no server change: drafts live on the device (AsyncStorage).
 
+### 2026-12-19 · split into 7 stacked PRs
+- Read the open issues on GitHub to link them right: #14 (notes timeline) is on the stats page; #78 is already on main via #81 but still open.
+- Built in a temporary worktree (removed after), each branch on the one before:
+  - #86 `fix/expired-anilist-crash` → main (closes #82): the crash fix cherry-picked onto main.
+  - #87 `server/stats-waitlist-profile` (analytics, waitlist, profile, theme endpoints; SIGNUPS_CLOSED).
+  - #89 `ui/1-foundation`: brand, sheet/dropdown/glass, shell + search bar, contexts, useLibrary, mocks, compare. Temporary `LegacyProviders` in app/_layout.tsx (1.0 ThemeProvider + nativewind vars + PaperProvider) keep not-yet-migrated screens running; util.tsx keeps the 1.0 helpers.
+  - #90 `ui/2-library`, #91 `ui/3-manga-notes` (closes #84), #92 `ui/4-you-stats-landing` (closes #30, #14, #46), #93 `ui/5-search-cleanup` (search, gallery, deletes 1.0 + the bridge).
+- Every slice: tsc shows only main's 6 old errors (none at the top), lint clean on changed files, jest passes, and it runs in mock mode (library, manga, viewer, composer, you, stats, landing, search checked at 1280 and 390). The top of the stack is byte-identical to feature/ui.
+- Closed #78 at Ria's call (shipped in #81).
+- Commented on #83 with the order. App parts are review-only until all are in main; deploy:prod only after.
+
+### 2026-12-19 · running against the real server
+- Started the server from feature/ui (`npm run dev`, port 3000, server/.env, the database the .env points at, which looks like production) and the app without mock mode on port 8081 (API falls back to localhost:3000). Mock app still on 8082. Login page loads, no errors. I didn't log in or write anything.
+
+### 2026-12-19 · waitlist is the default home page (uncommitted, feature/ui)
+- Ria expected the waitlist as the main page. It only showed with EXPO_PUBLIC_SIGNUPS_CLOSED=1, which nothing set (not .env.production either), so the home page fell back to sign up.
+- `signups.ts`: closed unless EXPO_PUBLIC_SIGNUPS_CLOSED=0. Home is the waitlist; /app/users/register redirects to /?join=1; login's link says "join the waitlist".
+- The server still only blocks sign-up with SIGNUPS_CLOSED=true (not in server/.env). Ria: keep the server as is for now. App-only change, so #87 is unchanged; added to #92 and carried into #93 so the stack still matches feature/ui.
+- Checked on the real-server app (8081) at 1280 and 390.
+
+### 2026-12-19 · search tiles: + on the cover, lists compare
+- Search page manga tiles: title is one line ending in "…" (was up to 2 lines, so long titles pushed their add button below the others). Checked on phone in mock mode with "frieren": buttons line up. Mock search skips 18+ titles.
+- Ria asked about putting add on the artwork instead; recommended a corner + on the cover rather than tap-the-cover-to-add. Ria: yes, and keep two lines.
+- Search tiles now: the cover opens the manga, a round yellow + in the cover's top-right corner adds it (turns into a ✓ once it's in your library), titles back to two lines and always take room for two so tiles line up. Checked on phone in mock mode: + adds and becomes ✓, cover still opens the manga.
+- /dev/compare got a "lists" tab: main's lists page (port 8083) next to the 2.0 library; &list=<id> shows one list on both sides.
+- Ria's `client/env.development.local` (API at localhost, AniList client id) wasn't being read: Expo loads `.env.development.local`. Copied it to the dotted name (git-ignored); the undotted file is not ignored, so careful not to commit it.
+
+### run app for review (2026-12-19)
+- restarted the app on :8081 (feature/ui, real server on :3000) so it loads `client/.env.development.local` (api url + anilist client id).
+- started main (likh-main worktree, e802f3b) on :8083 so `/dev/compare?page=lists` can show old vs new lists side by side.
+- mock app still on :8082.
+
+### search titles one line, ignore undotted env (2026-12-19)
+- search tiles: title back to one line with an ellipsis (dropped the two-line clamp and min height).
+- `client/.gitignore`: added `env.development.local` (the undotted copy) so it can't be committed.
+- added to #89 (gitignore) and #93 (search), merged up the stack.
+
+### ignore env.production (2026-12-19)
+- `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
+
 ---
 
 ## Next

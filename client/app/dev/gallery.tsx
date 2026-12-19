@@ -1,109 +1,141 @@
-// Dev-only component gallery: every UI building block in one place, in the current theme.
-// Open http://localhost:8081/dev/gallery while running `npm run mock` (or `npm run web`).
+// Dev-only component gallery: the likh 2.0 building blocks in one place, in the current theme.
+// Open /dev/gallery while running the app (mock mode works best: EXPO_PUBLIC_MOCK=1).
 // Add each new/reworked component here first, then use it in screens.
-import MangaCard from "@/components/MangaCard";
-import NotePreviewCard from "@/components/NotePreviewCard";
-import ThemeBadge from "@/components/ThemeBadge";
-import ThemeButton from "@/components/ThemeButton";
-import ThemeSearchbar from "@/components/ThemeSearchbar";
-import ThemeText from "@/components/ThemeText";
-import { themes, usePersistentTheme } from "@/context/usePersistentTheme";
-import { seedLists, seedNotes } from "@/mocks/fixtures";
+import { Button, C, Highlight, PALETTES, t, Wordmark } from "@/components/brand";
+import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
+import NoteCard from "@/components/manga/NoteCard";
+import { Avatar, WakingBanner } from "@/components/nav/AppNav";
+import Sheet from "@/components/Sheet";
+import { ThemeMode, useTheme } from "@/context/ThemeContext";
+import { seedNotes } from "@/mocks/fixtures";
 import { MangaProps } from "@/services/manga.service";
+import { INoteEntry } from "@/types/INotes";
+import { Feather } from "@expo/vector-icons";
 import { Redirect } from "expo-router";
 import React, { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import Toast from "react-native-toast-message";
 
 const SAMPLE_MANGA: MangaProps = {
 	id: "118586",
 	title: { english: "Frieren: Beyond Journey's End", userPreferred: "Sousou no Frieren" },
-	coverImage: {
-		large: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx118586-CXKgWikBFQgS.jpg",
-		medium: "",
-	},
+	coverImage: { large: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx118586-CXKgWikBFQgS.jpg", medium: "" },
 };
 
 function Section({ title, children }: { title: string; children: React.ReactNode })
 {
 	return (
-		<View className="mb-10">
-			<ThemeText className="text-xs uppercase tracking-widest text-onSurfaceVariant mb-3">{title}</ThemeText>
+		<View style={{ marginBottom: 44, gap: 14 }}>
+			<Text style={t("semibold", 13, C.muted, { letterSpacing: 0.8 })}>{title}</Text>
 			{children}
 		</View>
 	);
 }
 
+function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress?: () => void })
+{
+	return (
+		<Pressable onPress={onPress} className="rounded-full" style={{ paddingHorizontal: 15, paddingVertical: 8, backgroundColor: on ? C.text : C.panel, borderWidth: 1, borderColor: on ? C.text : C.line }}>
+			<Text style={t("semibold", 14, on ? C.onText : C.soft)}>{label}</Text>
+		</Pressable>
+	);
+}
+
 export default function Gallery()
 {
-	const { themeScheme, toggleTheme } = usePersistentTheme();
-	const [search, setSearch] = useState("");
+	const { mode, scheme, setMode } = useTheme();
+	const [sheet, setSheet] = useState(false);
+	const [fav, setFav] = useState(true);
 
 	if (!__DEV__) return <Redirect href="/" />;
 
-	const notes = seedNotes();
-	const lists = seedLists();
+	const notes = seedNotes().slice(0, 2) as unknown as INoteEntry[];
 
 	return (
-		<ScrollView className="flex-1 bg-background" contentContainerClassName="p-6 max-w-5xl w-full self-center">
-			<View className="flex-row items-center justify-between mb-8">
-				<ThemeText className="text-2xl font-semibold text-onBackground">likh · component gallery</ThemeText>
-				<ThemeButton mode="outlined" onPress={toggleTheme}>{themeScheme === "dark" ? "light mode" : "dark mode"}</ThemeButton>
+		<ScrollView style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ padding: 24, maxWidth: 1000, width: "100%", alignSelf: "center" }}>
+			<View className="flex-row items-center justify-between flex-wrap gap-4" style={{ marginBottom: 36 }}>
+				<Text style={t("xbold", 28, C.text, { letterSpacing: -0.8 })}>component gallery</Text>
+				<View className="flex-row gap-2">
+					{(["dark", "light", "system"] as ThemeMode[]).map((m) => <Chip key={m} label={m} on={m === mode} onPress={() => setMode(m)} />)}
+				</View>
 			</View>
 
-			<Section title="Color tokens">
+			<Section title={`palette · ${scheme}`}>
 				<View className="flex-row flex-wrap gap-3">
-					{Object.entries(themes[themeScheme]).map(([name, value]) => (
-						<View key={name} className="w-36">
-							<View className="h-12 rounded-lg border border-outlineVariant" style={{ backgroundColor: String(value) }} />
-							<ThemeText className="text-xs text-onSurfaceVariant mt-1" numberOfLines={1}>{name.replace("--color-", "")}</ThemeText>
+					{(Object.keys(PALETTES.dark) as (keyof typeof C)[]).map((k) => (
+						<View key={k} style={{ width: 120 }}>
+							<View style={{ height: 48, borderRadius: 12, backgroundColor: C[k], borderWidth: 1, borderColor: C.line }} />
+							<Text style={t("medium", 12, C.soft, { textTransform: "none", marginTop: 4 })}>{k}</Text>
+							<Text style={t("regular", 11, C.muted, { textTransform: "none" })}>{C[k]}</Text>
 						</View>
 					))}
 				</View>
 			</Section>
 
-			<Section title="Type">
-				<ThemeText className="text-3xl font-semibold text-onBackground">Your manga, your notes.</ThemeText>
-				<ThemeText className="text-xl font-semibold text-onBackground mt-2">Section heading</ThemeText>
-				<ThemeText className="text-base text-onBackground mt-2">Body text. {notes[0].text}</ThemeText>
-				<ThemeText className="text-sm text-onSurfaceVariant mt-2">Secondary text · Ch. 12–14 · 3 days ago</ThemeText>
+			<Section title="type">
+				<Wordmark size={40} />
+				<Highlight size={34}>your manga, your notes</Highlight>
+				<Text style={t("xbold", 30, C.text, { letterSpacing: -0.8 })}>page title.</Text>
+				<Text style={t("bold", 18, C.text)}>section heading</Text>
+				<Text style={t("regular", 16, C.soft, { lineHeight: 24 })}>body text, soft. everything in the interface is lowercase.</Text>
+				<Text style={t("regular", 14, C.muted)}>muted text for hints and counts</Text>
+				<Text style={t("semibold", 15, C.accentInk)}>accent text (links, small highlights)</Text>
+				<Text style={t("regular", 14, C.error)}>error text</Text>
 			</Section>
 
-			<Section title="Buttons">
+			<Section title="buttons">
 				<View className="flex-row flex-wrap gap-3 items-center">
-					<ThemeButton mode="contained">contained</ThemeButton>
-					<ThemeButton mode="contained-tonal">tonal</ThemeButton>
-					<ThemeButton mode="outlined">outlined</ThemeButton>
-					<ThemeButton mode="text">text</ThemeButton>
-					<ThemeButton mode="contained" disabled>disabled</ThemeButton>
+					<Button label="default" onPress={() => {}} />
+					<Button label="primary" icon="plus" bg={C.accent} fg={C.dark} onPress={() => {}} />
+					<Button label="secondary" bg={C.panel2} fg={C.text} onPress={() => {}} />
+					<Button label="delete" icon="trash-2" bg={C.error} fg={C.onError} onPress={() => {}} />
+					<Button label="loading" loading onPress={() => {}} />
+					<Button label="disabled" disabled bg={C.accent} fg={C.dark} onPress={() => {}} />
+					<Button label="large" size="lg" icon="edit-3" onPress={() => {}} />
 				</View>
 			</Section>
 
-			<Section title="Tags">
-				<View className="flex-row flex-wrap gap-2">
-					{["theme", "quote", "favorite", "character", "arc"].map((t) => (
-						<ThemeBadge key={t} labelForColor={t} className="border-2 p-1! border-outlineVariant">{t}</ThemeBadge>
-					))}
+			<Section title="chips and pills">
+				<View className="flex-row flex-wrap gap-2 items-center">
+					<Chip label="all" on />
+					<Chip label="favorites" />
+					<Chip label="re-read" />
+					<Text style={[t("bold", 13, C.dark), { backgroundColor: C.accent, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, overflow: "hidden" }]}>ch. 12–14</Text>
+					<Text style={[t("medium", 12, C.soft), { borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }]}>#quote</Text>
+					<Avatar name="ria" size={36} />
 				</View>
 			</Section>
 
-			<Section title="Search">
-				<ThemeSearchbar value={search} onChangeText={setSearch} placeholder="Search manga or notes" />
-				<View className="h-3" />
-				<ThemeSearchbar value="frieren" placeholder="Search" loading />
-			</Section>
-
-			<Section title="Manga card">
-				<View className="flex-row gap-4">
-					<View className="w-48"><MangaCard item={SAMPLE_MANGA} allCustomLists={lists} /></View>
-					<View className="w-48"><MangaCard item={{ ...SAMPLE_MANGA, id: "0", title: { english: "", userPreferred: "A very long title that should wrap or truncate gracefully" }, coverImage: { large: "", medium: "" } }} allCustomLists={lists} /></View>
+			<Section title="cover cards">
+				<View className="flex-row flex-wrap gap-5">
+					<CoverCard manga={SAMPLE_MANGA} width={150} isFavorite={fav} onOpen={() => {}} onToggleFavorite={() => setFav(!fav)} onMore={() => {}} />
+					<CoverSkeleton width={150} />
 				</View>
 			</Section>
 
-			<Section title="Note cards">
-				<View className="gap-3">
-					{notes.slice(0, 3).map((n) => <NotePreviewCard key={n.id} note={n} />)}
-				</View>
+			<Section title="note cards">
+				{notes.map((n) => <NoteCard key={n.id} note={n} onOpen={() => {}} onEdit={() => {}} query="time" />)}
 			</Section>
+
+			<Section title="sheet, toasts, banner">
+				<View className="flex-row flex-wrap gap-3">
+					<Button label="open sheet" icon="layers" bg={C.panel2} fg={C.text} onPress={() => setSheet(true)} />
+					<Button label="success toast" bg={C.panel2} fg={C.text} onPress={() => Toast.show({ type: "success", text1: "note saved" })} />
+					<Button label="error toast" bg={C.panel2} fg={C.text} onPress={() => Toast.show({ type: "error", text1: "couldn't save the note" })} />
+					<Button label="loading toast" bg={C.panel2} fg={C.text} onPress={() => Toast.show({ type: "loading", text1: "booting up the server…", visibilityTime: 2000 })} />
+				</View>
+				<WakingBanner />
+			</Section>
+
+			<Sheet visible={sheet} onClose={() => setSheet(false)} title="a sheet">
+				<View className="gap-3" style={{ paddingHorizontal: 18, paddingBottom: 16 }}>
+					<Text style={t("regular", 15, C.soft, { lineHeight: 22 })}>slides up on phones, a centred card on wide screens.</Text>
+					<Pressable onPress={() => setSheet(false)} className="flex-row items-center gap-2 self-start">
+						<Feather name="check" size={16} color={C.accentInk} />
+						<Text style={t("semibold", 15, C.text)}>done</Text>
+					</Pressable>
+				</View>
+			</Sheet>
 		</ScrollView>
 	);
 }
