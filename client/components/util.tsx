@@ -1,21 +1,41 @@
-import api from '@/services/AxiosInstance';
-import { jwtDecode } from "jwt-decode";
+import api from "@/services/AxiosInstance";
 
-export const getUserIdFromToken = (accessToken: string) : number | null => 
+/** Safe file name for uploads: ASCII only, no spaces. */
+export const sanitizeFilename = (name: string) =>
+	name
+		.normalize("NFD") // split letters from their accents
+		.replace(/[̀-ͯ]/g, "") // drop the accents
+		.replace(/[^\x00-\x7F]/g, "_") // other non-ASCII → _
+		.replace(/\s+/g, "_");
+
+export const blobToBase64 = (blob: Blob): Promise<string | ArrayBuffer | null> =>
+	new Promise((resolve, reject) =>
+	{
+		const reader = new FileReader();
+		reader.onloadend = () => resolve(reader.result);
+		reader.onerror = reject;
+		reader.readAsDataURL(blob);
+	});
+
+/** A note image as a data URL, plus the text read from it (sent in the X-OCR-Text header). */
+export const getImageBase64WithOcr = async (imageId: string): Promise<{ image: string; ocrText: string }> =>
 {
-	if (accessToken.length === 0) return null
-	const decodedToken: any = jwtDecode(accessToken);
-	const userId: number = decodedToken.sub;
-	return userId;
-}
-
-export const sanitizeFilename = (name: string) => {
-	return name
-		.normalize("NFD") // Decompose combined characters
-		.replace(/[\u0300-\u036f]/g, "") // Remove accent marks
-		.replace(/[^\x00-\x7F]/g, "_")   // Replace any non-ASCII character with an underscore
-		.replace(/\s+/g, "_");          // Replace spaces with underscores
+	try
+	{
+		const res = await api.get(`/images/${imageId}`, { responseType: "blob" });
+		const headers: any = res?.headers;
+		const encodedOcr: string | undefined = headers?.get?.("X-OCR-Text");
+		const ocrText = encodedOcr ? decodeURIComponent(encodedOcr) : "";
+		const image = await blobToBase64(res?.data);
+		return { image: typeof image === "string" ? image : "", ocrText };
+	}
+	catch
+	{
+		return { image: "", ocrText: "" };
+	}
 };
+
+// ---------- 1.0 helpers, still used by the old screens; removed once the last of them is replaced ----------
 
 export const hexToRgba = (hex: string, alpha = 1) => 
 {
@@ -43,17 +63,6 @@ export const formatData = (data: any[], numColumns: number) =>
 	return copyData;
 };
 
-export const blobToBase64 = (blob: Blob) : Promise<string | ArrayBuffer | null> => 
-{
-	return new Promise((resolve, reject) => 
-	{
-		const reader = new FileReader()
-		reader.onloadend = () => resolve(reader.result)
-		reader.onerror = reject
-		reader.readAsDataURL(blob)
-	})
-};
-
 export const getImageBase64 = async (imageId: string) : Promise<string> => 
 {
 	try
@@ -69,36 +78,5 @@ export const getImageBase64 = async (imageId: string) : Promise<string> =>
 	catch
 	{
 		return ""
-	}
-}
-
-export const getImageBase64WithOcr = async (imageId: string) : Promise<{image: string, ocrText: string}> => 
-{
-	try
-	{
-		const data = (await api.get(`/images/${imageId}`, {
-			responseType: 'blob',
-		}))
-		const blob = data?.data
-		// headers type can vary; safely access possible get method or direct header fields
-		const headers: any = data?.headers;
-		let encodedOcr: string | undefined;
-		if (headers)
-		{
-			encodedOcr = headers.get('X-OCR-Text');
-		}
-		let ocrText = "";
-		if (encodedOcr)
-		{
-			ocrText = decodeURIComponent(encodedOcr);
-		}
-		const imageBase64 = await blobToBase64(blob)
-		if (imageBase64 instanceof ArrayBuffer) return {image: "", ocrText: ocrText}
-		if (imageBase64 === null) return { image: "", ocrText: ocrText }
-		else return { image: imageBase64, ocrText: ocrText }
-	}
-	catch
-	{
-		return { image: "", ocrText: "" }
 	}
 }
