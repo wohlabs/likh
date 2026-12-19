@@ -876,6 +876,21 @@ Ria: no commits tonight, keep everything local.
 - Checked at 1280: closing the ⋯ sheet keeps the manga title until it's gone, reopening another manga shows that one, row lights up with the pointer over the heart.
 - Committed and pushed everything since f8acb32 to feature/ui (note viewer images, note form images row + image drafts, edit/new list sheets, filling a list, these fixes).
 
+### 2026-12-19 · you page: counts + stats in one line (uncommitted, feature/ui)
+- The "your stats" card row is gone; under your name it now reads "8 manga · 3 lists · full stats →", where "full stats →" goes to /app/analytics (turns yellow on hover).
+- The picture and the name still open edit profile (now two pressables, the picture carries the screen-reader label); the counts line is no longer inside the edit button.
+- Checked at 1280 and 390: line renders on one row, full stats opens the stats page, the name opens edit profile on phone.
+
+### 2026-12-19 · glass switch removed (uncommitted, feature/ui)
+- Ria agreed the "glass effects" switch wasn't needed. Removed it from the You page (18+ is the last row now) and the glass setting from ThemeContext: glass is now on wherever the device can draw it, and off when the device asks for less transparency (iOS setting / prefers-reduced-transparency). Note it was off by default before, so this turns glass on for everyone. Old `likh_glass` local value is cleared. The dev `?glass=0/1` preview and the compare page's solid-vs-glass tab stay.
+- Server change d5e49de (glass field + settings route) reverted in the working tree; server tsc passes.
+- Correction to what I told Ria: feature/ui is still not server-free; it already carries earlier approved server work vs main (analytics, waitlist, users routes incl. theme/avatar, anilist + notes fixes). Only the glass bit is undone.
+- Checked at 1280: library bars still draw glass (2 blurred layers), You page has no glass row.
+
+### 2026-12-19 · commit + split planning
+- Committed and pushed the You page counts line and the glass switch removal (incl. reverting d5e49de's server bits) to feature/ui.
+- Ria wants feature/ui / PR #83 split into smaller reviewable PRs; drafted a split by issue (see chat). #84 (note drafts) needs no server change: drafts live on the device (AsyncStorage).
+
 ---
 
 ## Next

@@ -9,7 +9,6 @@ import { Avatar, FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/compo
 import EditProfileSheet from "@/components/you/EditProfileSheet";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
-import { GLASS_SUPPORTED } from "@/components/glassSupport";
 import { ThemeMode, useTheme } from "@/context/ThemeContext";
 import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
@@ -50,34 +49,32 @@ function Profile({ wide }: { wide: boolean })
 	const { username, avatar } = useContext(AuthContext);
 	const { libraryIds, customLists, loading } = useLibrary();
 	const [editing, setEditing] = useState(false);
-	const counts = loading ? " " : `${libraryIds.length} manga · ${customLists.length} ${customLists.length === 1 ? "list" : "lists"}`;
+	const counts = `${libraryIds.length} manga · ${customLists.length} ${customLists.length === 1 ? "list" : "lists"}`;
 
 	return (
 		<View
 			className="rounded-3xl"
 			style={{ width: wide ? 300 : "100%", backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: wide ? 26 : 18, gap: wide ? 22 : 16 }}
 		>
-			{/* picture and name together open edit profile */}
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel={`edit profile, ${username ?? "you"}`}
-				onPress={() => setEditing(true)}
-				className="hover:opacity-90 active:opacity-80"
-				style={{ flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "center", gap: wide ? 16 : 14 }}
-			>
-				<View>
+			{/* picture and name open edit profile; under the name, your counts and the way to your stats */}
+			<View style={{ flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "center", gap: wide ? 16 : 14 }}>
+				<Pressable accessibilityRole="button" accessibilityLabel={`edit profile, ${username ?? "you"}`} onPress={() => setEditing(true)} className="hover:opacity-90 active:opacity-80">
 					<Avatar name={username} imageId={avatar} size={wide ? 84 : 58} />
 					<View className="absolute items-center justify-center rounded-full" style={{ right: -2, bottom: -2, width: wide ? 28 : 22, height: wide ? 28 : 22, backgroundColor: C.text, borderWidth: 2, borderColor: C.panel }}>
 						<Feather name="edit-2" size={wide ? 12 : 10} color={C.onText} />
 					</View>
-				</View>
+				</Pressable>
 				<View style={{ flex: wide ? undefined : 1, gap: 3, minWidth: 0 }}>
-					<Text numberOfLines={1} style={t("xbold", wide ? 30 : 24, C.text, { letterSpacing: -0.8 })}>{username ?? "you"}</Text>
-					<Text style={t("medium", 14, C.muted)}>{counts}</Text>
+					{/* the name opens the same sheet; the picture already says so to screen readers */}
+					<Pressable onPress={() => setEditing(true)} accessible={false} focusable={false} className="hover:opacity-90 active:opacity-80" style={{ alignSelf: "flex-start", maxWidth: "100%" }}>
+						<Text numberOfLines={1} style={t("xbold", wide ? 30 : 24, C.text, { letterSpacing: -0.8 })}>{username ?? "you"}</Text>
+					</Pressable>
+					<View className="flex-row items-center flex-wrap" style={{ columnGap: 6 }}>
+						{!loading && <Text style={t("medium", 14, C.muted)}>{counts} ·</Text>}
+						<StatsLink onPress={() => router.push("/app/analytics")} />
+					</View>
 				</View>
-			</Pressable>
-
-			<CardButton icon="bar-chart-2" label="your stats" onPress={() => router.push("/app/analytics")} arrow />
+			</View>
 
 			{/* on desktop, log out closes the profile column */}
 			{wide && <View style={{ flex: 1, justifyContent: "flex-end" }}><LogOut /></View>}
@@ -87,20 +84,16 @@ function Profile({ wide }: { wide: boolean })
 	);
 }
 
-function CardButton({ icon, label, onPress, arrow }: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void; arrow?: boolean })
+// "full stats →" after your counts: muted like them, yellow on hover
+function StatsLink({ onPress }: { onPress: () => void })
 {
+	const [hovered, setHovered] = useState(false);
+	const fg = hovered ? C.accentInk : C.soft;
 	return (
-		<Pressable
-			accessibilityRole={arrow ? "link" : "button"}
-			onPress={onPress}
-			className="flex-row items-center justify-between rounded-2xl hover:bg-[var(--c-panel2)] active:opacity-80"
-			style={{ gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: C.line }}
-		>
-			<View className="flex-row items-center" style={{ gap: 10 }}>
-				<Feather name={icon} size={17} color={C.soft} />
-				<Text style={t("semibold", 15, C.text)}>{label}</Text>
-			</View>
-			{arrow && <Feather name="arrow-right" size={16} color={C.muted} />}
+		<Pressable accessibilityRole="link" accessibilityLabel="your full stats" onPress={onPress} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} hitSlop={6}
+			className="flex-row items-center active:opacity-70" style={{ gap: 3 }}>
+			<Text style={t("semibold", 14, fg)}>full stats</Text>
+			<Feather name="arrow-right" size={14} color={fg} />
 		</Pressable>
 	);
 }
@@ -135,7 +128,6 @@ function Settings()
 			<AnilistRow />
 			<Divider />
 			<ThemeRow />
-			{GLASS_SUPPORTED && <><Divider /><GlassRow /></>}
 			<Divider />
 			<AdultRow />
 		</View>
@@ -261,29 +253,6 @@ function Preview({ scheme, tiles = 3 }: { scheme: Scheme; tiles?: number })
 				))}
 			</View>
 		</View>
-	);
-}
-
-/** Glass on/off. Saved to the account like the theme; shown only where glass can be drawn. */
-function GlassRow()
-{
-	const { glass, glassOn, setGlass } = useTheme();
-	const held = glass && !glassOn; // on, but the device asks for less transparency
-	return (
-		<SettingRow
-			title="glass effects"
-			sub={held ? "off while your device asks for less transparency" : "see-through bars and search"}
-			right={(
-				<Switch
-					accessibilityLabel="glass effects: see-through bars and search"
-					value={glass}
-					onValueChange={setGlass}
-					trackColor={{ false: C.lineStrong, true: C.accent }}
-					thumbColor={C.text}
-					{...{ activeThumbColor: C.dark }}
-				/>
-			)}
-		/>
 	);
 }
 
