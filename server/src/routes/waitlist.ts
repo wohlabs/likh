@@ -2,6 +2,7 @@
 // "website" field people never fill), limits how often one address can post, and never says
 // whether an email was already on the list.
 import express, { Request, Response, Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { WaitlistEntry } from '../models/waitlist.model';
 import { getErrorMessage } from '../Utility';
 
@@ -13,18 +14,13 @@ const READS = ["a little", "weekly", "daily"];
 const TRACKERS = ["anilist", "myanimelist", "notes app", "spreadsheet", "nothing", "other"];
 
 // at most 5 posts per address per 10 minutes (kept in memory: resets on restart, enough for a form)
-const WINDOW = 10 * 60 * 1000;
-const LIMIT = 5;
-const hits = new Map<string, number[]>();
-function tooMany(ip: string): boolean
-{
-	const now = Date.now();
-	const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW);
-	recent.push(now);
-	hits.set(ip, recent);
-	if (hits.size > 5000) hits.clear(); // never let the map grow without bound
-	return recent.length > LIMIT;
-}
+const limiter = rateLimit({
+	windowMs: 10 * 60 * 1000,
+	limit: 5,
+	standardHeaders: true,
+	legacyHeaders: false,
+	message: { error: 'Too many tries. Please wait a few minutes.' },
+});
 
 function clean(value: unknown, max: number): string | undefined
 {
@@ -33,10 +29,8 @@ function clean(value: unknown, max: number): string | undefined
 	return v.length ? v : undefined;
 }
 
-router.post('/', async (req: Request, res: Response) =>
+router.post('/', limiter, async (req: Request, res: Response) =>
 {
-	if (tooMany(req.ip ?? 'unknown')) return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' });
-
 	const body = req.body ?? {};
 	if (clean(body.website, 200)) return res.status(201).json({ ok: true }); // a bot filled the hidden field: pretend it worked
 

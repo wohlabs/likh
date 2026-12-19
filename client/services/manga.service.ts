@@ -4,42 +4,6 @@ import { IMangaNotes, INoteEntry } from "@/types/INotes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ServiceResult } from "./IServiceResult";
 
-export const MANGA_SEARCH_QUERY = `
-query ($search: String, $page: Int, $perPage: Int) {
-	Page (page: $page, perPage: $perPage) {
-		media (search: $search, type: MANGA) {
-			id
-			title {
-				userPreferred
-				english
-			}
-			coverImage {
-				large
-				medium
-			}
-		}
-	}
-}
-`
-
-const MANGA_SEARCH_TREND_QUERY = `
-	query {
-		Page(page: 1, perPage: 10) {
-			media(type: MANGA) {
-				id
-				title {
-					userPreferred
-					english
-				}
-				coverImage {
-					large
-					medium
-				}
-			}
-		}
-	}
-`;
-
 const LIBRARY_MANGA_QUERY = `
 	query ($ids: [Int], $page: Int){
 		Page(page: $page, perPage: 50) {
@@ -142,21 +106,6 @@ export const getMangaDetails = async (mangaId: string, anilist_token?: string) :
 	catch
 	{
 		return undefined;
-	}
-}
-
-export const searchMangaByString = async (searchString: string, page: number = 1, perPage: number = 25): Promise<ServiceResult<MangaProps[]>> =>
-{
-	try
-	{
-		const result = await api.post('/anilist', {
-			query: searchString.length > 0 ? MANGA_SEARCH_QUERY : MANGA_SEARCH_TREND_QUERY,
-			variables: {search: searchString, page, perPage} });
-		return {success: true as const, data: result.data.data.Page.media};
-	}
-	catch (err: any)
-	{
-		return {success: false as const, error: err.response?.data?.error || "Could not search manga"};
 	}
 }
 

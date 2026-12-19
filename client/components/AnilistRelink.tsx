@@ -13,7 +13,6 @@ import { AppState, Image, Platform, Pressable, Text, View } from "react-native";
 import Toast from "react-native-toast-message";
 
 const ANILIST_CLIENT_ID = process.env.EXPO_PUBLIC_ANILIST_CLIENT_ID ?? 30897;
-console.log(ANILIST_CLIENT_ID)
 const SNOOZE_KEY = "anilist_relink_snoozed_until";
 const SNOOZE_MS = 24 * 60 * 60 * 1000; // "not now" = ask again tomorrow
 export const RELINK_TOAST = "anilistRelink";
