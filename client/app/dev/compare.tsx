@@ -1,5 +1,6 @@
-// Dev-only: versions of a page side by side (web). Pages: a manga page (main vs this branch),
+// Dev-only: versions of a page side by side (web). Pages: a manga page and lists (main vs this branch),
 // and solid vs glass bars.
+// Lists: main's lists page next to the 2.0 library; add &list=<list id> for one list on both sides.
 // The manga page shows "teacher" (anilist 35616) unless the url says another: /dev/compare?page=manga&manga=30642
 // Each version loads in its own frame at a real desktop or phone width, scaled to fit,
 // so its layout behaves exactly as it would on that screen.
@@ -29,6 +30,13 @@ const PAGES: Record<string, { label: string; versions: Version[] }> = {
 		versions: [
 			{ key: "a", title: "A · main (live today)", note: "header with dropdowns, inline add-a-note box", src: `${MAIN_URL}/app/manga/{manga}` },
 			{ key: "b", title: "B · likh 2.0", note: "actions under the title, about card, new note button", src: "/app/manga/{manga}" },
+		],
+	},
+	lists: {
+		label: "lists",
+		versions: [
+			{ key: "a", title: "A · main (live today)", note: "its own lists page; a list's page has the description and a trash icon per manga", src: `${MAIN_URL}/app/custom-lists{listA}` },
+			{ key: "b", title: "B · likh 2.0", note: "lists are chips in the library; edit details, + add to list, ⋯ on a cover", src: "/app{listB}" },
 		],
 	},
 	glass: {
@@ -72,14 +80,18 @@ function Frame({ src, device, columnWidth, height }: { src: string; device: Devi
 export default function Compare()
 {
 	const { width, height } = useWindowDimensions();
-	const params = useLocalSearchParams<{ page?: string; device?: string; manga?: string }>();
+	const params = useLocalSearchParams<{ page?: string; device?: string; manga?: string; list?: string }>();
 	const page = params.page && PAGES[params.page] ? params.page : "manga";
 	const device: Device = params.device === "phone" ? "phone" : "desktop";
 
 	if (!__DEV__ || Platform.OS !== "web") return <Redirect href="/" />;
 
 	const mangaId = params.manga && /^\d+$/.test(params.manga) ? params.manga : DEFAULT_MANGA;
-	const versions = PAGES[page].versions.map((v) => ({ ...v, src: v.src.replace("{manga}", mangaId) }));
+	const listId = params.list && /^[a-z0-9]+$/i.test(params.list) ? params.list : "";
+	const versions = PAGES[page].versions.map((v) => ({
+		...v,
+		src: v.src.replace("{manga}", mangaId).replace("{listA}", listId ? `/${listId}` : "").replace("{listB}", listId ? `?list=${listId}` : ""),
+	}));
 	const gap = 16;
 	const columnWidth = Math.max(device === "phone" ? 300 : 420, (width - gap * (versions.length + 1)) / versions.length);
 	const frameHeight = height - 100;
