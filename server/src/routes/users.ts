@@ -255,7 +255,7 @@ router.get(`/me/settings`, AuthenticateMiddleware, async (req: Request, res: Res
 		{
 			throw Error("User not found")
 		}
-		return res.status(200).json({allowsAdultContent: user?.allowsAdultContent, theme: user?.theme ?? null})
+		return res.status(200).json({allowsAdultContent: user?.allowsAdultContent, theme: user?.theme ?? null, glass: user?.glass ?? null})
 	}
 	catch
 	{
@@ -279,11 +279,12 @@ router.put(`/me/settings`, AuthenticateMiddleware, async (req: Request, res: Res
 			throw Error("User not found")
 		}
 		// change only what was sent, so saving the theme doesn't reset the adult-content setting (and back)
-		const { allowsAdultContent, theme } = req.body ?? {}
+		const { allowsAdultContent, theme, glass } = req.body ?? {}
 		if (typeof allowsAdultContent === "boolean") user.allowsAdultContent = allowsAdultContent
+		if (typeof glass === "boolean") user.glass = glass
 		if (theme === "dark" || theme === "light" || theme === "system") user.theme = theme
 		await user.save()
-		return res.status(200).json({allowsAdultContent: user.allowsAdultContent, theme: user.theme ?? null})
+		return res.status(200).json({allowsAdultContent: user.allowsAdultContent, theme: user.theme ?? null, glass: user.glass ?? null})
 	}
 	catch
 	{
