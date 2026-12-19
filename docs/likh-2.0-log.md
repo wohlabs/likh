@@ -928,6 +928,9 @@ Ria: no commits tonight, keep everything local.
 - `client/.gitignore`: added `env.development.local` (the undotted copy) so it can't be committed.
 - added to #89 (gitignore) and #93 (search), merged up the stack.
 
+### ignore env.production (2026-12-19)
+- `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
+
 ---
 
 ## Next
