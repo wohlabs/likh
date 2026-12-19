@@ -911,6 +911,13 @@ Ria: no commits tonight, keep everything local.
 - The server still only blocks sign-up with SIGNUPS_CLOSED=true (not in server/.env). Ria: keep the server as is for now. App-only change, so #87 is unchanged; added to #92 and carried into #93 so the stack still matches feature/ui.
 - Checked on the real-server app (8081) at 1280 and 390.
 
+### 2026-12-19 · search tiles: + on the cover, lists compare
+- Search page manga tiles: title is one line ending in "…" (was up to 2 lines, so long titles pushed their add button below the others). Checked on phone in mock mode with "frieren": buttons line up. Mock search skips 18+ titles.
+- Ria asked about putting add on the artwork instead; recommended a corner + on the cover rather than tap-the-cover-to-add. Ria: yes, and keep two lines.
+- Search tiles now: the cover opens the manga, a round yellow + in the cover's top-right corner adds it (turns into a ✓ once it's in your library), titles back to two lines and always take room for two so tiles line up. Checked on phone in mock mode: + adds and becomes ✓, cover still opens the manga.
+- /dev/compare got a "lists" tab: main's lists page (port 8083) next to the 2.0 library; &list=<id> shows one list on both sides.
+- Ria's `client/env.development.local` (API at localhost, AniList client id) wasn't being read: Expo loads `.env.development.local`. Copied it to the dotted name (git-ignored); the undotted file is not ignored, so careful not to commit it.
+
 ---
 
 ## Next
