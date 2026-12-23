@@ -176,7 +176,7 @@ export default function Library()
 							) : (
 								<View className="flex-row flex-wrap" style={{ columnGap: gap, rowGap: gap + 8 }}>
 									{ids.map((id) => showRecent
-										? <View key={id} style={{ gap: 8 }}>{card(id, gridCard)}<RecentCaption r={recent.info[id]} /></View>
+										? <View key={id} style={{ gap: 8 }}>{card(id, gridCard)}<RecentCaption info={recent.info[id]} /></View>
 										: card(id, gridCard))}
 								</View>
 							)}
@@ -221,13 +221,13 @@ export default function Library()
 }
 
 // "ch. 41 · 2d ago" under a cover or a row in "recent"
-function RecentCaption({ r }: { r?: RecentInfo })
+function RecentCaption({ info }: { info?: RecentInfo })
 {
-	if (!r) return null;
+	if (!info) return null;
 	return (
 		<View className="flex-row items-center gap-1.5">
 			<Feather name="clock" size={12} color={C.muted} />
-			<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(r)}</Text>
+			<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(info)}</Text>
 		</View>
 	);
 }
@@ -371,7 +371,7 @@ function ListRow({ manga, first, favorite, lists, recent, onOpen, onToggleFavori
 				<Image source={{ uri: manga.coverImage?.large }} style={{ width: 46, height: 64, borderRadius: 8, backgroundColor: C.panel2 }} />
 				<View style={{ flex: 1, gap: 6 }}>
 					<Text numberOfLines={1} style={t("semibold", 16, C.text)}>{title}</Text>
-					{recent && <RecentCaption r={recent} />}
+					{recent && <RecentCaption info={recent} />}
 					{lists.length > 0 && (
 						<View className="flex-row flex-wrap" style={{ gap: 6 }}>
 							{lists.map((l) => (
