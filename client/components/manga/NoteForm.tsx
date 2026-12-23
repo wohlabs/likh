@@ -4,6 +4,7 @@
 // Closing never asks: words, chapters, tags and images are all kept as a draft on this device.
 // Text in new images is read on-device (tesseract) so notes can be searched by it.
 import { Button, C, F, t } from "@/components/brand";
+import { markRecentStale } from "@/components/library/useRecent";
 import { Dropdown } from "@/components/Dropdown";
 import { CloseButton } from "@/components/Sheet";
 import { sanitizeFilename } from "@/components/util";
@@ -333,6 +334,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 			});
 			if (!res.ok) throw new Error(`status ${res.status}`);
 			await AsyncStorage.multiRemove([draftKey, mediaKey]);
+			markRecentStale(); // "recent" in the library and search picks this note up
 			onSaved();
 		}
 		catch (err)
