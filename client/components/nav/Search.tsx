@@ -101,22 +101,12 @@ function SearchResults({ search, onGo, compact }: { search: LiveSearch; onGo: (h
 	const waiting = search.q.length >= MIN_SERVER_CHARS && !search.results;
 	const nothing = !!search.results && !search.libraryHits.length && !others.length && !notes.length && !lists.length;
 
+	// when search bar is empty and there are recent mangas, show a list of recent mangas
 	if (!search.q && search.recent.ids.length)
 	{
-		return (
-			<Section title="recent" onSeeAll={search.recent.ids.length > 5 ? () => onGo({ pathname: "/app", params: { list: "recent" } }) : undefined}>
-				{search.recent.ids.slice(0, 5).map((id) => search.manga[id] && (
-					<Row key={`r${id}`} label={`open ${titleOf(search.manga[id])}, ${recentCaption(search.recent.info[id])}`} onPress={() => onGo(`/app/manga/${id}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
-						<Cover uri={search.manga[id].coverImage?.large} />
-						<View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-							<Text numberOfLines={1} style={t("semibold", 15, C.text)}>{titleOf(search.manga[id])}</Text>
-							<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(search.recent.info[id])}</Text>
-						</View>
-					</Row>
-				))}
-			</Section>
-		);
+		return <RecentSection recent={search.recent} manga={search.manga} onGo={onGo} />;
 	}
+	// when search bar is empty and there are no recent mangas yet, show a simple text
 	if (!search.q)
 	{
 		return <Text style={[t("regular", 15, C.muted, { lineHeight: 22 }), { padding: 16 }]}>search your library, every manga out there, your notes and your lists.</Text>;
@@ -212,6 +202,24 @@ function SearchResults({ search, onGo, compact }: { search: LiveSearch; onGo: (h
 			{search.failed && <Text style={[t("regular", 14, C.error), { padding: 14 }]}>couldn&apos;t search everything right now. try again?</Text>}
 			{nothing && <Text style={[t("regular", 14, C.muted), { padding: 14 }]}>nothing found for “{search.q}”.</Text>}
 		</View>
+	);
+}
+
+// the first few manga you last wrote a note on, shown before you type
+function RecentSection({ recent, manga, onGo }: { recent: LiveSearch["recent"]; manga: LiveSearch["manga"]; onGo: (href: Href) => void })
+{
+	return (
+		<Section title="recent" onSeeAll={recent.ids.length > 5 ? () => onGo({ pathname: "/app", params: { list: "recent" } }) : undefined}>
+			{recent.ids.slice(0, 5).map((mangaId) => manga[mangaId] && (
+				<Row key={`r${mangaId}`} label={`open ${titleOf(manga[mangaId])}, ${recentCaption(recent.info[mangaId])}`} onPress={() => onGo(`/app/manga/${mangaId}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
+					<Cover uri={manga[mangaId].coverImage?.large} />
+					<View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+						<Text numberOfLines={1} style={t("semibold", 15, C.text)}>{titleOf(manga[mangaId])}</Text>
+						<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(recent.info[mangaId])}</Text>
+					</View>
+				</Row>
+			))}
+		</Section>
 	);
 }
 
