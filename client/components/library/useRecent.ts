@@ -6,7 +6,7 @@ import { AuthContext } from "@/context/AuthContext";
 import { getAnalytics } from "@/services/analytics.service";
 import { useCallback, useContext, useEffect, useState } from "react";
 
-export type RecentInfo = { ch: number; at: string; notes: number }; // ch: highest chapter noted, -1 if none
+export type RecentInfo = { chapter: number; at: string; notes: number }; // ch: highest chapter noted, -1 if none
 
 const FRESH_MS = 60_000;
 let cache: { user: string; at: number; info: Record<number, RecentInfo> } | null = null;
@@ -28,16 +28,16 @@ async function refresh(user: string)
 	loading = null;
 	if (!res.success || !res.data) return;
 	const info: Record<number, RecentInfo> = {};
-	for (const n of res.data.notes)
+	for (const note of res.data.notes)
 	{
-		const cur = info[n.mangaId];
-		const ch = Math.max(n.start ?? -1, n.end ?? -1); // -1: a note with no chapter
-		if (!cur) info[n.mangaId] = { ch, at: n.createdAt, notes: 1 };
+		const cur = info[note.mangaId];
+		const chapter = Math.max(note.start ?? -1, note.end ?? -1); // -1: a note with no chapter
+		if (!cur) info[note.mangaId] = { chapter: chapter, at: note.createdAt, notes: 1 };
 		else
 		{
 			cur.notes++;
-			if (n.createdAt > cur.at) cur.at = n.createdAt;
-			if (ch > cur.ch) cur.ch = ch;
+			if (note.createdAt > cur.at) cur.at = note.createdAt;
+			if (chapter > cur.chapter) cur.chapter = chapter;
 		}
 	}
 	cache = { user, at: Date.now(), info };
@@ -79,4 +79,4 @@ export function ago(iso: string)
 }
 
 /** "ch. 41 · 2d ago", or just "2d ago" when its notes have no chapter */
-export const recentCaption = (r?: RecentInfo) => (!r ? "" : r.ch >= 0 ? `ch. ${r.ch} · ${ago(r.at)}` : ago(r.at));
+export const recentCaption = (info?: RecentInfo) => (!info ? "" : info.chapter >= 0 ? `ch. ${info.chapter} · ${ago(info.at)}` : ago(info.at));
