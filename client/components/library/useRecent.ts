@@ -6,7 +6,10 @@ import { AuthContext } from "@/context/AuthContext";
 import { getAnalytics } from "@/services/analytics.service";
 import { useCallback, useContext, useEffect, useState } from "react";
 
-export type RecentInfo = { chapter: number; at: string; notes: number }; // ch: highest chapter noted, -1 if none
+export type RecentInfo = {
+	chapter: number; // highest chapter noted. if chapter == -1, there's no notes with chapter attached, aka "whole series"
+	at: string; // createdAt of the latest note; In ISO format
+};
 
 const FRESH_MS = 60_000;
 let cache: { user: string; at: number; info: Record<number, RecentInfo> } | null = null;
@@ -32,10 +35,9 @@ async function refresh(user: string)
 	{
 		const cur = info[note.mangaId];
 		const chapter = Math.max(note.start ?? -1, note.end ?? -1); // -1: a note with no chapter
-		if (!cur) info[note.mangaId] = { chapter: chapter, at: note.createdAt, notes: 1 };
+		if (!cur) info[note.mangaId] = { chapter: chapter, at: note.createdAt };
 		else
 		{
-			cur.notes++;
 			if (note.createdAt > cur.at) cur.at = note.createdAt;
 			if (chapter > cur.chapter) cur.chapter = chapter;
 		}
