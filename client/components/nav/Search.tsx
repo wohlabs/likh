@@ -90,43 +90,43 @@ function useLiveSearch()
 }
 type LiveSearch = ReturnType<typeof useLiveSearch>;
 
-function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href) => void; compact: boolean })
+function SearchResults({ search, onGo, compact }: { search: LiveSearch; onGo: (href: Href) => void; compact: boolean })
 {
-	const seeAll = (category: Category) => onGo({ pathname: "/app/search", params: { category, query: s.q } });
-	const libIds = new Set(s.libraryHits.map((m) => Number(m.id)));
+	const seeAll = (category: Category) => onGo({ pathname: "/app/search", params: { category, query: search.q } });
+	const libIds = new Set(search.libraryHits.map((m) => Number(m.id)));
 	// manga already shown under "in your library" don't need repeating
-	const others = (s.results?.manga ?? []).filter((m) => !libIds.has(m.id)).slice(0, 4);
-	const notes = (s.results?.notes ?? []).slice(0, 4);
-	const lists = (s.results?.lists ?? []).slice(0, 4);
-	const waiting = s.q.length >= MIN_SERVER_CHARS && !s.results;
-	const nothing = !!s.results && !s.libraryHits.length && !others.length && !notes.length && !lists.length;
+	const others = (search.results?.manga ?? []).filter((m) => !libIds.has(m.id)).slice(0, 4);
+	const notes = (search.results?.notes ?? []).slice(0, 4);
+	const lists = (search.results?.lists ?? []).slice(0, 4);
+	const waiting = search.q.length >= MIN_SERVER_CHARS && !search.results;
+	const nothing = !!search.results && !search.libraryHits.length && !others.length && !notes.length && !lists.length;
 
-	if (!s.q && s.recent.ids.length)
+	if (!search.q && search.recent.ids.length)
 	{
 		return (
-			<Section title="recent" onSeeAll={s.recent.ids.length > 5 ? () => onGo({ pathname: "/app", params: { list: "recent" } }) : undefined}>
-				{s.recent.ids.slice(0, 5).map((id) => s.manga[id] && (
-					<Row key={`r${id}`} label={`open ${titleOf(s.manga[id])}, ${recentCaption(s.recent.info[id])}`} onPress={() => onGo(`/app/manga/${id}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
-						<Cover uri={s.manga[id].coverImage?.large} />
+			<Section title="recent" onSeeAll={search.recent.ids.length > 5 ? () => onGo({ pathname: "/app", params: { list: "recent" } }) : undefined}>
+				{search.recent.ids.slice(0, 5).map((id) => search.manga[id] && (
+					<Row key={`r${id}`} label={`open ${titleOf(search.manga[id])}, ${recentCaption(search.recent.info[id])}`} onPress={() => onGo(`/app/manga/${id}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
+						<Cover uri={search.manga[id].coverImage?.large} />
 						<View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-							<Text numberOfLines={1} style={t("semibold", 15, C.text)}>{titleOf(s.manga[id])}</Text>
-							<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(s.recent.info[id])}</Text>
+							<Text numberOfLines={1} style={t("semibold", 15, C.text)}>{titleOf(search.manga[id])}</Text>
+							<Text numberOfLines={1} style={t("regular", 13, C.muted)}>{recentCaption(search.recent.info[id])}</Text>
 						</View>
 					</Row>
 				))}
 			</Section>
 		);
 	}
-	if (!s.q)
+	if (!search.q)
 	{
 		return <Text style={[t("regular", 15, C.muted, { lineHeight: 22 }), { padding: 16 }]}>search your library, every manga out there, your notes and your lists.</Text>;
 	}
 
 	return (
 		<View>
-			{s.libraryHits.length > 0 && (
+			{search.libraryHits.length > 0 && (
 				<Section title="in your library">
-					{s.libraryHits.map((m) => (
+					{search.libraryHits.map((m) => (
 						<Row key={`lib${m.id}`} label={`open ${titleOf(m)}`} onPress={() => onGo(`/app/manga/${m.id}`)} trailing={<Feather name="chevron-right" size={16} color={C.muted} />}>
 							<Cover uri={m.coverImage?.large} />
 							<Text numberOfLines={1} style={[t("semibold", 15, C.text), { flex: 1 }]}>{titleOf(m)}</Text>
@@ -139,7 +139,7 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 				<Section title="manga" onSeeAll={() => seeAll("manga")}>
 					{others.map((m) =>
 					{
-						const have = m.inLibrary || s.inLibrary(m.id);
+						const have = m.inLibrary || search.inLibrary(m.id);
 						return (
 							<Row
 								key={`m${m.id}`}
@@ -154,12 +154,12 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 									<Pressable
 										accessibilityRole="button"
 										accessibilityLabel={`add ${titleOf(m)} to library`}
-										onPress={() => s.add(m.id)}
-										disabled={s.adding[m.id]}
+										onPress={() => search.add(m.id)}
+										disabled={search.adding[m.id]}
 										className="flex-row items-center gap-1 rounded-full hover:opacity-90"
 										style={{ backgroundColor: C.accent, paddingHorizontal: 12, paddingVertical: compact ? 5 : 7 }}
 									>
-										{s.adding[m.id] ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={13} color={C.dark} />}
+										{search.adding[m.id] ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={13} color={C.dark} />}
 										<Text style={t("bold", 12, C.dark)}>add</Text>
 									</Pressable>
 								)}
@@ -206,11 +206,11 @@ function SearchResults({ s, onGo, compact }: { s: LiveSearch; onGo: (href: Href)
 			{waiting && (
 				<View className="flex-row items-center gap-2" style={{ padding: 14 }}>
 					<ActivityIndicator size="small" color={C.muted} />
-					<Text style={t("regular", 14, C.muted)}>{s.libraryHits.length ? "looking further…" : `searching for “${s.q}”…`}</Text>
+					<Text style={t("regular", 14, C.muted)}>{search.libraryHits.length ? "looking further…" : `searching for “${search.q}”…`}</Text>
 				</View>
 			)}
-			{s.failed && <Text style={[t("regular", 14, C.error), { padding: 14 }]}>couldn&apos;t search everything right now. try again?</Text>}
-			{nothing && <Text style={[t("regular", 14, C.muted), { padding: 14 }]}>nothing found for “{s.q}”.</Text>}
+			{search.failed && <Text style={[t("regular", 14, C.error), { padding: 14 }]}>couldn&apos;t search everything right now. try again?</Text>}
+			{nothing && <Text style={[t("regular", 14, C.muted), { padding: 14 }]}>nothing found for “{search.q}”.</Text>}
 		</View>
 	);
 }
@@ -326,7 +326,7 @@ export function TopBarSearch()
 						style={{ position: "absolute", top: 52, left: 0, right: 0, maxHeight: 540, borderRadius: 22, overflow: "hidden" }}
 					>
 						<ScrollView contentContainerStyle={{ padding: 8 }} keyboardShouldPersistTaps="handled">
-							<SearchResults s={s} onGo={go} compact />
+							<SearchResults search={s} onGo={go} compact />
 						</ScrollView>
 						{s.q.length >= MIN_SERVER_CHARS && <SeeAllBar q={s.q} onPress={seeAll} hint="enter ↵" />}
 					</Glass>
@@ -385,7 +385,7 @@ export function SearchSheet()
 				<SearchInput s={s} inputRef={inputRef} onSubmit={seeAll} onEscape={close} autoFocus big />
 			</View>
 			<ScrollView contentContainerStyle={{ paddingHorizontal: 6, paddingBottom: FLOATING_BAR_SPACE + (s.q.length >= MIN_SERVER_CHARS ? 52 : 0) }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-				<SearchResults s={s} onGo={go} compact={false} />
+				<SearchResults search={s} onGo={go} compact={false} />
 			</ScrollView>
 			{s.q.length >= MIN_SERVER_CHARS && (
 				// sits just above the floating tab bar
