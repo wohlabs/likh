@@ -4,32 +4,25 @@
 // screen; it's fetched again when it's over a minute old, after a note is saved or deleted, or for another user.
 import { AuthContext } from "@/context/AuthContext";
 import { getAnalytics } from "@/services/analytics.service";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { queryClient } from "@/services/queryClient";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useContext } from "react";
 
 export type RecentInfo = {
 	chapter: number; // highest chapter noted. if chapter == -1, there's no notes with chapter attached, aka "whole series"
 	at: string; // createdAt of the latest note; In ISO format
 };
 
-const FRESH_MS = 60_000;
-let cache: { user: string; at: number; info: Record<number, RecentInfo> } | null = null;
-let loading: string | null = null; // the user a fetch is running for
-const listeners = new Set<() => void>();
+const KEY = "recent";
 const NONE: Record<number, RecentInfo> = {};
 
 /** A note was saved or deleted: the next screen that asks fetches again. */
-export function markRecentStale()
-{
-	if (cache) cache.at = 0;
-}
+export const markRecentStale = () => queryClient.invalidateQueries({ queryKey: [KEY] });
 
-async function refresh(user: string)
+async function fetchRecent()
 {
-	if (loading === user) return;
-	loading = user;
 	const res = await getAnalytics();
-	loading = null;
-	if (!res.success || !res.data) return;
+	if (!res.success) throw new Error(res.error);
 	const info: Record<number, RecentInfo> = {};
 	for (const note of res.data.notes)
 	{
@@ -42,29 +35,25 @@ async function refresh(user: string)
 			if (chapter > cur.chapter) cur.chapter = chapter;
 		}
 	}
-	cache = { user, at: Date.now(), info };
-	listeners.forEach((l) => l());
+	return info;
 }
 
 export function useRecent(libraryIds: number[])
 {
 	const { username } = useContext(AuthContext);
-	const [, rerender] = useState(0);
-	useEffect(() =>
-	{
-		const l = () => rerender((n) => n + 1);
-		listeners.add(l);
-		return () => { listeners.delete(l); };
-	}, []);
+	const { data: info = NONE } = useQuery({
+		queryKey: [KEY, username],
+		queryFn: fetchRecent,
+		enabled: !!username,
+		staleTime: 60_000,
+	});
 
+	// fetch again only if it's gone stale: for screens that catch up when focused or opened
 	const reload = useCallback(() =>
 	{
-		if (!username) return;
-		if (!cache || cache.user !== username || Date.now() - cache.at > FRESH_MS) refresh(username);
+		queryClient.refetchQueries({ queryKey: [KEY, username], stale: true });
 	}, [username]);
-	useEffect(reload, [reload]);
 
-	const info = cache && cache.user === username ? cache.info : NONE;
 	const ids = libraryIds.filter((id) => info[id]).sort((a, b) => (info[b].at > info[a].at ? 1 : info[b].at < info[a].at ? -1 : 0));
 	return { ids, info, reload };
 }
