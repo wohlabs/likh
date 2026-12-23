@@ -15,6 +15,7 @@ export type RecentInfo = {
 
 const KEY = "recent";
 const NONE: Record<number, RecentInfo> = {};
+const time = (iso: string) => new Date(iso).getTime();
 
 /** A note was saved or deleted: the next screen that asks fetches again. */
 export const markRecentStale = () => queryClient.invalidateQueries({ queryKey: [KEY] });
@@ -31,7 +32,7 @@ async function fetchRecent()
 		if (!cur) info[note.mangaId] = { chapter: chapter, at: note.createdAt };
 		else
 		{
-			if (note.createdAt > cur.at) cur.at = note.createdAt;
+			if (time(note.createdAt) > time(cur.at)) cur.at = note.createdAt;
 			if (chapter > cur.chapter) cur.chapter = chapter;
 		}
 	}
@@ -54,7 +55,9 @@ export function useRecent(libraryIds: number[])
 		queryClient.refetchQueries({ queryKey: [KEY, username], stale: true });
 	}, [username]);
 
-	const ids = libraryIds.filter((id) => info[id]).sort((a, b) => (info[b].at > info[a].at ? 1 : info[b].at < info[a].at ? -1 : 0));
+	// library manga that have a note, newest note first
+	const ids = libraryIds.filter((id) => info[id])
+						  .sort((a, b) => time(info[b].at) - time(info[a].at));
 	return { ids, info, reload };
 }
 
