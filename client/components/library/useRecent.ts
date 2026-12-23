@@ -27,13 +27,16 @@ async function fetchRecent()
 	const info: Record<number, RecentInfo> = {};
 	for (const note of res.data.notes)
 	{
-		const cur = info[note.mangaId];
+		const curr = info[note.mangaId];
 		const chapter = Math.max(note.start ?? -1, note.end ?? -1); // -1: a note with no chapter
-		if (!cur) info[note.mangaId] = { chapter: chapter, at: note.createdAt };
+		if (!curr)
+		{
+			info[note.mangaId] = { chapter: chapter, at: note.createdAt };
+		}
 		else
 		{
-			if (time(note.createdAt) > time(cur.at)) cur.at = note.createdAt;
-			if (chapter > cur.chapter) cur.chapter = chapter;
+			if (time(note.createdAt) > time(curr.at)) curr.at = note.createdAt;
+			if (chapter > curr.chapter) curr.chapter = chapter;
 		}
 	}
 	return info;
