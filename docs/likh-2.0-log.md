@@ -938,6 +938,27 @@ Ria: no commits tonight, keep everything local.
 - library title: 26px below 360 wide and wraps to 2 lines instead of truncating ("ria's libr…" at 320).
 - checked in mock mode at 320/390/768 (touch): 153 taps inside the rings reach the right control, no page errors; also captured the real note viewer, shelves view and ⋯ sheet, which the first sweep missed.
 - waitlist hero: the whole "private beta · have an account? log in" line is now one link, 44px tall, text 14→16px, with "log in" kept on one line. checked at 320 and 390: tapping the plain text opens log in.
+### top bar: avatar only (ui/avatar-only from feature/ui, uncommitted)
+- the top-right "You" button shows just your picture, now 40px (was 30), with no name and no outlined pill around it.
+- on the You page it gets a 2px accent ring (transparent elsewhere, so nothing shifts); hover fades it slightly. the 48px button keeps the same screen-reader label, "You: account and settings".
+- checked in mock mode at 1280, light and dark: no errors, clicking it opens the You page.
+
+### split prs ready, #39 closed (2026-12-19)
+- marked #87, #89–#93 ready for review (#86 was already merged into main by ChauLe19).
+- closed #39 (theme sync across open tabs) as not planned, with a comment: system mode already follows the device live, a manual choice reaches other tabs on refresh; a web `storage` listener would cover the rest if ever wanted.
+
+### #79 access frequent manga: "recent" (2026-12-19, not committed)
+- merged origin/main into feature/ui with --no-commit: nothing new (main only has #86, already in feature/ui), so the merge was aborted, no commit.
+- prototyped three options (a: "jump back in" strip, b: "recent" chip, c: recent in search); ria picked b + c. prototype removed.
+- "recent" = library manga ordered by latest note, with the highest chapter noted ("ch. 41 · 2d ago"; just "2d ago" if no chapter).
+  from GET /analytics (no server change). one shared copy (`components/library/useRecent.ts`), fetched again when over a minute old,
+  after a note is saved or deleted (`markRecentStale` in NoteForm and notes.service), or for another user.
+- library: "recent" chip after "all" (only once you have notes), captions under covers and in list rows, a "recent" shelf first in shelves view,
+  refreshed when the library comes back into focus. empty text: "no notes yet."
+- search: before you type, the top-bar dropdown (desktop) and the search tab (phones) show your 5 most recent manga; "see all" opens the library on "recent".
+- note: recency uses when a note was written, not edited (analytics only sends createdAt).
+- also fixed the stale "two lines" comment on the search tile (belongs in #93).
+- checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
 ---
 
