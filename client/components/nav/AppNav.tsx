@@ -99,11 +99,11 @@ export function TopBar()
 						accessibilityLabel="You: account and settings"
 						accessibilityState={{ selected: onYou }}
 						onPress={() => goTab(you)}
-						className="flex-row items-center gap-2.5 rounded-full hover:bg-[var(--c-panel)]"
-						style={{ paddingLeft: 14, paddingRight: 5, paddingVertical: 5, borderWidth: 1, borderColor: onYou ? C.accentInk : C.line }}
+						className="rounded-full hover:opacity-85 active:opacity-75"
+						// just your picture; a ring in the accent colour while you're on the You page (transparent otherwise, so nothing shifts)
+						style={{ padding: 2, borderWidth: 2, borderColor: onYou ? C.accentInk : "transparent" }}
 					>
-						<Text numberOfLines={1} style={[t("semibold", 14, C.soft), { maxWidth: 120 }]}>{username ?? "you"}</Text>
-						<Avatar name={username} imageId={avatar} size={30} />
+						<Avatar name={username} imageId={avatar} size={40} />
 					</Pressable>
 				</View>
 			</Glass>
