@@ -3,6 +3,7 @@
 import { Button, C, F, t } from "@/components/brand";
 import { Dropdown } from "@/components/Dropdown";
 import { useLibrary } from "@/components/library/useLibrary";
+import { markRecentStale } from "@/components/library/useRecent";
 import About, { NotesSummary } from "@/components/manga/About";
 import MangaHero, { HeroProps } from "@/components/manga/MangaHero";
 import NoteCard from "@/components/manga/NoteCard";
@@ -162,6 +163,7 @@ export default function MangaPage()
 	const removeNote = async (note: INoteEntry) =>
 	{
 		await deleteMangaNote(String(id), note.id);
+		markRecentStale(); // "recent" in the library and search drops this note
 		setNotes((prev) => prev.filter((n) => n.id !== note.id));
 		setViewing((i) => (i === null || shown.length <= 1 ? null : Math.min(i, shown.length - 2)));
 		Toast.show({ type: "success", text1: "note deleted" });
