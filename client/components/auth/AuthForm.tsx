@@ -364,7 +364,7 @@ export default function AuthForm()
 
 						<View className="flex-row justify-center gap-1.5 mt-6">
 							<Text style={t("regular", 15, C.muted)}>{copy.swapAsk}</Text>
-							<Pressable accessibilityRole="link" onPress={() => (mode === "login" && signupsClosed() ? router.replace("/?join=1") : switchMode())} className="hover:opacity-80">
+							<Pressable accessibilityRole="link" onPress={() => (mode === "login" && signupsClosed() ? router.replace("/?join=1") : switchMode())} hitSlop={12} className="hit-12 hover:opacity-80">
 								<Text style={t("semibold", 15, C.accentInk)}>{mode === "login" && signupsClosed() ? "join the waitlist" : copy.swapTo}</Text>
 							</Pressable>
 						</View>

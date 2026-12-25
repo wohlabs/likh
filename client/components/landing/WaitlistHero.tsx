@@ -3,7 +3,7 @@
 import { C, t, tilt } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
-import { Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import { Pressable, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 
@@ -156,10 +156,14 @@ const WaitlistHero = forwardRef<WaitlistFormHandle, { onLogin: () => void; minHe
 
 				<WaitlistForm ref={formRef} stacked={!mid} source="landing-b-hero" />
 
-				<Text style={t("regular", 14, C.muted, { textAlign: "center", marginTop: 22 })}>
-					private beta · have an account?{" "}
-					<Text accessibilityRole="link" onPress={onLogin} style={{ color: C.text, textDecorationLine: "underline" }}>Log in</Text>
-				</Text>
+				{/* the whole line is the tap target, so it's easy to hit on a phone */}
+				<Pressable accessibilityRole="link" accessibilityLabel="have an account? log in" onPress={onLogin}
+					className="self-center justify-center rounded-full hover:opacity-80 active:opacity-70" style={{ minHeight: 44, paddingHorizontal: 16, marginTop: 14 }}>
+					<Text style={t("regular", 16, C.muted, { textAlign: "center" })}>
+						private beta · have an account?{" "}
+						<Text style={{ color: C.text, textDecorationLine: "underline" }}>{"Log\u00a0in"}</Text>
+					</Text>
+				</Pressable>
 			</View>
 		</View>
 	);

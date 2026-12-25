@@ -58,7 +58,7 @@ export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteE
 					accessibilityLabel={`edit ${chapterLabel(note)} note`}
 					onPress={onEdit}
 					hitSlop={6}
-					className="absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
+					className="hit-6 absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
 					style={{ top: 12, right: 12, width: 34, height: 34, ...hoverableBg("panel2") }}
 				>
 					<Feather name="edit-2" size={15} color={C.soft} />
