@@ -162,7 +162,8 @@ function AnilistRow()
 					<Pressable
 						accessibilityRole="button"
 						onPress={openAnilistLogin}
-						className="rounded-full hover:opacity-90 active:opacity-75"
+						hitSlop={{ top: 6, bottom: 6 }}
+						className="hit-y-6 rounded-full hover:opacity-90 active:opacity-75"
 						style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: expired ? C.accent : C.text }}
 					>
 						<Text style={t("semibold", 14, expired ? C.dark : C.onText)}>{expired ? "relink" : "link"}</Text>

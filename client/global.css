@@ -26,3 +26,18 @@ body {
   background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
   background-size: 24px 24px;
 }
+
+/* Bigger tap areas on the web. hitSlop does nothing in react-native-web, so .hit-N adds an
+   invisible ring N px wide around a control (it still sets hitSlop for iOS and Android).
+   .hit-y-N grows it only up and down, for chips and links that sit side by side. */
+[class*="hit-"]::after { content: ""; position: absolute; }
+.hit-4::after { inset: -4px; }
+.hit-6::after { inset: -6px; }
+.hit-8::after { inset: -8px; }
+.hit-10::after { inset: -10px; }
+.hit-12::after { inset: -12px; }
+.hit-14::after { inset: -14px; }
+.hit-y-4::after { inset: -4px 0; }
+.hit-y-6::after { inset: -6px 0; }
+.hit-y-8::after { inset: -8px 0; }
+.hit-y-12::after { inset: -12px 0; }
