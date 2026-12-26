@@ -960,6 +960,10 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### feature/server is the home for server work (2026-12-25)
+- new long-lived branch `feature/server` off main, like `feature/ui` and `feature/perf`. #109 now merges into it instead of main.
+- flow for everything: small branch → pr into its feature branch → feature branch into main.
+
 ---
 
 ## Next
