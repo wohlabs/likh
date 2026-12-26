@@ -15,11 +15,11 @@ import { signupsClosed } from "@/components/landing/signups";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Mode = "login" | "signup";
 type Step = "username" | "password";
