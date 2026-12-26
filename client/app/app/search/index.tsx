@@ -1,4 +1,5 @@
 // "See all" search: one category at a time (manga / notes / lists), more results as you scroll.
+import Tap from "@/components/Tap";
 import { C, F, hoverableBg, t } from "@/components/brand";
 import { useLibrary } from "@/components/library/useLibrary";
 import { Marked } from "@/components/manga/NoteCard";
@@ -129,9 +130,9 @@ export default function SearchPage()
 						style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 17, outlineStyle: "none" } as object}
 					/>
 					{state === "loading" ? <ActivityIndicator size="small" color={C.muted} /> : !!query && (
-						<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); inputRef.current?.focus(); }} hitSlop={14} className="hit-14">
+						<Tap accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); inputRef.current?.focus(); }} hitSlop={14}>
 							<Feather name="x" size={18} color={C.muted} />
-						</Pressable>
+						</Tap>
 					)}
 				</View>
 
@@ -217,11 +218,11 @@ function MangaTile({ m, width, have, adding, onOpen, onAdd }: { m: MangaHit; wid
 						</View>
 					)
 					: (
-						<Pressable accessibilityRole="button" accessibilityLabel={`add ${title} to library`} onPress={onAdd} disabled={adding} hitSlop={6}
-							className="hit-6 items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
+						<Tap accessibilityRole="button" accessibilityLabel={`add ${title} to library`} onPress={onAdd} disabled={adding} hitSlop={6}
+							className="items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
 							style={{ width: 32, height: 32, backgroundColor: C.accent, boxShadow: "0px 2px 8px rgba(0,0,0,0.35)" } as object}>
 							{adding ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={18} color={C.dark} />}
-						</Pressable>
+						</Tap>
 					)}
 			</View>
 		</View>

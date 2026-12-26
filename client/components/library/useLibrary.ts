@@ -19,6 +19,7 @@ function useLibraryState()
 	const [manga, setManga] = useState<Record<number, MangaProps>>({});
 	const [loading, setLoading] = useState(true);
 	const [failed, setFailed] = useState(false);
+	const [retrying, setRetrying] = useState(false); // loading again after a failure; the error stays up until it works
 
 	const favList = lists.find((l) => l.isFavorite);
 	const customLists = useMemo(() => lists.filter((l) => !l.isFavorite), [lists]);
@@ -27,10 +28,17 @@ function useLibraryState()
 
 	const load = useCallback(async () =>
 	{
-		setFailed(false);
+		setRetrying(true);
 		const [idsResult, listsResult] = await Promise.all([getMyListMangaIds(), getCustomLists()]);
-		if (!idsResult.success) setFailed(true);
-		const ids = (idsResult.success ? idsResult.data : []).map(Number);
+		if (!idsResult.success)
+		{
+			// keep whatever was loaded before
+			setFailed(true);
+			setRetrying(false);
+			setLoading(false);
+			return;
+		}
+		const ids = idsResult.data.map(Number);
 		const allLists = listsResult.success ? listsResult.data : [];
 		// lists can hold manga that aren't in the library (e.g. AniList favorites), so fetch those covers too
 		const wanted = Array.from(new Set([...ids, ...allLists.flatMap((l) => l.manga.map((m) => m.mangaId))]));
@@ -40,6 +48,8 @@ function useLibraryState()
 		setLibraryIds(ids);
 		setLists(allLists);
 		setManga(byId);
+		setFailed(false);
+		setRetrying(false);
 		setLoading(false);
 	}, []);
 
@@ -51,6 +61,7 @@ function useLibraryState()
 			setLibraryIds([]);
 			setLists([]);
 			setManga({});
+			setFailed(false);
 			setLoading(true);
 			return;
 		}
@@ -124,7 +135,7 @@ function useLibraryState()
 	}, [libraryIds, favList, lists, manga]);
 
 	return {
-		libraryIds, lists, customLists, favList, manga, loading, failed,
+		libraryIds, lists, customLists, favList, manga, loading, failed, retrying,
 		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	};
 }
