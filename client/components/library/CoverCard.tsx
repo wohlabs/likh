@@ -1,4 +1,5 @@
 // A manga in the library: cover first, title underneath, quick actions on the cover.
+import Tap from "@/components/Tap";
 import { C, t } from "@/components/brand";
 import { MangaProps } from "@/services/manga.service";
 import { getMangaTitle } from "@/types/IManga";
@@ -62,16 +63,16 @@ const ON_COVER = "#fff"; // the circles on covers are dark in both themes, so th
 function CoverButton({ label, onPress, active, children }: { label: string; onPress: () => void; active?: boolean; children: React.ReactNode })
 {
 	return (
-		<Pressable
+		<Tap
 			accessibilityRole="button"
 			accessibilityLabel={label}
 			onPress={onPress}
 			hitSlop={8}
-			className="hit-8 items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
+			className="items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
 			style={{ width: 30, height: 30, backgroundColor: active ? C.accent : "rgba(20,20,20,0.78)" }}
 		>
 			{children}
-		</Pressable>
+		</Tap>
 	);
 }
 

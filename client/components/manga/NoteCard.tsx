@@ -1,12 +1,13 @@
 // One note in the manga page timeline. Tapping opens the note; edit sits beside the card
 // (not inside it: nested pressables don't fire on web).
+import Tap from "@/components/Tap";
 import { C, hoverableBg, t } from "@/components/brand";
 import { INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
 import { Image, Pressable, Text, View } from "react-native";
-import { chapterLabel, shortDate, useNoteImages } from "./util";
+import { chapterLabel, noteDate, useNoteImages } from "./util";
 
-export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteEntry; onOpen: () => void; onEdit?: () => void; query?: string })
+export default function NoteCard({ note, onOpen, onEdit, query, byEdited }: { note: INoteEntry; onOpen: () => void; onEdit?: () => void; query?: string; byEdited?: boolean })
 {
 	const [cover] = useNoteImages(note.images, 1);
 	const extra = note.images.length - 1;
@@ -26,7 +27,7 @@ export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteE
 							{chapterLabel(note)}
 						</Text>
 						<Text style={t("regular", 13, C.muted)}>
-							{shortDate(note.modifiedAt || note.createdAt)}
+							{noteDate(note, byEdited)}
 							{note.fromAnilist ? " · from anilist" : ""}
 						</Text>
 					</View>
@@ -53,16 +54,16 @@ export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteE
 				)}
 			</Pressable>
 			{onEdit && (
-				<Pressable
+				<Tap
 					accessibilityRole="button"
 					accessibilityLabel={`edit ${chapterLabel(note)} note`}
 					onPress={onEdit}
 					hitSlop={6}
-					className="hit-6 absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
+					className="absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
 					style={{ top: 12, right: 12, width: 34, height: 34, ...hoverableBg("panel2") }}
 				>
 					<Feather name="edit-2" size={15} color={C.soft} />
-				</Pressable>
+				</Tap>
 			)}
 		</View>
 	);

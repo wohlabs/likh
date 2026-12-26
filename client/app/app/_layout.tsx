@@ -27,7 +27,7 @@ export default function AppLayout()
 	const showNav = !inAuthGroup && !!token;
 	const wide = width >= WIDE_MIN_WIDTH;
 	// redesigned screens handle a sleeping server themselves; older ones wait behind a panel
-	const handlesWaking = inAuthGroup || path === "/app" || path.startsWith("/app/settings") || path.startsWith("/app/analytics");
+	const handlesWaking = inAuthGroup || path === "/app" || path.startsWith("/app/settings");
 
 	// AniList sends the token back in the URL fragment (#access_token=…)
 	useEffect(() =>
