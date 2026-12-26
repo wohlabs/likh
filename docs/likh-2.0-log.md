@@ -1051,6 +1051,12 @@ Ria: no commits tonight, keep everything local.
 - merged feature/ui in (log conflict only, kept both sides).
 - checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
 
+### expired login goes to log in (2026-12-26, ui/expired-login)
+- when the server no longer accepts your saved login, likh logs you out and shows log in, instead of "couldn't load your library" with a button that can't help.
+- only for a refused login: other errors, or a 401 about someone else's list or picture, don't log you out. a late answer to an old login can't end a new one.
+- a library still loading when you log out is now dropped, so it can't show up for the next person.
+- checked: 3 new jest tests, tsc, eslint.
+
 ### server follow-up to #87 (2026-12-25, server/waitlist-stats-cleanup off main, pr #109)
 - waitlist: one zod schema replaces `clean()`; too long or unknown answers get a 400. stats: manga asked for in groups of 50, no page cap. `trust proxy` 2, so the rate limit counts each visitor. `npm test` added (6 tests).
 
