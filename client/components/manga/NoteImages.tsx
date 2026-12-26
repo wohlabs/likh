@@ -1,6 +1,7 @@
 // The images of a note in the viewer: one at a time, side by side in a strip you can slide through.
 // With more than one image, a still arrow sits on each edge that has more to see:
 // on phones they hint that you can slide, on wider screens they're the buttons you click.
+import Tap from "@/components/Tap";
 import { C } from "@/components/brand";
 import { Glass } from "@/components/Glass";
 import { WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -82,12 +83,12 @@ function EdgeArrow({ side, wide, onPress }: { side: "left" | "right"; wide: bool
 	const size = wide ? 40 : 34;
 	return (
 		<View style={{ position: "absolute", top: 0, bottom: 0, [side]: 10, justifyContent: "center" }} pointerEvents="box-none">
-			<Pressable accessibilityRole="button" accessibilityLabel={side === "right" ? "next image" : "previous image"} onPress={onPress} hitSlop={8}
-				className="hit-8 active:opacity-70 hover:opacity-90">
+			<Tap accessibilityRole="button" accessibilityLabel={side === "right" ? "next image" : "previous image"} onPress={onPress} hitSlop={8}
+				className="active:opacity-70 hover:opacity-90">
 				<Glass strength="panel" solid={solid()} style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center" }}>
 					<Feather name={side === "right" ? "chevron-right" : "chevron-left"} size={wide ? 22 : 19} color={C.text} />
 				</Glass>
-			</Pressable>
+			</Tap>
 		</View>
 	);
 }

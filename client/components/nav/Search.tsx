@@ -3,6 +3,7 @@
 // Before you type: your recent manga (by latest note, #79).
 // Results: your own manga first (instant, no server), then every manga (with "add"), your notes and your lists
 // from the server's combined search (GET /search), with "see all" into the full search page.
+import Tap from "@/components/Tap";
 import { C, F, t } from "@/components/brand";
 import { Glass, glassField } from "@/components/Glass";
 import { useLibrary } from "@/components/library/useLibrary";
@@ -266,9 +267,9 @@ function SearchInput({ s, inputRef, onFocus, onEscape, onSubmit, autoFocus, big,
 			/>
 			{s.loading ? <ActivityIndicator size="small" color={C.muted} />
 				: s.query ? (
-					<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { s.setQuery(""); inputRef.current?.focus(); }} hitSlop={14} className="hit-14">
+					<Tap accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { s.setQuery(""); inputRef.current?.focus(); }} hitSlop={14}>
 						<Feather name="x" size={big ? 18 : 16} color={C.muted} />
-					</Pressable>
+					</Tap>
 				) : right}
 		</View>
 	);
@@ -414,9 +415,9 @@ function Section({ title, onSeeAll, children }: { title: string; onSeeAll?: () =
 			<View className="flex-row items-center justify-between" style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
 				<Text style={t("semibold", 12, C.muted, { letterSpacing: 0.6 })}>{title}</Text>
 				{onSeeAll && (
-					<Pressable accessibilityRole="link" accessibilityLabel={`see all ${title}`} onPress={onSeeAll} className="hit-14 hover:opacity-80" hitSlop={14}>
+					<Tap accessibilityRole="link" accessibilityLabel={`see all ${title}`} onPress={onSeeAll} className="hover:opacity-80" hitSlop={14}>
 						<Text style={t("semibold", 12, C.soft)}>see all</Text>
-					</Pressable>
+					</Tap>
 				)}
 			</View>
 			{children}

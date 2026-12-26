@@ -2,6 +2,7 @@
 // Every setting saves the moment you change it, to your account: no save button.
 // Your stats follow underneath (they aren't a tab). Log out is always last.
 import { openAnilistLogin, useAnilistStatus } from "@/components/AnilistRelink";
+import Tap from "@/components/Tap";
 import { C, PALETTES, Scheme, t } from "@/components/brand";
 import StatsSection from "@/components/analytics/StatsSection";
 import { useLibrary } from "@/components/library/useLibrary";
@@ -159,15 +160,15 @@ function AnilistRow()
 			</View>
 			{expired || !linked
 				? (
-					<Pressable
+					<Tap
 						accessibilityRole="button"
 						onPress={openAnilistLogin}
 						hitSlop={{ top: 6, bottom: 6 }}
-						className="hit-y-6 rounded-full hover:opacity-90 active:opacity-75"
+						className="rounded-full hover:opacity-90 active:opacity-75"
 						style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: expired ? C.accent : C.text }}
 					>
 						<Text style={t("semibold", 14, expired ? C.dark : C.onText)}>{expired ? "relink" : "link"}</Text>
-					</Pressable>
+					</Tap>
 				)
 				: (
 					<View className="flex-row items-center rounded-full" style={{ gap: 6, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: C.panel2 }}>

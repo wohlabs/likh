@@ -1,5 +1,6 @@
 // Sheet for one manga: favorite + which lists it's in, with a field to add it to a new list. (A new list on its own uses EditListSheet.)
 // Uses the shared Sheet: slides up from the bottom on phones, a centered card on wide screens.
+import Tap from "@/components/Tap";
 import { C, F, t } from "@/components/brand";
 import { MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
@@ -123,18 +124,18 @@ export function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 					maxLength={60}
 					style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 8, outlineStyle: "none" } as object}
 				/>
-				<Pressable
+				<Tap
 					accessibilityRole="button"
 					accessibilityLabel="create list"
 					accessibilityState={{ disabled: !ready }}
 					onPress={submit}
 					disabled={!ready}
-					className="hit-6 rounded-full items-center justify-center"
+					className="rounded-full items-center justify-center"
 					hitSlop={6}
 					style={{ backgroundColor: ready ? C.accent : C.panel2, width: 34, height: 34 }}
 				>
 					{busy ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={18} color={ready ? C.dark : C.muted} />}
-				</Pressable>
+				</Tap>
 			</View>
 			{!!error && <Text accessibilityRole="alert" style={[t("regular", 13, C.error), { paddingHorizontal: 12 }]}>{error}</Text>}
 		</View>

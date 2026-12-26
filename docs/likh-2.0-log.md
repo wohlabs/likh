@@ -1015,6 +1015,14 @@ Ria: no commits tonight, keep everything local.
 - merged feature/ui into ui/stats-redesign. the old stats page and the "full stats" link stay removed; the anilist button keeps its tap area from #105; log keeps both sides.
 - checked: tsc, eslint, jest 18/18.
 
+### server follow-up to #87 (2026-12-25, server/waitlist-stats-cleanup off main, pr #109)
+- waitlist: one zod schema replaces `clean()`; too long or unknown answers get a 400. stats: manga asked for in groups of 50, no page cap. `trust proxy` 2, so the rate limit counts each visitor. `npm test` added (6 tests).
+
+### tap component, follow-up to #105 (2026-12-25, ui/tap-component on top of #106)
+- `components/Tap.tsx`: a Pressable whose `hitSlop` also works on the web. replaces the `.hit-N` classes on 21 controls; the classes are gone from `global.css`.
+- controls already 44px (library list row, delete note, delete list, add media) stay plain Pressables, as before.
+- checked against the old version in mock mode at 320, 390, 768 and 1280: 642 tap points behave the same, no visual change, no page errors. tsc, eslint, jest 20/20.
+
 ---
 
 ## Next
