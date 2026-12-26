@@ -243,28 +243,29 @@ router.get(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 	const { mangaId } = req.query
 	if (userId && mangaId)
 	{
-		const likhDBNotes = await Note.find({ userId, mangaId }).lean();
-		const likhNotes = await Promise.all(likhDBNotes.map(async (note: any) => {
-			
-			const ocrPromises = note.images.map(async (imageId: string) => {
-				const file = await mongoose.connection.db?.collection('images.files')
-					.findOne({ _id: new Types.ObjectId(imageId) });
-				return file?.metadata?.ocrText || "";
-			});
+		const [likhDBNotes, user] = await Promise.all([
+			Note.find({ userId, mangaId }).lean(),
+			User.findById(userId).select('anilist_token').lean(),
+		]);
 
-			const ocrResults = await Promise.all(ocrPromises);
+		// the text read from each image, in one query for all of them (not one per image)
+		const imageIds = likhDBNotes.flatMap((note) => note.images ?? []).map(String).filter((id) => Types.ObjectId.isValid(id));
+		const files = imageIds.length
+			? await mongoose.connection.db?.collection('images.files')
+				.find({ _id: { $in: imageIds.map((id) => new Types.ObjectId(id)) } }, { projection: { 'metadata.ocrText': 1 } })
+				.toArray()
+			: [];
+		const ocrById = new Map((files ?? []).map((file) => [String(file._id), (file.metadata?.ocrText as string) || ""]));
 
-			return { 
-				...note, 
-				ocrText: ocrResults, 
-				fromAnilist: false,
-				id: note._id // Assuming you want to keep the ID mapping
-			};
+		const likhNotes: any[] = likhDBNotes.map((note: any) => ({
+			...note,
+			ocrText: (note.images ?? []).map((imageId: unknown) => ocrById.get(String(imageId)) ?? ""),
+			fromAnilist: false,
+			id: note._id, // Assuming you want to keep the ID mapping
 		}));
-		const user = await User.findById(userId);
-		if (user && user.anilist_token)
+		if (user?.anilist_token)
 		{
-			const anilistNote: any = user.anilist_token ? await getAnilistNote(mangaId.toString(), user.anilist_token) : null;
+			const anilistNote: any = await getAnilistNote(mangaId.toString(), user.anilist_token);
 			if (anilistNote)
 			{
 				likhNotes.push({ ...anilistNote, fromAnilist: true})

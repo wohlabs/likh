@@ -931,6 +931,15 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### optimization: measured, first fixes (2026-12-20, branch perf/optimization, not committed)
+- baseline = main = live site (same bundle hash). one js file, 2.91 MB / 737 KB gzipped. lighthouse mobile on likh.expo.app: score 74, fcp 1.7 s, lcp 5.7 s (ttfb 0.65 s + 5 s render delay), tbt 190 ms, 916 KB total.
+- biggest parts: reanimated ~650 KB, react-native-web ~290 KB, app code ~250 KB, gesture-handler ~200 KB, react-dom ~170 KB, expo-router ~150 KB.
+- gesture-handler kept out of web (`components/GestureRoot.web.tsx`; native keeps GestureHandlerRootView): 683 KB gzipped.
+- per-page bundles on web (`asyncRoutes: { web: true }` in app.json): landing loads 609 KB gzipped; the login page's chunk loads when you go there. checked on a local production build, no errors.
+- server `GET /notes`: image text for all of a manga's notes in one query (was one per image); notes and user load in parallel; bad image ids are skipped instead of throwing. tsc only, not run against a database.
+- found, not fixed: the static html is empty (the root layout returns null until fonts + theme are ready), so nothing shows until all js runs; that's the 5 s render delay. expo-font should put the fonts in <head> during static render but doesn't here (expo-asset only nested under expo; installing it didn't fix it, reverted).
+- server: awake pings 0.15–0.4 s; cold start depends on the render plan (can't see it from here).
+
 ---
 
 ## Next
