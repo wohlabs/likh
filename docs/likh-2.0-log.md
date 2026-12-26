@@ -1030,7 +1030,9 @@ Ria: no commits tonight, keep everything local.
 - not changed: a saved login the server no longer accepts still shows this error instead of the log in page.
   
 ### app icon (2026-12-26, ui/app-icon)
-- replaced expo's grey placeholders: app icon, android icon and splash are the likh wordmark on the dark background; the browser tab gets "l.", since the whole word can't be read at 16px.
+- replaced expo's grey placeholders. likh now has two logos (ria's call):
+  - the full "likh." where there's room: splash screen, site header, github preview.
+  - the mark, for small squares: app icon, android icon, browser tab. it's the "l." slanted like a pen, with a cap line, and the yellow dot as ink.
 - the splash and android backgrounds are dark instead of white.
 - the web gets the tab icon on the next deploy; the app icon and splash need a new app build.
 
