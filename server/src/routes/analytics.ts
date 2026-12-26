@@ -6,7 +6,7 @@ import AuthenticateMiddleware from '../middleware/Authentication';
 import { Note } from '../models/note.model';
 import { User } from '../models/user.model';
 import { UserMediaEntry } from '../models/user_media_status.model';
-import { anilistAuthenticatedRequest, AnilistInvalidTokenError, anilistRequest, getErrorMessage, usableAnilistToken } from '../Utility';
+import { anilistAuthenticatedRequest, AnilistInvalidTokenError, anilistRequest, chunk, getErrorMessage, usableAnilistToken } from '../Utility';
 import { AnalyticsResponse, AnilistStatsResult, LibraryRow, NoteRow } from '../types/analytics';
 import { AnilistMedia, AnilistPage, AnilistPlanningCollection, AnilistViewer } from '../types/anilist';
 import { getMangaInLibrary } from './users';
@@ -14,9 +14,8 @@ import { getMangaInLibrary } from './users';
 const router: Router = Router();
 
 const MEDIA_QUERY = `
-	query ($ids: [Int], $page: Int) {
-		Page(page: $page, perPage: 50) {
-			pageInfo { hasNextPage }
+	query ($ids: [Int]) {
+		Page(perPage: 50) {
 			media(id_in: $ids, type: MANGA) {
 				id
 				title { userPreferred english }
@@ -69,13 +68,12 @@ const PLANNING_QUERY = `
 async function mediaFor(ids: number[]): Promise<AnilistMedia[]>
 {
 	const media: AnilistMedia[] = [];
-	if (ids.length === 0) return media;
-	for (let page = 1; page < 40; page++)
+	// AniList returns at most 50 manga per request
+	for (const group of chunk(ids, 50))
 	{
-		const result = await anilistRequest(MEDIA_QUERY, { ids, page }, 24 * 3600);
+		const result = await anilistRequest(MEDIA_QUERY, { ids: group }, 24 * 3600);
 		const data: AnilistPage<AnilistMedia> | undefined = result?.data?.Page;
 		media.push(...(data?.media ?? []));
-		if (!data?.pageInfo?.hasNextPage) break;
 	}
 	return media;
 }
