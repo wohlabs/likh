@@ -80,6 +80,7 @@ export function TopBar()
 		<View style={glassOn ? { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 } : { zIndex: 20 }}>
 			<Glass
 				role="navigation"
+				strength="header"
 				className="flex-row items-center justify-between"
 				solid={{ height: TOP_BAR_HEIGHT, paddingHorizontal: 28, backgroundColor: C.ink, borderBottomWidth: 1, borderColor: C.line }}
 				style={glassOn ? { borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 } : undefined}
