@@ -9,7 +9,7 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { DimensionValue, Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "@/components/motion";
 import "../../global.css";
-import { usePageWidth } from "./pageSize";
+import { usePageWidth } from "@/components/pageWidth";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 import WaitlistHero from "./WaitlistHero";
 
@@ -26,8 +26,6 @@ const S = {
 	accent: "#F8E04E",
 	recap: "#4A4740",
 };
-// secondary text inside the mock-ups
-const softer = () => (currentScheme() === "light" ? "#57534C" : "#B9B5AC");
 
 // ---------- building blocks ----------
 
@@ -99,7 +97,7 @@ function PreviewNote({ note, compact }: { note: typeof PREVIEW_NOTES[number]; co
 				<View className="flex-row gap-1.5">
 					{note.tags.map((tag) => (
 						<View key={tag} className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.panel2 }}>
-							<Text style={t("medium", 11, softer())}>{tag}</Text>
+							<Text style={t("medium", 11, C.softer)}>{tag}</Text>
 						</View>
 					))}
 				</View>
@@ -146,11 +144,11 @@ function AppPreview({ wide }: { wide: boolean })
 								<View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: C.text }}>
 									<Text style={t("bold", 11, C.onText)}>Reading</Text>
 								</View>
-								<Text style={t("regular", 12, softer())}>3 notes</Text>
+								<Text style={t("regular", 12, C.softer)}>3 notes</Text>
 							</View>
 							<View className="flex-row items-center gap-1.5 mt-1">
-								<Feather name="link" size={11} color={softer()} />
-								<Text style={t("regular", 12, softer())}>Synced with AniList</Text>
+								<Feather name="link" size={11} color={C.softer} />
+								<Text style={t("regular", 12, C.softer)}>Synced with AniList</Text>
 							</View>
 						</View>
 					</View>
@@ -161,7 +159,7 @@ function AppPreview({ wide }: { wide: boolean })
 							<View className="flex-row gap-1.5">
 								{["All", "#favorite", "#theme"].map((f, i) => (
 									<View key={f} className="rounded-full px-3 py-1" style={{ backgroundColor: i === 0 ? C.text : C.panel2 }}>
-										<Text style={t("semibold", 12, i === 0 ? C.onText : softer())}>{f}</Text>
+										<Text style={t("semibold", 12, i === 0 ? C.onText : C.softer)}>{f}</Text>
 									</View>
 								))}
 							</View>
@@ -260,7 +258,7 @@ function MiniSearch()
 			<View className="rounded-lg" style={{ width: narrow ? 54 : 76, height: narrow ? 76 : 106, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }} />
 			<View className="flex-1 gap-1">
 				<Text style={t("bold", 15, C.text)}>Spy x Family</Text>
-				<Text style={t("regular", 12, softer())}>Manga · ongoing</Text>
+				<Text style={t("regular", 12, C.softer)}>Manga · ongoing</Text>
 			</View>
 			<View className="rounded-full px-3 py-1.5" style={{ backgroundColor: C.accent }}>
 				<Text style={t("semibold", 12, C.dark)}>+ Add</Text>
@@ -277,13 +275,13 @@ function MiniNote()
 				<View className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.accent }}>
 					<Text style={t("bold", 11, C.dark)}>Ch. 54–56</Text>
 				</View>
-				<Text style={t("regular", 11, softer())}>just now</Text>
+				<Text style={t("regular", 11, C.softer)}>just now</Text>
 			</View>
 			<Text style={t("medium", 15, C.text, { lineHeight: 21 })}>The whole series turns on this arc. He finally stops running.</Text>
 			<View className="flex-row gap-1.5">
 				{["#turning-point", "#favorite"].map((tag) => (
 					<View key={tag} className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.panel2 }}>
-						<Text style={t("medium", 11, softer())}>{tag}</Text>
+						<Text style={t("medium", 11, C.softer)}>{tag}</Text>
 					</View>
 				))}
 			</View>
@@ -305,11 +303,11 @@ function MiniPanel()
 				<View className="flex-1 rounded-sm" style={{ backgroundColor: C.lineStrong }} />
 			</View>
 			<View className="flex-1 justify-center gap-1.5">
-				<Text style={t("semibold", 11, softer())}>TEXT DETECTED</Text>
+				<Text style={t("semibold", 11, C.softer)}>TEXT DETECTED</Text>
 				<Text style={t("medium", 14, C.text)}>&ldquo;We&apos;re not done yet.&rdquo;</Text>
 				<View className="flex-row items-center gap-1">
 					<Feather name="search" size={11} color={C.accentInk} />
-					<Text style={t("regular", 11, softer())}>searchable</Text>
+					<Text style={t("regular", 11, C.softer)}>searchable</Text>
 				</View>
 			</View>
 		</View>
@@ -327,7 +325,7 @@ function MiniRecap()
 			{["Ch. 1–8: revenge is all he has", "Ch. 54: the turning point", "Ch. 100+: learning to live"].map((line) => (
 				<View key={line} className="flex-row items-center gap-2">
 					<View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: C.accent }} />
-					<Text style={t("regular", 13, softer())}>{line}</Text>
+					<Text style={t("regular", 13, C.softer)}>{line}</Text>
 				</View>
 			))}
 		</View>
@@ -350,7 +348,7 @@ function StepCard({ n, title, body, children, wide }: { n: string; title: string
 			style={{ backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, width: wide ? "48.5%" : "100%", minHeight: 340 }}
 		>
 			<View className="gap-3">
-				<Text style={[t("xbold", 44, C.accent, { letterSpacing: -1.5, lineHeight: 44 }), marker(), { alignSelf: "flex-start" }]}>{n}</Text>
+				<Text className="static-marker" style={[t("xbold", 44, C.accent, { letterSpacing: -1.5, lineHeight: 44 }), marker(), { alignSelf: "flex-start" }]}>{n}</Text>
 				<Text style={t("xbold", 26, C.text, { letterSpacing: -0.6 })}>{title}</Text>
 				<Text style={t("regular", 15, C.soft, { lineHeight: 22, maxWidth: 360 })}>{body}</Text>
 			</View>
@@ -363,14 +361,17 @@ function StepCard({ n, title, body, children, wide }: { n: string; title: string
 function AnilistMark({ size }: { size: number })
 {
 	const h = Math.round(size);
-	return (
-		<Image
-			accessibilityLabel="AniList"
-			source={currentScheme() === "light" ? require("@/assets/images/anilist-on-light.png") : require("@/assets/images/anilist-on-dark.png")}
-			style={{ height: h, width: Math.round(h * (417 / 318)), marginBottom: -Math.round(size * 0.12) }}
-			resizeMode="contain"
-		/>
-	);
+	const logo = { light: require("@/assets/images/anilist-on-light.png"), dark: require("@/assets/images/anilist-on-dark.png") };
+	const style = { height: h, width: Math.round(h * (417 / 318)), marginBottom: -Math.round(size * 0.12) };
+	// In the HTML the theme isn't known yet, so both are there and global.css shows one. Plain <img>, since
+	// Image only shows its picture once the app is running.
+	if (Platform.OS === "web" && typeof window === "undefined")
+	{
+		return (["dark", "light"] as const).map((scheme) => (
+			<img key={scheme} className={`static-${scheme}`} alt="AniList" loading="lazy" src={logo[scheme].uri ?? logo[scheme]} style={{ ...style, display: "inline-block", verticalAlign: "baseline" }} />
+		));
+	}
+	return <Image accessibilityLabel="AniList" source={logo[currentScheme()]} style={style} resizeMode="contain" />;
 }
 
 // ---------- page ----------
@@ -475,7 +476,7 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 			{/* Statement + feature cards */}
 			<View className={`${container} items-center ${wide ? "pt-12 pb-28" : "pt-8 pb-20"}`}>
 				<Text style={t("xbold", mid ? 52 : 36, C.text, { textAlign: "center", letterSpacing: -1.5, lineHeight: mid ? 56 : 40, maxWidth: 820 })}>
-					If you read it,{"\n"}you can <Text style={marker()}>write about it.</Text>
+					If you read it,{"\n"}you can <Text className="static-marker" style={marker()}>write about it.</Text>
 				</Text>
 				<View className={`w-full ${wide ? "mt-16" : "mt-12"}`}>
 					<FeatureCards wide={wide} />

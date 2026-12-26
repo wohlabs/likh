@@ -14,6 +14,7 @@ const DARK = {
 	text: "#F4F1EA",
 	muted: "#A19E97",
 	soft: "#D4D0C7", // lighter body text
+	softer: "#B9B5AC", // small text inside the landing page's mock-ups
 	dark: "#141414", // text on yellow (accent) surfaces, in both themes
 	onText: "#141414", // text on surfaces filled with C.text (selected chips, default buttons)
 	accent: "#F8E04E", // highlighter yellow, as a fill
@@ -34,6 +35,7 @@ const LIGHT: typeof DARK = {
 	text: "#1A1917",
 	muted: "#6B675F",
 	soft: "#3B3934",
+	softer: "#57534C",
 	dark: "#141414",
 	onText: "#F7F5F0",
 	accent: "#F8E04E",
@@ -52,9 +54,12 @@ export const PALETTES: Record<Scheme, Palette> = { dark: DARK, light: LIGHT };
 let active: Palette = DARK;
 let activeScheme: Scheme = "dark";
 
+// While the build draws pages into the HTML, no theme is known yet: use the CSS variables (app/+html.tsx)
+const drawingHtml = Platform.OS === "web" && typeof window === "undefined";
+
 export const C = {} as Palette;
 for (const key of Object.keys(DARK) as (keyof Palette)[])
-	Object.defineProperty(C, key, { get: () => active[key], enumerable: true });
+	Object.defineProperty(C, key, { get: () => (drawingHtml ? `var(--c-${key})` : active[key]), enumerable: true });
 
 export const currentScheme = () => activeScheme;
 

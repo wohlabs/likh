@@ -2,6 +2,7 @@ import { C } from "@/components/brand";
 import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold } from "@expo-google-fonts/outfit";
 import { AnilistStatusProvider } from "@/components/AnilistRelink";
 import { LibraryProvider } from "@/components/library/useLibrary";
+import AppSkeleton from "@/components/AppSkeleton";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import StaticPage, { removeStaticPage } from "@/components/StaticPage";
 import { TOP_BAR_HEIGHT, WAKING_HEIGHT, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -11,6 +12,7 @@ import { ServerContext, ServerProvider } from "@/context/ServerContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { queryClient } from "@/services/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Feather } from "@expo/vector-icons";
 import { FontDisplay, FontSource, useFonts } from "expo-font";
 import { Stack, useSegments } from "expo-router";
 import { useContext, useEffect } from "react";
@@ -26,6 +28,8 @@ const FONTS = {
 	Outfit_600SemiBold: font(Outfit_600SemiBold),
 	Outfit_700Bold: font(Outfit_700Bold),
 	Outfit_800ExtraBold: font(Outfit_800ExtraBold),
+	// the icons too, so they're in the HTML from the start and nothing shifts when they arrive
+	feather: { uri: Feather.font.feather, display: FontDisplay.BLOCK } as FontSource,
 };
 
 export default function RootLayout() 
@@ -88,19 +92,23 @@ const AppGate = () =>
 	// Wait until the theme is known (and on the web the saved login too, so the page in the HTML is replaced once)
 	const waiting = !ready || (!fontsLoaded && !fontError) || (loading && Platform.OS === "web");
 
-	// On the web, the page in the HTML covers the app until its live version is drawn. The landing page
-	// removes the cover itself; anywhere else it's a spinner, which can go as soon as the app is ready.
-	const landing = !segments[0];
+	// On the web, the page in the HTML covers the app until its live version is drawn. Each page removes the
+	// cover itself; this is only so it never gets stuck if the live page fails to load.
 	useEffect(() =>
 	{
 		if (waiting) return;
-		const id = setTimeout(removeStaticPage, landing ? 3000 : 0); // 3 s: never leave it stuck if the live page fails to load
+		const id = setTimeout(removeStaticPage, 3000);
 		return () => clearTimeout(id);
-	}, [waiting, landing]);
+	}, [waiting]);
 
 	const stack = <Stack screenOptions={{ contentStyle: { backgroundColor: C.ink }, headerShown: false }} />;
 
-	if (waiting) return <StaticPage>{landing ? stack : <LoadingScreen />}</StaticPage>;
+	if (waiting)
+	{
+		// pages behind log in are different for everyone, so the HTML only holds their frame
+		const inApp = segments[0] === "app" && segments[1] !== "users";
+		return <StaticPage>{inApp ? <AppSkeleton library={segments.length < 2} /> : segments[0] !== "dev" && stack}</StaticPage>;
+	}
 
 	if (loading) 
 	{

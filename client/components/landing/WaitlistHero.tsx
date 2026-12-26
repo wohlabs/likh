@@ -5,7 +5,7 @@ import { Feather } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
 import { DimensionValue, Pressable, Text, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "@/components/motion";
-import { usePageWidth } from "./pageSize";
+import { usePageWidth } from "@/components/pageWidth";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 
 const S = { paper: "#F4F1EA", ink: "#141414", soft: "#57534C", pink: "#F2A7C9", blue: "#2D3F73", beige: "#E4DCC6", recap: "#4A4740", accent: "#F8E04E", term: "#101113" };

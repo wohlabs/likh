@@ -1,6 +1,7 @@
 // likh 2.0 library. Three ways to look at the same manga:
 // gallery (chips over one cover grid, the default), shelves (one sideways row per list) and list (compact rows).
 import { Button, C, t } from "@/components/brand";
+import { removeStaticPage } from "@/components/StaticPage";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import AddToListSheet from "@/components/library/AddToListSheet";
 import EditListSheet from "@/components/library/EditListSheet";
@@ -23,6 +24,7 @@ export default function Library()
 	const router = useRouter();
 	const { username } = useContext(AuthContext);
 	const { width: windowWidth } = useWindowDimensions();
+	useEffect(removeStaticPage, []); // this live page is drawn now
 	const [width, setWidth] = useState(0);
 	const {
 		libraryIds, customLists, favList, manga, loading, failed,

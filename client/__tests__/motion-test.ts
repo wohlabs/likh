@@ -41,7 +41,8 @@ describe("animations", () =>
 	test("colours", () =>
 	{
 		expect(interpolateColor(0.5, [0, 1], ["#000000", "#ffffff"])).toBe("rgba(128,128,128,1)");
-		expect(interpolateColor(2, [0, 1], ["#000000", "#F8E04E"])).toBe("rgba(248,224,78,1)");
+		expect(interpolateColor(2, [0, 1], ["#000000", "#F8E04E"])).toBe("#F8E04E");
+		expect(interpolateColor(0, [0, 1], ["var(--c-line)", "#F8E04E"])).toBe("var(--c-line)"); // the page in the HTML
 		expect(interpolateColor(0.5, [0, 1], ["rgba(0,0,0,0)", "#F8E04E"])).toBe("rgba(248,224,78,0.5)");
 	});
 	test("shared values tell what read them", () =>
