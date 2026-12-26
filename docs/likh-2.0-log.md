@@ -963,8 +963,11 @@ Ria: no commits tonight, keep everything local.
 ### log in / sign up remember the username (2026-12-26)
 - ria's request: type a username, tap the likh mark to go back to the landing page, return, and it's still there.
 - one value in memory, shared by log in and sign up. gone after you log in, or when the app is closed or the page is refreshed. the password is never kept.
-- you come back to the username step, with the name filled in.
-- checked: new jest test (both forms, and cleared after log in), jest 17/17, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
+- where you come back to (ria's call): the password if you had pressed continue, the username if you had only typed it.
+  if there's no such account, you come back to the username, since there's no password to enter.
+- the error now reads "there's no account called *wiwi* → join the waitlist", name in italics, no quotes.
+  outfit has no italics: browsers slant it, ios doesn't, so there the name uses avenir next italic.
+- checked: new jest test (both forms, which step you come back to, cleared after log in, the error), jest 18/18, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
 
 ---
 

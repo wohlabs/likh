@@ -13,7 +13,7 @@ import HomeMark from "@/components/auth/HomeMark";
 import { signupsClosed } from "@/components/landing/signups";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, TextInput, TextStyle, useWindowDimensions, View } from "react-native";
 import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
@@ -51,8 +51,11 @@ const PASSWORD_RULES: { label: string; test: (p: string) => boolean }[] = [
 	{ label: "no spaces", test: (p) => p.length > 0 && !/\s/.test(p) },
 ];
 
-// An error, plus an optional one-tap fix ("sign up instead").
-type Problem = { text: string; fix?: { label: string; run: () => void } };
+// Outfit has no italics. Browsers slant it anyway; iOS doesn't, so there it's a similar font that comes with it.
+const ITALIC: TextStyle = { fontStyle: "italic", ...(Platform.OS === "ios" && { fontFamily: "AvenirNext-MediumItalic" }) };
+
+// An error, plus an optional name after it (in italics) and a one-tap fix ("sign up instead").
+type Problem = { text: string; name?: string; fix?: { label: string; run: () => void } };
 
 function Field({
 	label, action, value, onChangeText, onSubmitEditing, secure, locked, autoFocus, autoComplete, returnKeyType, inputRef,
@@ -172,9 +175,11 @@ function PasswordRules({ password }: { password: string })
 	);
 }
 
-// The username typed so far, so it's still there after a trip to the landing page. Shared by log in and
-// sign up, kept only while the app is open, and forgotten once you've logged in. The password is never kept.
-let typedUsername = "";
+// Where you were, so it's still there after a trip to the landing page: the username typed so far, and whether
+// you'd pressed continue (then you come back to the password). Shared by log in and sign up, kept only while
+// the app is open, and forgotten once you've logged in. The password is never kept.
+const START = { username: "", step: "username" as Step };
+let left = START;
 
 export default function AuthForm()
 {
@@ -182,9 +187,9 @@ export default function AuthForm()
 	const mode: Mode = routeMode === "register" ? "signup" : "login";
 	const copy = COPY[mode];
 
-	const [step, setStep] = useState<Step>("username");
+	const [step, setStep] = useState<Step>(left.step);
 	const [dir, setDir] = useState<"forward" | "back">("forward");
-	const [username, setUsername] = useState(typedUsername);
+	const [username, setUsername] = useState(left.username);
 	const [password, setPassword] = useState("");
 	const [problem, setProblem] = useState<Problem | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -221,6 +226,7 @@ export default function AuthForm()
 		setDir(next === "password" ? "forward" : "back");
 		setProblem(null);
 		setStep(next);
+		left = { username, step: next };
 	};
 
 	const switchMode = (keepStep = true) =>
@@ -263,17 +269,21 @@ export default function AuthForm()
 			if (!result.success)
 			{
 				if (/not found/i.test(result.error))
+				{
+					left = { username, step: "username" }; // no account to enter a password for: come back to the username
 					return fail({
-						text: `there's no account called "${name}".`,
+						text: "there's no account called ",
+						name,
 						fix: signupsClosed()
 							? { label: "join the waitlist", run: () => router.replace("/?join=1") }
 							: { label: "sign up instead", run: () => switchMode() },
 					});
+				}
 				if (/incorrect password/i.test(result.error)) return fail({ text: "that password doesn't match." });
 				return fail({ text: result.error });
 			}
 			await login(result.data);
-			typedUsername = "";
+			left = START;
 		}
 		finally
 		{
@@ -285,7 +295,7 @@ export default function AuthForm()
 
 	const problemView = problem && (
 		<Animated.View
-			key={problem.text}
+			key={problem.text + (problem.name ?? "")}
 			entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
 			exiting={FadeOut.duration(120)}
 			className="flex-row items-start gap-2"
@@ -295,9 +305,11 @@ export default function AuthForm()
 			<Feather name="alert-circle" size={16} color={C.error} style={{ marginTop: 3 }} />
 			<Text style={t("medium", 15, C.error, { flex: 1, lineHeight: 22 })}>
 				{problem.text}
+				{problem.name && <Text style={ITALIC}>{problem.name}</Text>}
+				{problem.fix && (problem.name ? " → " : " ")}
 				{problem.fix && (
 					<Text accessibilityRole="link" onPress={problem.fix.run} style={{ color: C.text, textDecorationLine: "underline" }}>
-						{" "}{problem.fix.label}
+						{problem.fix.label}
 					</Text>
 				)}
 			</Text>
@@ -337,7 +349,7 @@ export default function AuthForm()
 								<Field
 									label="username"
 									value={username}
-									onChangeText={(v) => { typedUsername = v; setUsername(v); setProblem(null); }}
+									onChangeText={(v) => { left = { username: v, step: "username" }; setUsername(v); setProblem(null); }}
 									onSubmitEditing={next}
 									inputRef={usernameRef}
 									autoComplete="username"

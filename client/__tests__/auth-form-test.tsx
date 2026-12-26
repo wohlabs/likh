@@ -23,34 +23,59 @@ const open = (mode: string) =>
 };
 const username = () => screen.getByLabelText("username").props.value;
 
-test("the username is still there after leaving, on log in and sign up, until you log in", async () =>
+const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
+const submit = () => act(async () => { fireEvent(screen.getByLabelText("password"), "submitEditing"); });
+const onPasswordStep = () => screen.queryByLabelText("password") !== null;
+
+test("you come back to where you were, on log in and sign up, until you log in", async () =>
 {
 	open("login");
 	expect(username()).toBe("");
-	fireEvent.changeText(screen.getByLabelText("username"), "ria");
+	type("username", "ria");
 	screen.unmount();
 
-	open("register");
+	open("register"); // typed but didn't continue: back to the username
 	expect(username()).toBe("ria");
-	fireEvent.changeText(screen.getByLabelText("username"), "ria2");
+	expect(onPasswordStep()).toBe(false);
+	type("username", "ria2");
+	fireEvent.press(screen.getByText("continue"));
+	type("password", "Secret-1!");
 	screen.unmount();
 
-	open("login");
+	open("login"); // continued: straight to the password, which isn't kept
 	expect(username()).toBe("ria2");
-	fireEvent.press(screen.getByText("continue"));
-	fireEvent.changeText(screen.getByLabelText("password"), "Secret-1!");
-	screen.unmount();
-
-	open("login"); // back at the first step: the username stays, the password doesn't
-	expect(username()).toBe("ria2");
-	fireEvent.press(screen.getByText("continue"));
 	expect(screen.getByLabelText("password").props.value).toBe("");
-	fireEvent.changeText(screen.getByLabelText("password"), "Secret-1!");
+	fireEvent.press(screen.getByText("change"));
+	screen.unmount();
+
+	open("login"); // went back to change the name
+	expect(onPasswordStep()).toBe(false);
+	fireEvent.press(screen.getByText("continue"));
+	type("password", "Secret-1!");
 	(loginUser as jest.Mock).mockResolvedValue({ success: true, data: "token" });
-	await act(async () => { fireEvent(screen.getByLabelText("password"), "submitEditing"); });
+	await submit();
 	expect(loginUser).toHaveBeenCalledWith("ria2", "Secret-1!");
 	screen.unmount();
 
 	open("login");
 	expect(username()).toBe("");
+	expect(onPasswordStep()).toBe(false);
+	screen.unmount();
+});
+
+test("no such account: names it in italics, and you come back to the username", async () =>
+{
+	open("login");
+	type("username", "wiwi");
+	fireEvent.press(screen.getByText("continue"));
+	type("password", "Secret-1!");
+	(loginUser as jest.Mock).mockResolvedValue({ success: false, error: "User not found" });
+	await submit();
+	expect(screen.getByText(/no account/)).toHaveTextContent(/^there's no account called wiwi → (join the waitlist|sign up instead)$/);
+	expect(screen.getByText("wiwi")).toHaveStyle({ fontStyle: "italic" });
+	screen.unmount();
+
+	open("login");
+	expect(username()).toBe("wiwi");
+	expect(onPasswordStep()).toBe(false);
 });
