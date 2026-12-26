@@ -1029,6 +1029,11 @@ Ria: no commits tonight, keep everything local.
 - checked: new jest test, jest 17/17, tsc, eslint. not clicked through in a browser.
 - not changed: a saved login the server no longer accepts still shows this error instead of the log in page.
   
+### app icon (2026-12-26, ui/app-icon)
+- replaced expo's grey placeholders: app icon, android icon and splash are the likh wordmark on the dark background; the browser tab gets "l.", since the whole word can't be read at 16px.
+- the splash and android backgrounds are dark instead of white.
+- the web gets the tab icon on the next deploy; the app icon and splash need a new app build.
+
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.
