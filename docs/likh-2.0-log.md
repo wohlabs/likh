@@ -931,6 +931,66 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### prs #99 and #100 now target feature/ui (2026-12-20)
+- merged main into feature/ui first (feature/ui matched ui/5's last head, already in main; conflicts from main's cleanups resolved by taking main). feature/ui == main after the merge. pushed.
+- retargeted #99 (recent manga) and #100 (note dates) to feature/ui: 8 and 7 files, both mergeable. flow: review → merge into feature/ui → feature/ui into main.
+
+### stats page redesign (2026-12-20, branch ui/stats-redesign off feature/ui, not committed)
+- notes first: a headline card ("22 notes on 68 chapters across 6 manga", tags + images, top tags as chips; the most used in yellow), then notes by chapter.
+- "your library." under it: one "at a glance" card (the numbers in a row with dividers, empty ones skipped, standard deviation folded into mean score as "± 0.71") with the status bar; shorter score + length charts side by side; genres in two columns on wide screens.
+- dropped: 11 separate number boxes, the separate status card (mostly empty on desktop), the full-width top tags bars. `Tiles` removed from charts.tsx; `RowBars` takes columns.
+- timeline on phones: the whole series fits the width (columns down to 2.5px; scrolls only past that), chapter labels spaced by the width of the numbers and kept inside the chart, the key wraps instead of running off the card.
+- compare: before/after screenshots at 1280 and 390 in the scratchpad (stats_compare_*.png). phone page 3085px → 2276px tall.
+
+### stats page rethink (ui/stats-redesign, uncommitted)
+- rebuilt the stats page around what you write, not library numbers: a notes hero line ("22 notes on 68 chapters across 6 manga") with tag chips, a "writing over time" weekly bar chart (12 weeks), a "most written about" ranking, a "where in {title}" chapter map, then a compact "your library" card (figures, status strip, top genres).
+- dropped: the score and length charts, standard deviation, chapters planned, and the candle-style notes timeline (`NotesTimeline.tsx` deleted).
+- `stats.ts`: added `notesPerWeek`, `weekStart`, `chapterCells`; `notedManga` now returns note count and last date. tests: 20/20 pass.
+
+### #50 device-size sweep (mock mode, no code changes)
+- 12 screens at 14 widths (320–1920), 168 screenshots: no page errors, no horizontal overflow, no unintended clipped text. tablets fine (744 uses the phone tab bar, 768+ the top bar, 1024 gives two columns).
+- found: library title truncates to "ria's libr…" at 320 only; tap targets under 44px on touch (cover heart/⋯ 30×30, clear search 18×20, text links ~18px tall, chips and sort segments 30 tall).
+
+### stats layout finalized (ui/stats-redesign, uncommitted)
+- removed the "writing over time" weekly bars (`WeekBars`, `notesPerWeek`, `weekStart` and their test).
+- two rows on wide screens (980+): your notes | your library at a glance, then most written about | where in {title}. phones stack in the same order. the separate "your library." heading is gone; the card is now "your library at a glance" with figures in a 2×2 grid when it shares the row.
+- checked at 1280 and 390 in light theme, no errors; tsc, eslint and the stats tests (11/11) pass.
+- polish pass: the top two cards are now a matching pair (label, one big sentence, a detail line, then a top-5 list at the bottom).
+  - your notes: dropped "with 8 tags and 3 images"; added "last one 2 days ago, on {title}"; tags are ranked bars (yellow, share of your notes) instead of chips.
+  - your library: "8 manga" sentence (adds chapters/volumes read from anilist), "you score them 9 on average"; dropped the figure grid (completed/reading repeated the status strip, ± sd was jargon); "no status" is "not set"; genres are ranked bars (share of your manga) instead of pill chips, which looked tappable.
+  - most written about: compact rows, the count as a big number on the right, no bars; hint without the misleading arrow.
+  - chapter map: squares size themselves to fill the card (12–30px), bigger "ch. 4" readout, "32 of 107 chapters have notes".
+  - big sentences shrink to 32px when the cards share a row below 1200 wide.
+- tags and genres: ranked bars replaced by weighted words (`WeightedWords`): up to 8, bigger and darker the more used, count beside each; the top tag gets the yellow marker. reads like the sentences above and nothing looks tappable.
+- chapter map keeps one height whichever manga is picked: readout pinned to the top, legend to the bottom, and the squares size to fit the space between (`fitSquares`; side by side they take the row's height, on phones a fixed 170px with a two-line footer). checked: bottom row 385px for all 5 manga at 1280 and 1000, 801px card on phone.
+- hover fix: moving between squares no longer flashes back to "your most"; only leaving the grid resets the readout (checked by sweeping ch. 3 → 7).
+- trimmed: your notes no longer has the "last one 2 days ago, on {title}" line; your library leads with "9 avg score" (the manga count is already in the status key; it falls back to "8 manga" when nothing is scored), and the separate "you score them 9 on average" line is gone.
+- chapter map title in light mode: the manga name uses the yellow highlighter (dark text on yellow) since dark-gold text was hard to read; dark mode keeps yellow text.
+- your library: the status bar, with its key right under it, now sits beside "8 manga", so the notes card has no empty middle. `StatusStrip` split into `StatusBar` + `StatusLegend`; unused `Empty` removed.
+- tags: removed the yellow marker from the top tag; size and weight alone show the ranking.
+- chapter map title: the manga name is in the accent colour (`accentInk`: yellow in dark, dark gold in light so it reads on white). `Card` titles now take any text, not just a string.
+
+### stats moved onto the You page (ui/stats-redesign, uncommitted)
+- the stats page is now a "your stats." section under the profile and settings boxes on the You page (`components/analytics/StatsSection.tsx`); on phones log out stays last.
+- removed the "full stats →" link from the profile card; `/app/analytics` now redirects to `/app/settings` so old links still work.
+- the source hint now says "link anilist above…" since the anilist row is on the same page.
+- checked at 1000, 1280 and 390: no errors, the redirect lands on the You page. note: PR #105 touches the old stats back link and the full stats link, so merging both will need a small conflict fix (keep the deletions).
+
+### stats PR and #103
+- committed the stats redesign on ui/stats-redesign (0455f5f) and opened #106 into feature/ui.
+- commented on #103 (stats ui wonky on mobile and small screens) with how #106 fixes it and what was checked.
+- stopped both mock servers (8082, 8083).
+  
+### #79 shipped as pr #99 (2026-12-20)
+- all split prs (#87, #89–#93) merged into main; #83 closed.
+- `feature/recent-manga` off main: the recent commit moved onto main (conflicts: main removed `addMangaNote`, kept that; search imports kept both). pushed, pr #99 (closes #79).
+
+### note dates match the sort (2026-12-20)
+- bug: cards showed `modifiedAt` but "newest/oldest" sorts by `createdAt`, so an edited note looked out of order (a dec 24 date among nov 30 notes).
+- `noteDate()` in `components/manga/util.ts`: the written date, then "· edited dec 24" if edited on a later day. sorted by "edited", the edit date leads: "edited dec 24 · written nov 30". used by the note card and the viewer (whose date can now wrap).
+- mock note n2 is now edited 3 days ago so this shows in mock mode. tests: `noteDate` cases, jest 18/18.
+- branch `fix/note-dates` off main, pr opened.
+
 ### #50 tap targets and small-phone title (fix/tap-targets → feature/ui)
 - found that `hitSlop` does nothing on react-native-web 0.21, so every control relying on it only answered taps on its visible area on the web.
 - added `.hit-N` / `.hit-y-N` classes in `global.css`: an invisible ring around a control (padding-free, no layout change). applied with matching `hitSlop` for native to cover buttons, sheet close, list add, viewer arrows, image remove, note edit, clear search (×3), see all (search and shelves), discard, summarize again, read more, full stats, waitlist/sign-up switch, stats back link, tag chips, view tabs, the AniList link button and the top-bar wordmark.
@@ -938,6 +998,7 @@ Ria: no commits tonight, keep everything local.
 - library title: 26px below 360 wide and wraps to 2 lines instead of truncating ("ria's libr…" at 320).
 - checked in mock mode at 320/390/768 (touch): 153 taps inside the rings reach the right control, no page errors; also captured the real note viewer, shelves view and ⋯ sheet, which the first sweep missed.
 - waitlist hero: the whole "private beta · have an account? log in" line is now one link, 44px tall, text 14→16px, with "log in" kept on one line. checked at 320 and 390: tapping the plain text opens log in.
+
 ### top bar: avatar only (ui/avatar-only from feature/ui, uncommitted)
 - the top-right "You" button shows just your picture, now 40px (was 30), with no name and no outlined pill around it.
 - on the You page it gets a 2px accent ring (transparent elsewhere, so nothing shifts); hover fades it slightly. the 48px button keeps the same screen-reader label, "You: account and settings".
@@ -965,6 +1026,30 @@ Ria: no commits tonight, keep everything local.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.
 - Checked at 1280, dark and light, blur on and off, note viewer open, search results open. tsc, eslint, jest 16/16.
 - Search results had the same weakness, so they got the same treatment: new `results` strength (96-97% solid), used only by the top bar's search results. Checked dark and light, blur on and off.
+
+  ### #106 conflicts fixed (2026-12-25)
+- merged feature/ui into ui/stats-redesign. the old stats page and the "full stats" link stay removed; the anilist button keeps its tap area from #105; log keeps both sides.
+- checked: tsc, eslint, jest 18/18.
+  
+### local cleanup (2026-12-25)
+- pulled the latest: `main`, `feature/ui`, `fix/note-dates` and `ui/stats-redesign` match github.
+- removed four extra working folders, all clean and already merged into main: `likh-a11y`, `likh-avatar`, `likh-main`, `likh-relink`.
+- deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
+- kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
+
+### #100 note dates: one format in the note viewer (2026-12-25)
+- chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
+- viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
+- merged feature/ui in (log conflict only, kept both sides).
+- checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
+
+### server follow-up to #87 (2026-12-25, server/waitlist-stats-cleanup off main, pr #109)
+- waitlist: one zod schema replaces `clean()`; too long or unknown answers get a 400. stats: manga asked for in groups of 50, no page cap. `trust proxy` 2, so the rate limit counts each visitor. `npm test` added (6 tests).
+
+### tap component, follow-up to #105 (2026-12-25, ui/tap-component on top of #106)
+- `components/Tap.tsx`: a Pressable whose `hitSlop` also works on the web. replaces the `.hit-N` classes on 21 controls; the classes are gone from `global.css`.
+- controls already 44px (library list row, delete note, delete list, add media) stay plain Pressables, as before.
+- checked against the old version in mock mode at 320, 390, 768 and 1280: 642 tap points behave the same, no visual change, no page errors. tsc, eslint, jest 20/20.
 
 ---
 

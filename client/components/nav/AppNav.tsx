@@ -24,7 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
 	},
 	{ key: "search", label: "Search", icon: "search", href: "/app/search", match: (p) => p.startsWith("/app/search") },
 	// stats open from the You page, so they count as "you"
-	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") || p.startsWith("/app/analytics") },
+	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") },
 ];
 
 /**

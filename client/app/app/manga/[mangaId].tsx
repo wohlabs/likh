@@ -1,5 +1,6 @@
 // Manga page: the manga up top, your notes as the main thing, one "new note" action next to the heading.
 // Phones stack everything; wide screens put the manga on the left and notes on the right.
+import Tap from "@/components/Tap";
 import { Button, C, F, t } from "@/components/brand";
 import { Dropdown } from "@/components/Dropdown";
 import { useLibrary } from "@/components/library/useLibrary";
@@ -297,9 +298,9 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 								style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 10, outlineStyle: "none" } as object}
 							/>
 							{!!query && (
-								<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={14} className="hit-14">
+								<Tap accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={14}>
 									<Feather name="x" size={16} color={C.muted} />
-								</Pressable>
+								</Tap>
 							)}
 						</View>
 						{!wide && <SortMenu sortBy={sortBy} ascending={ascending} onSortTo={onSortTo} />}
@@ -327,11 +328,11 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 							{
 								const on = x === tag;
 								return (
-									<Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `stop filtering by ${x}` : `only notes tagged ${x}`}
+									<Tap key={x} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `stop filtering by ${x}` : `only notes tagged ${x}`}
 										onPress={() => setTag(on ? null : x)} hitSlop={{ top: 8, bottom: 8 }}
-										className="hit-y-8 rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
+										className="rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
 										<Text style={t("semibold", 13, on ? C.dark : C.soft)}>#{x}</Text>
-									</Pressable>
+									</Tap>
 								);
 							})}
 						</ScrollView>
@@ -359,7 +360,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 						: (
 							<View className="gap-3">
 								{shown.map((n) => (
-									<NoteCard key={n.id} note={n} query={query} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
+									<NoteCard key={n.id} note={n} query={query} byEdited={sortBy === "edited"} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
 								))}
 							</View>
 						)}
