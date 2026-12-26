@@ -931,6 +931,16 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### #79 shipped as pr #99 (2026-12-20)
+- all split prs (#87, #89–#93) merged into main; #83 closed.
+- `feature/recent-manga` off main: the recent commit moved onto main (conflicts: main removed `addMangaNote`, kept that; search imports kept both). pushed, pr #99 (closes #79).
+
+### note dates match the sort (2026-12-20)
+- bug: cards showed `modifiedAt` but "newest/oldest" sorts by `createdAt`, so an edited note looked out of order (a dec 24 date among nov 30 notes).
+- `noteDate()` in `components/manga/util.ts`: the written date, then "· edited dec 24" if edited on a later day. sorted by "edited", the edit date leads: "edited dec 24 · written nov 30". used by the note card and the viewer (whose date can now wrap).
+- mock note n2 is now edited 3 days ago so this shows in mock mode. tests: `noteDate` cases, jest 18/18.
+- branch `fix/note-dates` off main, pr opened.
+
 ### #50 tap targets and small-phone title (fix/tap-targets → feature/ui)
 - found that `hitSlop` does nothing on react-native-web 0.21, so every control relying on it only answered taps on its visible area on the web.
 - added `.hit-N` / `.hit-y-N` classes in `global.css`: an invisible ring around a control (padding-free, no layout change). applied with matching `hitSlop` for native to cover buttons, sheet close, list add, viewer arrows, image remove, note edit, clear search (×3), see all (search and shelves), discard, summarize again, read more, full stats, waitlist/sign-up switch, stats back link, tag chips, view tabs, the AniList link button and the top-bar wordmark.
@@ -938,6 +948,7 @@ Ria: no commits tonight, keep everything local.
 - library title: 26px below 360 wide and wraps to 2 lines instead of truncating ("ria's libr…" at 320).
 - checked in mock mode at 320/390/768 (touch): 153 taps inside the rings reach the right control, no page errors; also captured the real note viewer, shelves view and ⋯ sheet, which the first sweep missed.
 - waitlist hero: the whole "private beta · have an account? log in" line is now one link, 44px tall, text 14→16px, with "log in" kept on one line. checked at 320 and 390: tapping the plain text opens log in.
+
 ### top bar: avatar only (ui/avatar-only from feature/ui, uncommitted)
 - the top-right "You" button shows just your picture, now 40px (was 30), with no name and no outlined pill around it.
 - on the You page it gets a 2px accent ring (transparent elsewhere, so nothing shifts); hover fades it slightly. the 48px button keeps the same screen-reader label, "You: account and settings".
@@ -959,6 +970,18 @@ Ria: no commits tonight, keep everything local.
 - note: recency uses when a note was written, not edited (analytics only sends createdAt).
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
+
+### local cleanup (2026-12-25)
+- pulled the latest: `main`, `feature/ui`, `fix/note-dates` and `ui/stats-redesign` match github.
+- removed four extra working folders, all clean and already merged into main: `likh-a11y`, `likh-avatar`, `likh-main`, `likh-relink`.
+- deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
+- kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
+
+### #100 note dates: one format in the note viewer (2026-12-25)
+- chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
+- viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
+- merged feature/ui in (log conflict only, kept both sides).
+- checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
 
 ---
 
