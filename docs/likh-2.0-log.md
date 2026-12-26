@@ -974,6 +974,10 @@ Ria: no commits tonight, keep everything local.
 - checked: client and server tsc, eslint, jest 16/16. production web build clicked through against a local server and a temporary database (log in, library, search, you, stats, lists, manga, note): no errors.
 - `GET /notes` now tested on a real database: image order kept, missing images give empty text, only your own notes.
 
+### feature/perf is the home for speed work (2026-12-25)
+- new long-lived branch `feature/perf` off main, like `feature/ui` for ui. speed work goes: small branch → pr into feature/perf → feature/perf into main.
+- opened a pr for `perf/optimization` into it.
+
 ---
 
 ## Next
