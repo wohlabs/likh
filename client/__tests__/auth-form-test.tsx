@@ -13,6 +13,7 @@ jest.mock("expo-router", () => ({
 jest.mock("@expo/vector-icons", () => ({ Feather: () => null, Ionicons: () => null }));
 jest.mock("@react-native-async-storage/async-storage", () => jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"));
 jest.mock("react-native-reanimated", () => ({ ...jest.requireActual("react-native-reanimated/mock"), useReducedMotion: () => true }));
+jest.mock("react-native-safe-area-context", () => jest.requireActual("react-native-safe-area-context/jest/mock").default);
 jest.mock("@/services/users.service", () => ({ loginUser: jest.fn(), registerUser: jest.fn() }));
 
 const open = (mode: string) =>
