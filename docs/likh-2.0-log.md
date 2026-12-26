@@ -1021,6 +1021,14 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### library: "try again" flicker (2026-12-26)
+- found by ria on localhost: on "couldn't load your library", pressing "try again" flashed "your library is empty / find a manga" and then went back to the error.
+- cause: `load` cleared the error before the new attempt had an answer, so for a moment it looked like an empty library.
+- now the error stays up, with a spinner on the button, until the library has loaded.
+- a failed refresh no longer wipes a library that's already on screen.
+- checked: new jest test, jest 17/17, tsc, eslint. not clicked through in a browser.
+- not changed: a saved login the server no longer accepts still shows this error instead of the log in page.
+  
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.

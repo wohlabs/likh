@@ -26,7 +26,7 @@ export default function Library()
 	const { width: windowWidth } = useWindowDimensions();
 	const [width, setWidth] = useState(0);
 	const {
-		libraryIds, customLists, favList, manga, loading, failed,
+		libraryIds, customLists, favList, manga, loading, failed, retrying,
 		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	} = useLibrary();
 	const [view, setView] = useState<LibraryView>("gallery");
@@ -98,8 +98,8 @@ export default function Library()
 					<View className="flex-row flex-wrap" style={{ paddingHorizontal: pad, paddingTop: 30, columnGap: gap, rowGap: gap + 8 }}>
 						{Array.from({ length: cols * 2 }, (_, i) => <CoverSkeleton key={i} width={view === "shelves" ? shelfCard : gridCard} />)}
 					</View>
-				) : failed ? (
-					<Empty icon="wifi-off" title="couldn't load your library." body="check your connection and try again." action={<Button label="try again" icon="refresh-cw" onPress={load} />} />
+				) : failed && libraryIsEmpty ? (
+					<Empty icon="wifi-off" title="couldn't load your library." body="check your connection and try again." action={<Button label="try again" icon="refresh-cw" loading={retrying} onPress={load} />} />
 				) : libraryIsEmpty ? (
 					<Empty icon="book-open" title="your library is empty." body="find a manga you're reading and start writing about it." action={<Button label="find a manga" icon="search" bg={C.accent} onPress={findManga} />} />
 				) : shelvesShown ? (
