@@ -172,6 +172,10 @@ function PasswordRules({ password }: { password: string })
 	);
 }
 
+// The username typed so far, so it's still there after a trip to the landing page. Shared by log in and
+// sign up, kept only while the app is open, and forgotten once you've logged in. The password is never kept.
+let typedUsername = "";
+
 export default function AuthForm()
 {
 	const { mode: routeMode } = useLocalSearchParams<{ mode: string }>();
@@ -180,7 +184,7 @@ export default function AuthForm()
 
 	const [step, setStep] = useState<Step>("username");
 	const [dir, setDir] = useState<"forward" | "back">("forward");
-	const [username, setUsername] = useState("");
+	const [username, setUsername] = useState(typedUsername);
 	const [password, setPassword] = useState("");
 	const [problem, setProblem] = useState<Problem | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -269,6 +273,7 @@ export default function AuthForm()
 				return fail({ text: result.error });
 			}
 			await login(result.data);
+			typedUsername = "";
 		}
 		finally
 		{
@@ -332,7 +337,7 @@ export default function AuthForm()
 								<Field
 									label="username"
 									value={username}
-									onChangeText={(v) => { setUsername(v); setProblem(null); }}
+									onChangeText={(v) => { typedUsername = v; setUsername(v); setProblem(null); }}
 									onSubmitEditing={next}
 									inputRef={usernameRef}
 									autoComplete="username"
