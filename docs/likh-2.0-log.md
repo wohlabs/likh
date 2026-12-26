@@ -1021,6 +1021,20 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### log in / sign up remember the username (2026-12-26)
+- ria's request: type a username, tap the likh mark to go back to the landing page, return, and it's still there.
+- one value in memory, shared by log in and sign up. gone after you log in, or when the app is closed or the page is refreshed. the password is never kept.
+- where you come back to (ria's call): the password if you had pressed continue, the username if you had only typed it.
+  if there's no such account, you come back to the username, since there's no password to enter.
+- the error now reads: there's no account called "wiwi" → join the waitlist. the name was briefly in italics; ria prefers quotes, the same on every platform.
+- checked: new jest test (both forms, which step you come back to, cleared after log in, the error), jest 18/18, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
+- merged feature/ui in after #100, #106, #110, #113 and #118 (log conflict only, kept both sides).
+
+### branch cleanup and logo for github (2026-12-26)
+- pulled `main`, `feature/ui`, `feature/perf`, `feature/server`. deleted the branches of merged prs, local and on github.
+- #116 and #117: merged feature/ui in (log conflicts only). they also merge cleanly with each other now, in either order.
+- drew a 1280x640 social preview for the github repo: the likh wordmark on the dark dotted background. not in the repo, it's uploaded in github's settings.
+
 ### library: "try again" flicker (2026-12-26)
 - found by ria on localhost: on "couldn't load your library", pressing "try again" flashed "your library is empty / find a manga" and then went back to the error.
 - cause: `load` cleared the error before the new attempt had an answer, so for a moment it looked like an empty library.
