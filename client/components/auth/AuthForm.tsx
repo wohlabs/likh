@@ -19,6 +19,7 @@ import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Mode = "login" | "signup";
 type Step = "username" | "password";
@@ -187,6 +188,7 @@ export default function AuthForm()
 	const [busy, setBusy] = useState(false);
 	const { login, token } = useContext(AuthContext);
 	const { width, height } = useWindowDimensions();
+	const { top } = useSafeAreaInsets();
 	const mid = width >= 640;
 	const reduce = useReducedMotion();
 	const usernameRef = useRef<TextInput>(null);
@@ -305,7 +307,7 @@ export default function AuthForm()
 		<ScrollView className="dot-grid" style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
 			<Stack.Screen options={{ headerShown: false, title: `${copy.title} · likh` }} />
 
-			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop: Math.max(48, height * 0.12) }}>
+			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop: Math.max(48, height * 0.12 - top) }}>
 				<View className="w-full items-center" style={{ maxWidth: 440 }}>
 					<HomeMark size={30} onPress={() => router.dismissTo("/")} />
 

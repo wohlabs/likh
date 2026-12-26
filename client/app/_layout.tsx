@@ -12,8 +12,9 @@ import { queryClient } from "@/services/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useSegments } from "expo-router";
 import { useContext, useEffect } from "react";
-import { KeyboardAvoidingView, useWindowDimensions, View } from "react-native";
+import { KeyboardAvoidingView, StatusBar, useWindowDimensions, View } from "react-native";
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 export default function RootLayout() 
@@ -50,10 +51,11 @@ const AppGate = () =>
 	const { loading: isServerLoading, isAvailable } = useContext(ServerContext)
 	const segments = useSegments()
 	const { width } = useWindowDimensions();
+	const { top } = useSafeAreaInsets(); // the phone's clock and battery; 0 on the web
 	// the one toast host for the whole app (a second one would take over). In the app on wide screens,
 	// toasts drop in under the top bar (and the waking notice under it) instead of on top of it.
 	const underTopBar = segments[0] === "app" && segments[1] !== "users" && !!token && width >= WIDE_MIN_WIDTH;
-	const toastTop = underTopBar ? TOP_BAR_HEIGHT + (isAvailable ? 0 : WAKING_HEIGHT) + 14 : undefined;
+	const toastTop = underTopBar ? TOP_BAR_HEIGHT + (isAvailable ? 0 : WAKING_HEIGHT) + 14 : top ? top + 8 : undefined;
 	const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold })
 
 	useEffect(() => 
@@ -86,7 +88,9 @@ const AppGate = () =>
 
 	// keyed on the theme: switching it redraws everything in the new colours (navigation state is kept)
 	return (
-		<View key={scheme} style={{ flex: 1, backgroundColor: C.ink }}>
+		// every page starts below the clock and battery: iOS keeps taps up there for itself, so buttons under them do nothing
+		<View key={scheme} style={{ flex: 1, backgroundColor: C.ink, paddingTop: top }}>
+			<StatusBar barStyle={scheme === "light" ? "dark-content" : "light-content"} />
 			<Stack screenOptions={{ contentStyle: { backgroundColor: C.ink }, headerShown: false }} />
 			<Toast config={toastConfig} topOffset={toastTop} />
 		</View>
