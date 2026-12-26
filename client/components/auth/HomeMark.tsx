@@ -4,7 +4,7 @@ import { C, t } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "@/components/motion";
 
 const canHover = () => Platform.OS === "web" && typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover)").matches;
 

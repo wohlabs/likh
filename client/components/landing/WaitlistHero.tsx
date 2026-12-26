@@ -4,7 +4,7 @@ import { C, t, tilt } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
 import { DimensionValue, Pressable, Text, View, ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "@/components/motion";
 import { usePageWidth } from "./pageSize";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 

@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { DimensionValue, Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "@/components/motion";
 import "../../global.css";
 import { usePageWidth } from "./pageSize";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";

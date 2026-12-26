@@ -10,7 +10,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { Href, usePathname, useRouter } from "expo-router";
 import React, { useContext, useEffect, useRef } from "react";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "@/components/motion";
 import { Image, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
