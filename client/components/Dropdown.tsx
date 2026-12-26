@@ -5,7 +5,7 @@ import { C } from "@/components/brand";
 import { Glass } from "@/components/Glass";
 import React, { RefObject, useEffect, useState } from "react";
 import { Modal, Pressable, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "@/components/motion";
 
 const GAP = 8; // between the button and the menu
 const EDGE = 12; // keep this far from the screen edges

@@ -985,6 +985,12 @@ Ria: no commits tonight, keep everything local.
 - lighthouse mobile, local production builds: score 75 → 100, largest paint 7.4 s → 0.8 s. first paint on a throttled phone 5.3 s → 0.6 s.
 - checked at 320, 390, 768, 1000, 1280, 1600: same layout before and after, no blank frame, scroll kept, typing and log in work, no page errors. tsc, eslint, jest 16/16. ios and android bundles build; not run on a device.
 
+### 2026-12-25 · less javascript on the landing page (`perf/smaller-js`, on top of `perf/blank-page`)
+- The web app no longer loads react-native-reanimated. New `components/motion`: on phones it is reanimated, unchanged; on web it is a small stand-in with only what likh uses. Screens import from `@/components/motion`, and an eslint rule stops direct reanimated imports.
+- Landing page javascript, zipped: 648 KB before, 512 KB now (main: 761 KB).
+- Checked: animations compared old vs new (float, moving strip, shake, step slide, fades, tab pill, reduced motion); walkthrough of the app, 31 steps at 390 and 1280 on both builds, 0 problems; landing layout same at 6 widths; tsc, eslint, jest 22/22; ios and android bundles build (not run on a phone).
+- Tried expo's experimental tree shaking: 367 KB, but the app crashes on start (it drops the file that sets up `globalThis.expo` on web). Not used.
+
 ---
 
 ## Next

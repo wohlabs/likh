@@ -17,7 +17,7 @@ import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } fro
 import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
-} from "react-native-reanimated";
+} from "@/components/motion";
 
 type Mode = "login" | "signup";
 type Step = "username" | "password";

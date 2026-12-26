@@ -4,7 +4,7 @@ import { AuthContext } from "@/context/AuthContext";
 import { router, Stack } from "expo-router";
 import React, { useContext } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
-import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import Animated, { FadeInDown, ReduceMotion } from "@/components/motion";
 
 // Staggered fade-up, one step per element.
 const up = (i: number) => FadeInDown.delay(80 * i).duration(380).reduceMotion(ReduceMotion.System);
