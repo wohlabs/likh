@@ -3,8 +3,9 @@
 import { C, t, tilt } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
-import { Pressable, Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import { DimensionValue, Pressable, Text, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import { usePageWidth } from "./pageSize";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 
 const S = { paper: "#F4F1EA", ink: "#141414", soft: "#57534C", pink: "#F2A7C9", blue: "#2D3F73", beige: "#E4DCC6", recap: "#4A4740", accent: "#F8E04E", term: "#101113" };
@@ -117,9 +118,9 @@ function CountSticker()
 	);
 }
 
-const WaitlistHero = forwardRef<WaitlistFormHandle, { onLogin: () => void; minHeight: number }>(function WaitlistHeroImpl({ onLogin, minHeight }, formRef)
+const WaitlistHero = forwardRef<WaitlistFormHandle, { onLogin: () => void; minHeight: DimensionValue }>(function WaitlistHeroImpl({ onLogin, minHeight }, formRef)
 {
-	const { width } = useWindowDimensions();
+	const width = usePageWidth();
 	const wide = width >= 1080;
 	const mid = width >= 640;
 	const h1 = wide ? 76 : mid ? 58 : 42;
