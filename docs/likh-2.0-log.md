@@ -931,6 +931,15 @@ Ria: no commits tonight, keep everything local.
 ### ignore env.production (2026-12-19)
 - `client/.gitignore`: added `env.production` too. on feature/ui and #89, merged up the stack.
 
+### optimization: measured, first fixes (2026-12-20, branch perf/optimization, not committed)
+- baseline = main = live site (same bundle hash). one js file, 2.91 MB / 737 KB gzipped. lighthouse mobile on likh.expo.app: score 74, fcp 1.7 s, lcp 5.7 s (ttfb 0.65 s + 5 s render delay), tbt 190 ms, 916 KB total.
+- biggest parts: reanimated ~650 KB, react-native-web ~290 KB, app code ~250 KB, gesture-handler ~200 KB, react-dom ~170 KB, expo-router ~150 KB.
+- gesture-handler kept out of web (`components/GestureRoot.web.tsx`; native keeps GestureHandlerRootView): 683 KB gzipped.
+- per-page bundles on web (`asyncRoutes: { web: true }` in app.json): landing loads 609 KB gzipped; the login page's chunk loads when you go there. checked on a local production build, no errors.
+- server `GET /notes`: image text for all of a manga's notes in one query (was one per image); notes and user load in parallel; bad image ids are skipped instead of throwing. tsc only, not run against a database.
+- found, not fixed: the static html is empty (the root layout returns null until fonts + theme are ready), so nothing shows until all js runs; that's the 5 s render delay. expo-font should put the fonts in <head> during static render but doesn't here (expo-asset only nested under expo; installing it didn't fix it, reverted).
+- server: awake pings 0.15–0.4 s; cold start depends on the render plan (can't see it from here).
+
 ### #50 tap targets and small-phone title (fix/tap-targets → feature/ui)
 - found that `hitSlop` does nothing on react-native-web 0.21, so every control relying on it only answered taps on its visible area on the web.
 - added `.hit-N` / `.hit-y-N` classes in `global.css`: an invisible ring around a control (padding-free, no layout change). applied with matching `hitSlop` for native to cover buttons, sheet close, list add, viewer arrows, image remove, note edit, clear search (×3), see all (search and shelves), discard, summarize again, read more, full stats, waitlist/sign-up switch, stats back link, tag chips, view tabs, the AniList link button and the top-bar wordmark.
@@ -959,6 +968,15 @@ Ria: no commits tonight, keep everything local.
 - note: recency uses when a note was written, not edited (analytics only sends createdAt).
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
+
+### optimization branch pushed (2026-12-25, perf/optimization)
+- merged main in (conflicts: `_layout.tsx`, kept main's providers inside `GestureRoot`; log, kept both sides). pushed, no pr yet.
+- checked: client and server tsc, eslint, jest 16/16. production web build clicked through against a local server and a temporary database (log in, library, search, you, stats, lists, manga, note): no errors.
+- `GET /notes` now tested on a real database: image order kept, missing images give empty text, only your own notes.
+
+### feature/perf is the home for speed work (2026-12-25)
+- new long-lived branch `feature/perf` off main, like `feature/ui` for ui. speed work goes: small branch → pr into feature/perf → feature/perf into main.
+- opened a pr for `perf/optimization` into it.
 
 ---
 
