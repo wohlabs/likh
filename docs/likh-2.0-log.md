@@ -1043,6 +1043,11 @@ Ria: no commits tonight, keep everything local.
 - merged feature/ui into ui/stats-redesign. the old stats page and the "full stats" link stay removed; the anilist button keeps its tap area from #105; log keeps both sides.
 - checked: tsc, eslint, jest 18/18.
   
+### waitlist limit didn't limit (2026-12-26, server/visitor-address)
+- checked #109 on the live server with empty forms (nothing saved): "4 tries left" on nearly every try, so it never blocks anyone.
+- `trust proxy` 2 stops at cloudflare's address, which changes between requests. now 3.
+- checked: simulated the header chain; 3 gives the visitor's address, also when they fake `x-forwarded-for`. to confirm on the live server after deploy.
+
 ### local cleanup (2026-12-25)
 - pulled the latest: `main`, `feature/ui`, `fix/note-dates` and `ui/stats-redesign` match github.
 - removed four extra working folders, all clean and already merged into main: `likh-a11y`, `likh-avatar`, `likh-main`, `likh-relink`.
