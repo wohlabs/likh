@@ -25,7 +25,7 @@ export function Card({ title, sub, right, children, grow }: { title: React.React
 }
 
 export type Noted = { mangaId: number; notes: number; last: string; media?: AnalyticsMedia };
-export const notedTitle = (m: Noted) => (m.media ? getMangaTitle(m.media as never) : `#${m.mangaId}`);
+export const notedTitle = (m: Noted) : string => (m.media ? getMangaTitle(m.media as never) : `#${m.mangaId}`);
 
 /** The manga you've written about most, as a short list with the count on the right. Picking one shows its chapter map. */
 export function MangaRanking({ manga, value, onChange }: { manga: Noted[]; value: number | null; onChange: (id: number) => void })

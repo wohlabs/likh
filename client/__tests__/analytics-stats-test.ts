@@ -1,4 +1,4 @@
-import { chapterCells, chapterSeries, chaptersNoted, lengthBucket, meanAndDeviation, noteSummary, overview, seriesSummary } from "@/components/analytics/stats";
+import { chapterCells, chapterSeries, chaptersNoted, meanAndDeviation, noteSummary, overview } from "@/components/analytics/stats";
 import { AnalyticsData, NoteSpan } from "@/types/IAnalytics";
 
 const span = (mangaId: number, start: number, end = start, tags: string[] = []): NoteSpan => ({ mangaId, start, end, createdAt: "2026-01-01", tags, images: 0 });
@@ -11,10 +11,10 @@ describe("chapterSeries", () =>
 		const at = (c: number) => points.find((p) => p.chapter === c)!;
 		expect(points[0].chapter).toBe(1);
 		expect(at(1).count).toBe(0);
-		expect(at(2)).toMatchObject({ count: 1, prev: 0, started: 1 });
-		expect(at(3)).toMatchObject({ count: 3, prev: 1, started: 2 });
-		expect(at(4)).toMatchObject({ count: 2, prev: 3 });
-		expect(at(5)).toMatchObject({ count: 1, prev: 2 });
+		expect(at(2)).toMatchObject({ count: 1 });
+		expect(at(3)).toMatchObject({ count: 3 });
+		expect(at(4)).toMatchObject({ count: 2 });
+		expect(at(5)).toMatchObject({ count: 1 });
 		expect(points[points.length - 1].chapter).toBe(8); // a little past the last note
 	});
 
@@ -24,16 +24,6 @@ describe("chapterSeries", () =>
 	});
 
 	it("is empty without notes", () => expect(chapterSeries([])).toEqual([]));
-
-	it("summarises peak, coverage and ups/downs", () =>
-	{
-		const s = seriesSummary(chapterSeries([span(1, 1, 2), span(1, 2)], 4));
-		expect(s.peak?.chapter).toBe(2);
-		expect(s.covered).toBe(2);
-		expect(s.total).toBe(4);
-		expect(s.ups).toBe(2);
-		expect(s.downs).toBe(1);
-	});
 });
 
 describe("note numbers", () =>
@@ -78,10 +68,8 @@ describe("overview", () =>
 		expect(tile("chapters planned")).toBe("40");
 		expect(tile("mean score")).toBe("9");
 		expect(tile("standard deviation")).toBe("1");
-		expect(o.scores.map((b) => b.key)).toEqual(["8", "10"]);
 		expect(o.statuses.find((s) => s.status === "NONE")?.count).toBe(1);
 		expect(o.genres[0]).toMatchObject({ count: 2 });
-		expect(o.lengths.map((b) => b.key)).toEqual(["10–49", "100–199", "ongoing"]);
 	});
 
 	it("uses AniList's own numbers when linked", () =>
@@ -100,22 +88,17 @@ describe("overview", () =>
 		});
 		expect(o.source).toBe("anilist");
 		expect(o.tiles.map((x) => x.value)).toEqual(["2", "1,234", "9", "12", "75.5", "4.25"]);
-		expect(o.scores.map((b) => b.key)).toEqual(["6", "9"]);
-		expect(o.lengths.map((b) => b.key)).toEqual(["1-9", "100-199"]);
 	});
 });
 
-it("buckets lengths and does the maths", () =>
+it("does the maths", () =>
 {
-	expect(lengthBucket(null)).toBe("ongoing");
-	expect(lengthBucket(9)).toBe("1–9");
-	expect(lengthBucket(200)).toBe("200+");
 	expect(meanAndDeviation([2, 4])).toEqual({ mean: 3, sd: 1 });
 });
 
 describe("chapter map", () =>
 {
-	const pts = (n: number) => Array.from({ length: n }, (_, i) => ({ chapter: i + 1, count: i % 3, prev: 0, started: 0 }));
+	const pts = (n: number) => Array.from({ length: n }, (_, i) => ({ chapter: i + 1, count: i % 3 }));
 
 	it("one cell per chapter when it fits", () =>
 	{
