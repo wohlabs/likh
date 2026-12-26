@@ -11,11 +11,12 @@ import React from "react";
 import { Platform, StyleProp, StyleSheet, View, ViewProps, ViewStyle } from "react-native";
 
 /**
- * How see-through it is. "bar" for bars over moving content; "panel" for things you read on top of,
- * like search results: about as clear, but blurred harder so text stays easy to read. "header" for the top
- * bar, which lies over whole lines of text: nearly solid, so it reads well even when the browser skips the blur.
+ * How see-through it is. "bar" for bars over moving content; "panel" for small things you read on top of,
+ * like menus: about as clear, but blurred harder so text stays easy to read. "header" (the top bar) and
+ * "results" (search results under it) lie over whole lines of text: nearly solid, so they read well even when
+ * the browser skips the blur.
  */
-export type GlassStrength = "bar" | "panel" | "header";
+export type GlassStrength = "bar" | "panel" | "header" | "results";
 
 const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 	dark: {
@@ -40,6 +41,12 @@ const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 			backdropFilter: "blur(22px)",
 			boxShadow: "0 10px 28px -16px rgba(0,0,0,0.7)",
 		} as ViewStyle,
+		results: {
+			backgroundColor: "rgba(28,28,28,0.96)",
+			borderColor: "rgba(255,255,255,0.13)",
+			backdropFilter: "blur(36px)",
+			boxShadow: "0 30px 60px -20px rgba(0,0,0,0.8)",
+		} as ViewStyle,
 	},
 	light: {
 		bar: {
@@ -61,6 +68,12 @@ const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 			borderColor: "rgba(26,25,23,0.10)",
 			backdropFilter: "blur(22px)",
 			boxShadow: "0 10px 28px -18px rgba(26,25,23,0.25)",
+		} as ViewStyle,
+		results: {
+			backgroundColor: "rgba(255,255,255,0.97)",
+			borderColor: "rgba(26,25,23,0.10)",
+			backdropFilter: "blur(36px)",
+			boxShadow: "0 30px 60px -24px rgba(26,25,23,0.3)",
 		} as ViewStyle,
 	},
 };

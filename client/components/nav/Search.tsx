@@ -329,7 +329,7 @@ export function TopBarSearch()
 					{/* click anywhere else to close */}
 					<Pressable accessibilityLabel="close search" onPress={close} style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, zIndex: -1 } as object} />
 					<Glass
-						strength="panel"
+						strength="results"
 						solid={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.lineStrong, boxShadow: "0 30px 60px -20px rgba(0,0,0,0.85)" } as object}
 						style={{ position: "absolute", top: 52, left: 0, right: 0, maxHeight: 540, borderRadius: 22, overflow: "hidden" }}
 					>

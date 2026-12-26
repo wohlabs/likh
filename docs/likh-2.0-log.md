@@ -964,7 +964,7 @@ Ria: no commits tonight, keep everything local.
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.
 - Checked at 1280, dark and light, blur on and off, note viewer open, search results open. tsc, eslint, jest 16/16.
-- Not changed: the search results panel has the same weakness when blur is missing.
+- Search results had the same weakness, so they got the same treatment: new `results` strength (96-97% solid), used only by the top bar's search results. Checked dark and light, blur on and off.
 
 ---
 
