@@ -4,24 +4,21 @@
 
 @import "nativewind/theme";
 
-/* likh palette as CSS variables (web). Dark by default; components/brand.tsx setPalette()
-   swaps them for the light theme. Used by hover classes like hover:bg-[var(--c-panel2)]. */
-:root {
-  --c-ink: #141414;
-  --c-panel: #1E1E1E;
-  --c-panel2: #272727;
-  --c-line: #2F2F2F;
-  --c-lineStrong: #4A4842;
-  --c-text: #F4F1EA;
-  --c-dots: rgba(255, 255, 255, 0.09);
-  color-scheme: dark;
-}
-
+/* likh palette: app/+html.tsx puts it in the page as CSS variables (--c-ink, --c-panel…). */
 body {
   background-color: var(--c-ink);
 }
 
-/* The landing page is in the HTML once per layout (app/index.tsx); show the one that fits. */
+/* Pages in the HTML are there once per layout, and once per kind of visitor (components/StaticLayouts.tsx).
+   Show the one that fits. */
+html:not(.logged-in) .static-in, html.logged-in .static-out { display: none !important; }
+html:not(.light) .static-light, html.light .static-dark { display: none !important; }
+html.light #static-cover .static-marker { color: var(--c-dark) !important; background-color: var(--c-accent) !important; padding: 0 6px !important; border-radius: 6px !important; }
+@media (min-width: 640px) { .static-under-640 { display: none !important; } }
+@media not all and (min-width: 640px) { .static-from-640 { display: none !important; } }
+@media (min-width: 768px) { .static-under-768 { display: none !important; } }
+@media not all and (min-width: 768px) { .static-from-768 { display: none !important; } }
+/* the landing page (app/index.tsx) */
 @media (min-width: 640px) { .static-phone { display: none !important; } }
 @media not all and (min-width: 640px) { .static-tablet { display: none !important; } }
 @media (min-width: 960px) { .static-tablet { display: none !important; } }

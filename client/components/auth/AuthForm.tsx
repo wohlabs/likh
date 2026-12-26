@@ -11,9 +11,11 @@ import { loginUser, registerUser } from "@/services/users.service";
 import { Feather } from "@expo/vector-icons";
 import HomeMark from "@/components/auth/HomeMark";
 import { signupsClosed } from "@/components/landing/signups";
+import { usePageWidth } from "@/components/pageWidth";
+import { removeStaticPage } from "@/components/StaticPage";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { DimensionValue, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
@@ -185,11 +187,16 @@ export default function AuthForm()
 	const [problem, setProblem] = useState<Problem | null>(null);
 	const [busy, setBusy] = useState(false);
 	const { login, token } = useContext(AuthContext);
-	const { width, height } = useWindowDimensions();
+	const width = usePageWidth();
+	const { height } = useWindowDimensions();
 	const mid = width >= 640;
+	// in css on the web, so it's also right before the app has loaded
+	const paddingTop = Platform.OS === "web" ? ("max(48px, 12vh)" as DimensionValue) : Math.max(48, height * 0.12);
 	const reduce = useReducedMotion();
 	const usernameRef = useRef<TextInput>(null);
 	const passwordRef = useRef<TextInput>(null);
+
+	useEffect(removeStaticPage, []); // this live page is drawn now
 
 	// Move the cursor into the new step's field once it has slid in.
 	useEffect(() =>
@@ -304,7 +311,7 @@ export default function AuthForm()
 		<ScrollView className="dot-grid" style={{ flex: 1, backgroundColor: C.ink }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
 			<Stack.Screen options={{ headerShown: false, title: `${copy.title} · likh` }} />
 
-			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop: Math.max(48, height * 0.12) }}>
+			<View className="flex-1 items-center px-5 pb-12" style={{ paddingTop }}>
 				<View className="w-full items-center" style={{ maxWidth: 440 }}>
 					<HomeMark size={30} onPress={() => router.dismissTo("/")} />
 

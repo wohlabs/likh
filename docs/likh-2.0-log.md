@@ -991,6 +991,16 @@ Ria: no commits tonight, keep everything local.
 - Checked: animations compared old vs new (float, moving strip, shake, step slide, fades, tab pill, reduced motion); walkthrough of the app, 33 steps across 390 and 1280 on both builds, 0 problems; landing layout same at 6 widths; tsc, eslint, jest 22/22; ios and android bundles build (not run on a phone).
 - Tried expo's experimental tree shaking: 367 KB, but the app crashes on start (it drops the file that sets up `globalThis.expo` on web). Not used.
 
+### 2026-12-25 · pages show before the javascript, for everyone (`perf/early-page`, on top of `perf/smaller-js`)
+- Light theme and logged-in visitors: the page in the HTML now uses CSS colour variables (set in `app/+html.tsx`) and holds a logged-in and a logged-out version; `global.css` shows the right one. New `components/StaticLayouts.tsx`.
+- Log in, privacy and 404 are real pages in the HTML instead of a spinner. In-app pages show their frame (`components/AppSkeleton.tsx`): top bar or tab bar, plus empty covers in the library.
+- Early taps and typing: a tapped button dims and is pressed once the live page is there (last tap only); typed text, cursor and scroll carry over.
+- The icon font now loads with the text fonts, so nothing shifts when icons arrive.
+- Log in: "waking up the server" shows only after 3 s without an answer, so the form doesn't jump when the server is already up.
+- Checked: 6 pages x dark/light x logged in/out x 390/1280 (same text positions before and after, no blank frames where there's a page to show), 22 early tap/typing checks, app walkthrough 33 steps, tsc, eslint, jest 22/22, ios and android bundles build (not run on a phone). Lighthouse, log in page: 76 to 100, main content 6.7 s to 0.6 s. Landing HTML, zipped: 19 KB to 31 KB.
+- Opening an in-app link while logged out: a small script goes to log in before anything is drawn, instead of a blank page until the app has loaded. Back still works.
+- Merged into feature/perf in order: #111, #112, #114, #115.
+
 ---
 
 ## Next

@@ -146,6 +146,9 @@ const channels = (color: string): number[] =>
 export function interpolateColor(x: number, input: [number, number], [from, to]: [string, string]): string
 {
 	const p = Math.min(1, Math.max(0, (x - input[0]) / (input[1] - input[0])));
+	// at either end it's that colour as it is, which can also be a CSS variable
+	if (p === 0) return from;
+	if (p === 1) return to;
 	const [a, b] = [channels(from), channels(to)];
 	// weighted by opacity, so fading from transparent black doesn't look muddy
 	const alpha = a[3] + (b[3] - a[3]) * p;

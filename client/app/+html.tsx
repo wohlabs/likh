@@ -1,17 +1,22 @@
 // Web-only: the HTML shell around every page (static rendering).
 // https://docs.expo.dev/router/reference/static-rendering/#root-html
-import { PALETTES } from "@/components/brand";
+import { PALETTES, Scheme } from "@/components/brand";
 import { LIFT_STATIC_PAGE } from "@/components/StaticPage.web";
 import { ScrollViewStyleReset } from "expo-router/html";
 import { type PropsWithChildren } from "react";
 
-// Runs before anything is drawn. The HTML holds the landing page as a new visitor sees it, in dark. If that
-// isn't you (logged in, or on the light theme), mark it to be dropped and use your page colour.
+const variables = (scheme: Scheme) => Object.entries(PALETTES[scheme]).map(([key, value]) => `--c-${key}:${value};`).join("") + `color-scheme:${scheme};`;
+
+// The palette as CSS variables, for the page in the HTML and for hover classes like hover:bg-[var(--c-panel2)].
+// Once the app runs, setPalette() (components/brand.tsx) sets them.
+const COLORS = `:root{${variables("dark")}}:root.light{${variables("light")}}`;
+
+// Runs before anything is drawn: picks the theme, and whether to show the page as a logged-in visitor sees it.
 const BEFORE_FIRST_PAINT = `try {
 	var mode = localStorage.getItem("likh_theme");
 	var light = mode === "light" || (mode === "system" && matchMedia("(prefers-color-scheme: light)").matches);
-	if (light) document.documentElement.style.setProperty("--c-ink", "${PALETTES.light.ink}");
-	if (light || localStorage.getItem("token")) document.documentElement.classList.add("not-this-page");
+	if (light) document.documentElement.classList.add("light");
+	if (localStorage.getItem("token")) document.documentElement.classList.add("logged-in");
 } catch (e) {}`;
 
 export default function Root({ children }: PropsWithChildren)
@@ -25,6 +30,7 @@ export default function Root({ children }: PropsWithChildren)
 				{/* likh ships its own dark theme; stop dark-mode extensions (e.g. Dark Reader) from recolouring it. */}
 				<meta name="darkreader-lock" />
 				<ScrollViewStyleReset />
+				<style dangerouslySetInnerHTML={{ __html: COLORS }} />
 				<script dangerouslySetInnerHTML={{ __html: BEFORE_FIRST_PAINT }} />
 			</head>
 			<body>

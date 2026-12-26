@@ -1,6 +1,7 @@
 import { C, t } from "@/components/brand";
 import { FloatingTabBar, TabTransition, TopBar, WakingBanner, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { SearchSheet, SearchSheetProvider } from "@/components/nav/Search";
+import { removeStaticPage } from "@/components/StaticPage";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -16,7 +17,7 @@ export default function AppLayout()
 	// the redirect listener below is set up once, so it reads the latest setter through a ref
 	const setAnilistLinkRef = useRef(setAnilistLink);
 	setAnilistLinkRef.current = setAnilistLink;
-	const { isAvailable } = useContext(ServerContext);
+	const { isAvailable, loading: slowToWake } = useContext(ServerContext);
 	const { glassOn } = useTheme(); // with glass, the floating top bar shows the waking notice itself
 	const segments = useSegments();
 	const path = usePathname();
@@ -55,13 +56,21 @@ export default function AppLayout()
 		if (!inAuthGroup && !token) router.replace("/app/users/login");
 	}, [token, loading, inAuthGroup, router]);
 
+	// The live nav is drawn now. The library removes the page in the HTML itself, once its own placeholders
+	// are up, and so does log in.
+	useEffect(() =>
+	{
+		if (showNav && path !== "/app") removeStaticPage();
+	}, [showNav, path]);
+
 	return (
 		<>
 			<SearchSheetProvider>
 				<View style={{ flex: 1, backgroundColor: C.ink }}>
 					{showNav && wide && <TopBar />}
 					<View style={{ flex: 1 }}>
-						{!isAvailable && !(glassOn && showNav && wide) && <WakingBanner />}
+						{/* log in: only once it's taking a while, so the page doesn't jump when the server is already up */}
+						{(inAuthGroup ? slowToWake : !isAvailable) && !(glassOn && showNav && wide) && <WakingBanner />}
 						<View style={{ flex: 1 }}>
 							<TabTransition>
 								<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }} />

@@ -1,9 +1,12 @@
 // 404 — "this page skipped a chapter."
 import { Button, C, Highlight, t, Wordmark } from "@/components/brand";
+import { usePageWidth } from "@/components/pageWidth";
+import StaticLayouts, { SPLIT_AT_640 } from "@/components/StaticLayouts";
+import { removeStaticPage } from "@/components/StaticPage";
 import { AuthContext } from "@/context/AuthContext";
 import { router, Stack } from "expo-router";
-import React, { useContext } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import React, { useContext, useEffect } from "react";
+import { ScrollView, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "@/components/motion";
 
 // Staggered fade-up, one step per element.
@@ -11,9 +14,14 @@ const up = (i: number) => FadeInDown.delay(80 * i).duration(380).reduceMotion(Re
 
 export default function NotFoundPage()
 {
+	useEffect(removeStaticPage, []); // this live page is drawn now
+	return <StaticLayouts layouts={SPLIT_AT_640} who="both"><NotFound /></StaticLayouts>;
+}
+
+function NotFound()
+{
 	const { token } = useContext(AuthContext);
-	const { width } = useWindowDimensions();
-	const mid = width >= 640;
+	const mid = usePageWidth() >= 640;
 	const h = mid ? 56 : 40;
 
 	return (

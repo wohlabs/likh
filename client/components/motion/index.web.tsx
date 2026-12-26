@@ -1,6 +1,7 @@
 // The web's small stand-in for react-native-reanimated. See index.tsx.
 import { ComponentType, Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { Easing, Text as RNText, TextProps, TextStyle, View as RNView, ViewProps, ViewStyle } from "react-native";
+import { COVER_ID } from "@/components/StaticPage.web";
 import { SharedValue, track } from "./engine";
 
 export { interpolateColor, withDelay, withRepeat, withSequence, withSpring, withTiming } from "./engine";
@@ -97,7 +98,8 @@ function animated<P extends { style?: unknown }>(Component: ComponentType<P & { 
 		{
 			const el = node.current;
 			if (!el || prefersLess()) return;
-			motion.current.entering?.play(el);
+			// already showing, as the page in the HTML: don't fade it in a second time
+			if (!document.getElementById(COVER_ID)) motion.current.entering?.play(el);
 			return () =>
 			{
 				const { exiting: leave } = motion.current;

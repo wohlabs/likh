@@ -4,10 +4,13 @@
 //   2. have the owners read it end to end (and a lawyer, if likh starts charging),
 //   3. update it whenever the app starts collecting something new.
 import { C, t } from "@/components/brand";
+import { usePageWidth } from "@/components/pageWidth";
+import StaticLayouts, { SPLIT_AT_640 } from "@/components/StaticLayouts";
+import { removeStaticPage } from "@/components/StaticPage";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import React, { useEffect } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 const LAST_UPDATED = "December 17, 2026";
 const CONTACT_EMAIL = ""; // TODO: add a contact email before publishing
@@ -75,10 +78,15 @@ const SECTIONS: Section[] = [
 	},
 ];
 
-export default function Privacy()
+export default function PrivacyPage()
 {
-	const { width } = useWindowDimensions();
-	const mid = width >= 640;
+	useEffect(removeStaticPage, []); // this live page is drawn now
+	return <StaticLayouts layouts={SPLIT_AT_640}><Privacy /></StaticLayouts>;
+}
+
+function Privacy()
+{
+	const mid = usePageWidth() >= 640;
 
 	return (
 		<ScrollView className="flex-1" style={{ backgroundColor: C.ink }}>
