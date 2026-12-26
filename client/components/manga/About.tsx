@@ -24,7 +24,7 @@ export default function About({ manga, wide }: { manga: IMangaDetails; wide: boo
 				<>
 					<Text numberOfLines={open ? undefined : 4} style={t("regular", 15, C.soft, { lineHeight: 23, textTransform: "none" })}>{synopsis}</Text>
 					{synopsis.length > 220 && (
-						<Pressable accessibilityRole="button" accessibilityLabel={open ? "show less" : "read the full synopsis"} onPress={() => setOpen(!open)} className="self-start hover:opacity-80">
+						<Pressable accessibilityRole="button" accessibilityLabel={open ? "show less" : "read the full synopsis"} onPress={() => setOpen(!open)} hitSlop={14} className="hit-14 self-start hover:opacity-80">
 							<Text style={t("semibold", 14, C.text, { textDecorationLine: "underline" })}>{open ? "less" : "more"}</Text>
 						</Pressable>
 					)}
@@ -64,7 +64,7 @@ export function NotesSummary({ mangaId, noteCount }: { mangaId: string; noteCoun
 				<Feather name="zap" size={15} color={C.accentInk} />
 				<Text style={t("semibold", 13, C.muted, { letterSpacing: 0.6, flex: 1 })}>your notes, summed up</Text>
 				{summary && !loading && (
-					<Pressable accessibilityRole="button" accessibilityLabel="summarize again" onPress={summarize} hitSlop={8} className="hover:opacity-80">
+					<Pressable accessibilityRole="button" accessibilityLabel="summarize again" onPress={summarize} hitSlop={14} className="hit-14 hover:opacity-80">
 						<Feather name="refresh-cw" size={15} color={C.muted} />
 					</Pressable>
 				)}

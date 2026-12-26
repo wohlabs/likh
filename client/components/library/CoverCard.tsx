@@ -64,8 +64,8 @@ function CoverButton({ label, onPress, active, children }: { label: string; onPr
 			accessibilityRole="button"
 			accessibilityLabel={label}
 			onPress={onPress}
-			hitSlop={6}
-			className="items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
+			hitSlop={8}
+			className="hit-8 items-center justify-center rounded-full hover:opacity-90 active:opacity-75"
 			style={{ width: 30, height: 30, backgroundColor: active ? C.accent : "rgba(20,20,20,0.78)" }}
 		>
 			{children}

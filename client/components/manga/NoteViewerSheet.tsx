@@ -128,8 +128,8 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 function StepButton({ icon, label, disabled, onPress }: { icon: "chevron-left" | "chevron-right"; label: string; disabled: boolean; onPress: () => void })
 {
 	return (
-		<Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={6}
-			className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
+		<Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+			className="hit-4 rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
 			<Feather name={icon} size={18} color={C.text} />
 		</Pressable>
 	);

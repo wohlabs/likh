@@ -85,7 +85,7 @@ export default function Library()
 				{/* header */}
 				<View className="flex-row items-end justify-between gap-4" style={{ paddingHorizontal: pad, paddingTop: wide ? 44 : 22 }}>
 					<View style={{ flexShrink: 1 }}>
-						<Text accessibilityRole="header" numberOfLines={1} style={t("xbold", wide ? 44 : 30, C.text, { letterSpacing: wide ? -1.8 : -1 })}>
+						<Text accessibilityRole="header" numberOfLines={2} style={t("xbold", wide ? 44 : windowWidth < 360 ? 26 : 30, C.text, { letterSpacing: wide ? -1.8 : -1, lineHeight: wide ? 48 : windowWidth < 360 ? 30 : 34 })}>
 							{username ? `${username}'s library` : "library"}<Text style={{ color: C.accent }}>.</Text>
 						</Text>
 						<Text style={t("regular", 15, C.muted)}>{loading ? "loading your manga…" : countLine}</Text>
@@ -257,7 +257,7 @@ function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShel
 							<Text style={t("medium", 15, C.muted)}>{s.ids.length}</Text>
 						</View>
 						{s.ids.length > 0 && (
-							<Pressable accessibilityRole="button" accessibilityLabel={`see all ${s.title}`} onPress={() => onSeeAll(s.key)} className="flex-row items-center gap-1 hover:opacity-80">
+							<Pressable accessibilityRole="button" accessibilityLabel={`see all ${s.title}`} onPress={() => onSeeAll(s.key)} hitSlop={14} className="hit-14 flex-row items-center gap-1 hover:opacity-80">
 								<Text style={t("semibold", 14, C.soft)}>see all</Text>
 								<Feather name="arrow-right" size={15} color={C.soft} />
 							</Pressable>
@@ -346,7 +346,8 @@ function ViewSwitch({ value, onChange }: { value: LibraryView; onChange: (v: Lib
 					accessibilityLabel={`${o.key} view`}
 					accessibilityState={{ selected: value === o.key }}
 					onPress={() => onChange(o.key)}
-					className="items-center justify-center rounded-full"
+					hitSlop={{ top: 4, bottom: 4 }}
+					className="hit-y-4 items-center justify-center rounded-full"
 					style={{ width: 40, height: 36, backgroundColor: value === o.key ? C.text : "transparent" }}
 				>
 					<Feather name={o.icon} size={16} color={value === o.key ? C.onText : C.muted} />
