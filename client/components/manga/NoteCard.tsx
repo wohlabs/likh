@@ -1,5 +1,6 @@
 // One note in the manga page timeline. Tapping opens the note; edit sits beside the card
 // (not inside it: nested pressables don't fire on web).
+import Tap from "@/components/Tap";
 import { C, hoverableBg, t } from "@/components/brand";
 import { INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
@@ -53,16 +54,16 @@ export default function NoteCard({ note, onOpen, onEdit, query, byEdited }: { no
 				)}
 			</Pressable>
 			{onEdit && (
-				<Pressable
+				<Tap
 					accessibilityRole="button"
 					accessibilityLabel={`edit ${chapterLabel(note)} note`}
 					onPress={onEdit}
 					hitSlop={6}
-					className="hit-6 absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
+					className="absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
 					style={{ top: 12, right: 12, width: 34, height: 34, ...hoverableBg("panel2") }}
 				>
 					<Feather name="edit-2" size={15} color={C.soft} />
-				</Pressable>
+				</Tap>
 			)}
 		</View>
 	);

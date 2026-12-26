@@ -1,5 +1,6 @@
 // Full note, read like the page you wrote: the chapter as the heading, the words, then images and tags.
 // Step through notes with the pager (or ← → on the web); edit or delete from the footer.
+import Tap from "@/components/Tap";
 import { Button, C, t } from "@/components/brand";
 import Sheet, { CloseButton } from "@/components/Sheet";
 import { INoteEntry } from "@/types/INotes";
@@ -127,9 +128,9 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 function StepButton({ icon, label, disabled, onPress }: { icon: "chevron-left" | "chevron-right"; label: string; disabled: boolean; onPress: () => void })
 {
 	return (
-		<Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
-			className="hit-4 rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
+		<Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+			className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
 			<Feather name={icon} size={18} color={C.text} />
-		</Pressable>
+		</Tap>
 	);
 }
