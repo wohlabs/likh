@@ -998,7 +998,8 @@ Ria: no commits tonight, keep everything local.
 - The icon font now loads with the text fonts, so nothing shifts when icons arrive.
 - Log in: "waking up the server" shows only after 3 s without an answer, so the form doesn't jump when the server is already up.
 - Checked: 6 pages x dark/light x logged in/out x 390/1280 (same text positions before and after, no blank frames where there's a page to show), 22 early tap/typing checks, app walkthrough 33 steps, tsc, eslint, jest 22/22, ios and android bundles build (not run on a phone). Lighthouse, log in page: 76 to 100, main content 6.7 s to 0.6 s. Landing HTML, zipped: 19 KB to 31 KB.
-- Still blank first: opening an in-app link while logged out, until it moves to log in (as before).
+- Opening an in-app link while logged out: a small script goes to log in before anything is drawn, instead of a blank page until the app has loaded. Back still works.
+- Merged into feature/perf in order: #111, #112, #114, #115.
 
 ---
 
