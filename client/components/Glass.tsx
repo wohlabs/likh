@@ -12,9 +12,10 @@ import { Platform, StyleProp, StyleSheet, View, ViewProps, ViewStyle } from "rea
 
 /**
  * How see-through it is. "bar" for bars over moving content; "panel" for things you read on top of,
- * like search results: about as clear, but blurred harder so text stays easy to read.
+ * like search results: about as clear, but blurred harder so text stays easy to read. "header" for the top
+ * bar, which lies over whole lines of text: nearly solid, so it reads well even when the browser skips the blur.
  */
-export type GlassStrength = "bar" | "panel";
+export type GlassStrength = "bar" | "panel" | "header";
 
 const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 	dark: {
@@ -33,6 +34,12 @@ const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 			boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 30px 60px -20px rgba(0,0,0,0.8)",
 			backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 45%)",
 		} as ViewStyle,
+		header: {
+			backgroundColor: "rgba(22,22,22,0.95)",
+			borderColor: "rgba(255,255,255,0.10)",
+			backdropFilter: "blur(22px)",
+			boxShadow: "0 10px 28px -16px rgba(0,0,0,0.7)",
+		} as ViewStyle,
 	},
 	light: {
 		bar: {
@@ -48,6 +55,12 @@ const WEB: Record<Scheme, Record<GlassStrength, ViewStyle>> = {
 			backdropFilter: "blur(36px) saturate(180%)",
 			boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 1px rgba(26,25,23,0.07), 0 30px 60px -24px rgba(26,25,23,0.3)",
 			backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 45%)",
+		} as ViewStyle,
+		header: {
+			backgroundColor: "rgba(250,248,244,0.95)",
+			borderColor: "rgba(26,25,23,0.10)",
+			backdropFilter: "blur(22px)",
+			boxShadow: "0 10px 28px -18px rgba(26,25,23,0.25)",
 		} as ViewStyle,
 	},
 };
