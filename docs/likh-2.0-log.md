@@ -1031,6 +1031,11 @@ Ria: no commits tonight, keep everything local.
 - checked: new jest test (both forms, which step you come back to, cleared after log in, the error), jest 18/18, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
 - merged feature/ui in after #100, #106, #110, #113 and #118 (log conflict only, kept both sides).
 
+### branch cleanup and logo for github (2026-12-26)
+- pulled `main`, `feature/ui`, `feature/perf`, `feature/server`. deleted the branches of merged prs, local and on github.
+- #116 and #117: merged feature/ui in (log conflicts only). they also merge cleanly with each other now, in either order.
+- drew a 1280x640 social preview for the github repo: the likh wordmark on the dark dotted background. not in the repo, it's uploaded in github's settings.
+
 ### library: "try again" flicker (2026-12-26)
 - found by ria on localhost: on "couldn't load your library", pressing "try again" flashed "your library is empty / find a manga" and then went back to the error.
 - cause: `load` cleared the error before the new attempt had an answer, so for a moment it looked like an empty library.
