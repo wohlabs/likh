@@ -988,7 +988,7 @@ Ria: no commits tonight, keep everything local.
 ### 2026-12-25 · less javascript on the landing page (`perf/smaller-js`, on top of `perf/blank-page`)
 - The web app no longer loads react-native-reanimated. New `components/motion`: on phones it is reanimated, unchanged; on web it is a small stand-in with only what likh uses. Screens import from `@/components/motion`, and an eslint rule stops direct reanimated imports.
 - Landing page javascript, zipped: 648 KB before, 512 KB now (main: 761 KB).
-- Checked: animations compared old vs new (float, moving strip, shake, step slide, fades, tab pill, reduced motion); walkthrough of the app, 31 steps at 390 and 1280 on both builds, 0 problems; landing layout same at 6 widths; tsc, eslint, jest 22/22; ios and android bundles build (not run on a phone).
+- Checked: animations compared old vs new (float, moving strip, shake, step slide, fades, tab pill, reduced motion); walkthrough of the app, 33 steps across 390 and 1280 on both builds, 0 problems; landing layout same at 6 widths; tsc, eslint, jest 22/22; ios and android bundles build (not run on a phone).
 - Tried expo's experimental tree shaking: 367 KB, but the app crashes on start (it drops the file that sets up `globalThis.expo` on web). Not used.
 
 ---
