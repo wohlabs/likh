@@ -8,6 +8,8 @@ import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext, AuthProvider } from "@/context/AuthContext";
 import { ServerContext, ServerProvider } from "@/context/ServerContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import { queryClient } from "@/services/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useSegments } from "expo-router";
 import { useContext, useEffect } from "react";
 import { KeyboardAvoidingView, useWindowDimensions, View } from "react-native";
@@ -18,23 +20,25 @@ export default function RootLayout()
 {
 	return (
 		<GestureRoot>
-			<ServerProvider>
-				<AuthProvider>
-					<AnilistStatusProvider>
-						<ThemeProvider>
-							{/* above the theme redraw (AppGate is keyed on the theme), so switching theme keeps your library loaded */}
-							<LibraryProvider>
-								<KeyboardAvoidingView
-									style={{ flex: 1 }}
-								// behavior={Platform.OS === "ios" ? "padding" : "height"}
-								>
-									<AppGate />
-								</KeyboardAvoidingView>
-							</LibraryProvider>
-						</ThemeProvider>
-					</AnilistStatusProvider>
-				</AuthProvider>
-			</ServerProvider>
+			<QueryClientProvider client={queryClient}>
+				<ServerProvider>
+					<AuthProvider>
+						<AnilistStatusProvider>
+							<ThemeProvider>
+								{/* above the theme redraw (AppGate is keyed on the theme), so switching theme keeps your library loaded */}
+								<LibraryProvider>
+									<KeyboardAvoidingView
+										style={{ flex: 1 }}
+									// behavior={Platform.OS === "ios" ? "padding" : "height"}
+									>
+										<AppGate />
+									</KeyboardAvoidingView>
+								</LibraryProvider>
+							</ThemeProvider>
+						</AnilistStatusProvider>
+					</AuthProvider>
+				</ServerProvider>
+			</QueryClientProvider>
 		</GestureRoot>
 	);
 }

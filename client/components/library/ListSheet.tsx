@@ -129,8 +129,8 @@ export function NewListField({ mangaId, autoFocus, onCreate, onDone }: {
 					accessibilityState={{ disabled: !ready }}
 					onPress={submit}
 					disabled={!ready}
-					className="rounded-full items-center justify-center"
-					hitSlop={4}
+					className="hit-6 rounded-full items-center justify-center"
+					hitSlop={6}
 					style={{ backgroundColor: ready ? C.accent : C.panel2, width: 34, height: 34 }}
 				>
 					{busy ? <ActivityIndicator size="small" color={C.dark} /> : <Feather name="plus" size={18} color={ready ? C.dark : C.muted} />}

@@ -940,6 +940,40 @@ Ria: no commits tonight, keep everything local.
 - found, not fixed: the static html is empty (the root layout returns null until fonts + theme are ready), so nothing shows until all js runs; that's the 5 s render delay. expo-font should put the fonts in <head> during static render but doesn't here (expo-asset only nested under expo; installing it didn't fix it, reverted).
 - server: awake pings 0.15–0.4 s; cold start depends on the render plan (can't see it from here).
 
+### #50 tap targets and small-phone title (fix/tap-targets → feature/ui)
+- found that `hitSlop` does nothing on react-native-web 0.21, so every control relying on it only answered taps on its visible area on the web.
+- added `.hit-N` / `.hit-y-N` classes in `global.css`: an invisible ring around a control (padding-free, no layout change). applied with matching `hitSlop` for native to cover buttons, sheet close, list add, viewer arrows, image remove, note edit, clear search (×3), see all (search and shelves), discard, summarize again, read more, full stats, waitlist/sign-up switch, stats back link, tag chips, view tabs, the AniList link button and the top-bar wordmark.
+- manga tag chip scroller got 8px vertical padding so it no longer clips the chips' rings.
+- library title: 26px below 360 wide and wraps to 2 lines instead of truncating ("ria's libr…" at 320).
+- checked in mock mode at 320/390/768 (touch): 153 taps inside the rings reach the right control, no page errors; also captured the real note viewer, shelves view and ⋯ sheet, which the first sweep missed.
+- waitlist hero: the whole "private beta · have an account? log in" line is now one link, 44px tall, text 14→16px, with "log in" kept on one line. checked at 320 and 390: tapping the plain text opens log in.
+### top bar: avatar only (ui/avatar-only from feature/ui, uncommitted)
+- the top-right "You" button shows just your picture, now 40px (was 30), with no name and no outlined pill around it.
+- on the You page it gets a 2px accent ring (transparent elsewhere, so nothing shifts); hover fades it slightly. the 48px button keeps the same screen-reader label, "You: account and settings".
+- checked in mock mode at 1280, light and dark: no errors, clicking it opens the You page.
+
+### split prs ready, #39 closed (2026-12-19)
+- marked #87, #89–#93 ready for review (#86 was already merged into main by ChauLe19).
+- closed #39 (theme sync across open tabs) as not planned, with a comment: system mode already follows the device live, a manual choice reaches other tabs on refresh; a web `storage` listener would cover the rest if ever wanted.
+
+### #79 access frequent manga: "recent" (2026-12-19, not committed)
+- merged origin/main into feature/ui with --no-commit: nothing new (main only has #86, already in feature/ui), so the merge was aborted, no commit.
+- prototyped three options (a: "jump back in" strip, b: "recent" chip, c: recent in search); ria picked b + c. prototype removed.
+- "recent" = library manga ordered by latest note, with the highest chapter noted ("ch. 41 · 2d ago"; just "2d ago" if no chapter).
+  from GET /analytics (no server change). one shared copy (`components/library/useRecent.ts`), fetched again when over a minute old,
+  after a note is saved or deleted (`markRecentStale` in NoteForm and notes.service), or for another user.
+- library: "recent" chip after "all" (only once you have notes), captions under covers and in list rows, a "recent" shelf first in shelves view,
+  refreshed when the library comes back into focus. empty text: "no notes yet."
+- search: before you type, the top-bar dropdown (desktop) and the search tab (phones) show your 5 most recent manga; "see all" opens the library on "recent".
+- note: recency uses when a note was written, not edited (analytics only sends createdAt).
+- also fixed the stale "two lines" comment on the search tile (belongs in #93).
+- checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
+
+### optimization branch pushed (2026-12-25, perf/optimization)
+- merged main in (conflicts: `_layout.tsx`, kept main's providers inside `GestureRoot`; log, kept both sides). pushed, no pr yet.
+- checked: client and server tsc, eslint, jest 16/16. production web build clicked through against a local server and a temporary database (log in, library, search, you, stats, lists, manga, note): no errors.
+- `GET /notes` now tested on a real database: image order kept, missing images give empty text, only your own notes.
+
 ---
 
 ## Next

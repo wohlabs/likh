@@ -4,6 +4,7 @@
 // Closing never asks: words, chapters, tags and images are all kept as a draft on this device.
 // Text in new images is read on-device (tesseract) so notes can be searched by it.
 import { Button, C, F, t } from "@/components/brand";
+import { markRecentStale } from "@/components/library/useRecent";
 import { Dropdown } from "@/components/Dropdown";
 import { CloseButton } from "@/components/Sheet";
 import { sanitizeFilename } from "@/components/util";
@@ -333,6 +334,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 			});
 			if (!res.ok) throw new Error(`status ${res.status}`);
 			await AsyncStorage.multiRemove([draftKey, mediaKey]);
+			markRecentStale(); // "recent" in the library and search picks this note up
 			onSaved();
 		}
 		catch (err)
@@ -381,8 +383,8 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 							{!img.savedId && img.fileName && ocr[img.fileName] === undefined && reading > 0 && (
 								<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color={C.text} /></View>
 							)}
-							<Pressable accessibilityRole="button" accessibilityLabel="remove image" onPress={() => removeImage(img)} hitSlop={6}
-								className="absolute items-center justify-center rounded-full" style={{ top: 3, right: 3, width: 20, height: 20, backgroundColor: "rgba(20,20,20,0.85)" }}>
+							<Pressable accessibilityRole="button" accessibilityLabel="remove image" onPress={() => removeImage(img)} hitSlop={12}
+								className="hit-12 absolute items-center justify-center rounded-full" style={{ top: 3, right: 3, width: 20, height: 20, backgroundColor: "rgba(20,20,20,0.85)" }}>
 								<Feather name="x" size={11} color="#fff" />
 							</Pressable>
 						</View>
@@ -458,7 +460,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 								<Text style={t("regular", 12, C.muted)}>draft saved</Text>
 							</View>
 							{!narrow && <Text style={t("regular", 12, C.muted)}>·</Text>}
-							<Pressable accessibilityRole="button" accessibilityLabel="discard draft" onPress={discardDraft} hitSlop={8} className="hover:opacity-80">
+							<Pressable accessibilityRole="button" accessibilityLabel="discard draft" onPress={discardDraft} hitSlop={14} className="hit-14 hover:opacity-80">
 								<Text style={t("semibold", 12, C.soft, { textDecorationLine: "underline" })}>discard</Text>
 							</Pressable>
 						</View>

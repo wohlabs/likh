@@ -8,7 +8,7 @@ import { getLibraryMangaThumbnails, getMyListMangaIds, MangaProps } from "@/serv
 import { ICustomList } from "@/types/ICustomList";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-export type Filter = "all" | "favorites" | string; // string = a custom list id
+export type Filter = "all" | "favorites" | "recent" | string; // string = a custom list id
 
 function useLibraryState()
 {

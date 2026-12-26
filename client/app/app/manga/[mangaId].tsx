@@ -3,6 +3,7 @@
 import { Button, C, F, t } from "@/components/brand";
 import { Dropdown } from "@/components/Dropdown";
 import { useLibrary } from "@/components/library/useLibrary";
+import { markRecentStale } from "@/components/library/useRecent";
 import About, { NotesSummary } from "@/components/manga/About";
 import MangaHero, { HeroProps } from "@/components/manga/MangaHero";
 import NoteCard from "@/components/manga/NoteCard";
@@ -162,6 +163,7 @@ export default function MangaPage()
 	const removeNote = async (note: INoteEntry) =>
 	{
 		await deleteMangaNote(String(id), note.id);
+		markRecentStale(); // "recent" in the library and search drops this note
 		setNotes((prev) => prev.filter((n) => n.id !== note.id));
 		setViewing((i) => (i === null || shown.length <= 1 ? null : Math.min(i, shown.length - 2)));
 		Toast.show({ type: "success", text1: "note deleted" });
@@ -295,7 +297,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 								style={{ flex: 1, minWidth: 0, color: C.text, fontFamily: F.regular, fontSize: 15, paddingVertical: 10, outlineStyle: "none" } as object}
 							/>
 							{!!query && (
-								<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={8}>
+								<Pressable accessibilityRole="button" accessibilityLabel="clear search" onPress={() => { setQuery(""); searchRef.current?.focus(); }} hitSlop={14} className="hit-14">
 									<Feather name="x" size={16} color={C.muted} />
 								</Pressable>
 							)}
@@ -320,14 +322,14 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 					</View>
 
 					{tags.length > 0 && (
-						<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+						<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -8 }} contentContainerStyle={{ gap: 6, paddingVertical: 8 /* room for the chips' tap areas, which the scroller would clip */ }}>
 							{tags.map((x) =>
 							{
 								const on = x === tag;
 								return (
 									<Pressable key={x} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `stop filtering by ${x}` : `only notes tagged ${x}`}
-										onPress={() => setTag(on ? null : x)}
-										className="rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
+										onPress={() => setTag(on ? null : x)} hitSlop={{ top: 8, bottom: 8 }}
+										className="hit-y-8 rounded-full hover:opacity-90" style={{ paddingHorizontal: 12, paddingVertical: 6, backgroundColor: on ? C.accent : wide ? "transparent" : C.panel, borderWidth: 1, borderColor: on ? C.accent : wide ? C.lineStrong : C.panel }}>
 										<Text style={t("semibold", 13, on ? C.dark : C.soft)}>#{x}</Text>
 									</Pressable>
 								);
