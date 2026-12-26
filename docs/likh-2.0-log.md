@@ -1026,8 +1026,7 @@ Ria: no commits tonight, keep everything local.
 - one value in memory, shared by log in and sign up. gone after you log in, or when the app is closed or the page is refreshed. the password is never kept.
 - where you come back to (ria's call): the password if you had pressed continue, the username if you had only typed it.
   if there's no such account, you come back to the username, since there's no password to enter.
-- the error now reads "there's no account called *wiwi* → join the waitlist", name in italics, no quotes.
-  outfit has no italics: browsers slant it, ios doesn't, so there the name uses avenir next italic.
+- the error now reads: there's no account called "wiwi" → join the waitlist. the name was briefly in italics; ria prefers quotes, the same on every platform.
 - checked: new jest test (both forms, which step you come back to, cleared after log in, the error), jest 18/18, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
 - merged feature/ui in after #100, #106, #110, #113 and #118 (log conflict only, kept both sides).
 

@@ -14,7 +14,7 @@ import HomeMark from "@/components/auth/HomeMark";
 import { signupsClosed } from "@/components/landing/signups";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, TextInput, TextStyle, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Animated, {
 	FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, interpolateColor, LinearTransition, ReduceMotion,
 	useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming,
@@ -52,11 +52,8 @@ const PASSWORD_RULES: { label: string; test: (p: string) => boolean }[] = [
 	{ label: "no spaces", test: (p) => p.length > 0 && !/\s/.test(p) },
 ];
 
-// Outfit has no italics. Browsers slant it anyway; iOS doesn't, so there it's a similar font that comes with it.
-const ITALIC: TextStyle = { fontStyle: "italic", ...(Platform.OS === "ios" && { fontFamily: "AvenirNext-MediumItalic" }) };
-
-// An error, plus an optional name after it (in italics) and a one-tap fix ("sign up instead").
-type Problem = { text: string; name?: string; fix?: { label: string; run: () => void } };
+// An error, plus an optional one-tap fix ("sign up instead").
+type Problem = { text: string; fix?: { label: string; run: () => void } };
 
 function Field({
 	label, action, value, onChangeText, onSubmitEditing, secure, locked, autoFocus, autoComplete, returnKeyType, inputRef,
@@ -273,8 +270,7 @@ export default function AuthForm()
 				{
 					left = { username, step: "username" }; // no account to enter a password for: come back to the username
 					return fail({
-						text: "there's no account called ",
-						name,
+						text: `there's no account called "${name}" →`,
 						fix: signupsClosed()
 							? { label: "join the waitlist", run: () => router.replace("/?join=1") }
 							: { label: "sign up instead", run: () => switchMode() },
@@ -296,7 +292,7 @@ export default function AuthForm()
 
 	const problemView = problem && (
 		<Animated.View
-			key={problem.text + (problem.name ?? "")}
+			key={problem.text}
 			entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
 			exiting={FadeOut.duration(120)}
 			className="flex-row items-start gap-2"
@@ -306,8 +302,7 @@ export default function AuthForm()
 			<Feather name="alert-circle" size={16} color={C.error} style={{ marginTop: 3 }} />
 			<Text style={t("medium", 15, C.error, { flex: 1, lineHeight: 22 })}>
 				{problem.text}
-				{problem.name && <Text style={ITALIC}>{problem.name}</Text>}
-				{problem.fix && (problem.name ? " → " : " ")}
+				{problem.fix && " "}
 				{problem.fix && (
 					<Text accessibilityRole="link" onPress={problem.fix.run} style={{ color: C.text, textDecorationLine: "underline" }}>
 						{problem.fix.label}

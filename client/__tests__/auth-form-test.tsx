@@ -63,7 +63,7 @@ test("you come back to where you were, on log in and sign up, until you log in",
 	screen.unmount();
 });
 
-test("no such account: names it in italics, and you come back to the username", async () =>
+test("no such account: names it in quotes, and you come back to the username", async () =>
 {
 	open("login");
 	type("username", "wiwi");
@@ -71,8 +71,7 @@ test("no such account: names it in italics, and you come back to the username", 
 	type("password", "Secret-1!");
 	(loginUser as jest.Mock).mockResolvedValue({ success: false, error: "User not found" });
 	await submit();
-	expect(screen.getByText(/no account/)).toHaveTextContent(/^there's no account called wiwi → (join the waitlist|sign up instead)$/);
-	expect(screen.getByText("wiwi")).toHaveStyle({ fontStyle: "italic" });
+	expect(screen.getByText(/no account/)).toHaveTextContent(/^there's no account called "wiwi" → (join the waitlist|sign up instead)$/);
 	screen.unmount();
 
 	open("login");
