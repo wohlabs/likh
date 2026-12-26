@@ -1,5 +1,6 @@
 // Full note, read like the page you wrote: the chapter as the heading, the words, then images and tags.
 // Step through notes with the pager (or ← → on the web); edit or delete from the footer.
+import Tap from "@/components/Tap";
 import { Button, C, t } from "@/components/brand";
 import Sheet, { CloseButton } from "@/components/Sheet";
 import { INoteEntry } from "@/types/INotes";
@@ -7,7 +8,7 @@ import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import NoteImages from "./NoteImages";
-import { chapterLabel, shortDate, useNoteImages } from "./util";
+import { chapterLabel, noteViewerDate, useNoteImages } from "./util";
 
 export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit, onDelete }: {
 	notes: INoteEntry[];
@@ -62,8 +63,8 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 							>
 								{chapterLabel(note)}
 							</Text>
-							<Text numberOfLines={1} style={t("regular", 14, C.muted)}>
-								{shortDate(note.modifiedAt || note.createdAt)}{note.fromAnilist ? " · from anilist" : ""}
+							<Text style={t("regular", 14, C.muted)}>
+								{noteViewerDate(note)}{note.fromAnilist ? " · from anilist" : ""}
 							</Text>
 						</View>
 						<CloseButton onPress={onClose} />
@@ -127,9 +128,9 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 function StepButton({ icon, label, disabled, onPress }: { icon: "chevron-left" | "chevron-right"; label: string; disabled: boolean; onPress: () => void })
 {
 	return (
-		<Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
-			className="hit-4 rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
+		<Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
+			className="rounded-full items-center justify-center hover:opacity-80" style={{ width: 36, height: 36, backgroundColor: C.panel2, opacity: disabled ? 0.35 : 1 }}>
 			<Feather name={icon} size={18} color={C.text} />
-		</Pressable>
+		</Tap>
 	);
 }
