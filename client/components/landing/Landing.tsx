@@ -6,9 +6,10 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import { DimensionValue, Image, Platform, Pressable, ScrollView, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import "../../global.css";
+import { usePageWidth } from "./pageSize";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 import WaitlistHero from "./WaitlistHero";
 
@@ -253,7 +254,7 @@ const miniBox = (): ViewStyle => ({ backgroundColor: C.ink, borderWidth: 1, bord
 
 function MiniSearch()
 {
-	const narrow = useWindowDimensions().width < 640;
+	const narrow = usePageWidth() < 640;
 	return (
 		<View className="p-4 flex-row items-center gap-3" style={miniBox()}>
 			<View className="rounded-lg" style={{ width: narrow ? 54 : 76, height: narrow ? 76 : 106, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }} />
@@ -384,7 +385,6 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 	const waitlist = variant === "waitlist" && !token;
 	const scroller = useRef<ScrollView>(null);
 	const heroForm = useRef<WaitlistFormHandle>(null);
-	const { height } = useWindowDimensions();
 	// the waitlist form is the first thing on the page: go back up to it and put the cursor in it
 	const goWaitlist = () =>
 	{
@@ -398,7 +398,10 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 		const id = setTimeout(() => heroForm.current?.focus(), 400);
 		return () => clearTimeout(id);
 	}, [waitlist, focusWaitlist]);
-	const { width } = useWindowDimensions();
+	const width = usePageWidth();
+	const { height } = useWindowDimensions();
+	// the first screen, under the 70px nav. in css on the web, so it's also right before the app has loaded
+	const heroHeight = Platform.OS === "web" ? ("max(620px, calc(100vh - 70px))" as DimensionValue) : Math.max(620, height - 70);
 	const wide = width >= 960;
 	const mid = width >= 640;
 	const year = new Date().getFullYear();
@@ -440,7 +443,7 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 			</View>
 
 			{waitlist
-				? <WaitlistHero ref={heroForm} onLogin={goLogin} minHeight={Math.max(620, height - 70)} />
+				? <WaitlistHero ref={heroForm} onLogin={goLogin} minHeight={heroHeight} />
 				: (
 					<>
 						{/* Hero */}

@@ -978,6 +978,13 @@ Ria: no commits tonight, keep everything local.
 - new long-lived branch `feature/perf` off main, like `feature/ui` for ui. speed work goes: small branch → pr into feature/perf → feature/perf into main.
 - opened a pr for `perf/optimization` into it.
 
+### blank page fix (2026-12-25, perf/blank-page on top of #111)
+- cause: the root layout drew nothing until theme, fonts and login were read, so the built html was empty. fonts weren't in the html because `useFonts` came from the google fonts package (browser only); expo-font's own hook puts them in.
+- now the build draws the landing page into the html, once per layout (390, 768, 1000, 1280; css shows the one that fits). a small script moves it over the app, and the live page removes it once drawn (`StaticPage.web.tsx`). other pages get a spinner instead of nothing.
+- logged in or on the light theme: same as before (blank in your page colour, then the page).
+- lighthouse mobile, local production builds: score 75 → 100, largest paint 7.4 s → 0.8 s. first paint on a throttled phone 5.3 s → 0.6 s.
+- checked at 320, 390, 768, 1000, 1280, 1600: same layout before and after, no blank frame, scroll kept, typing and log in work, no page errors. tsc, eslint, jest 16/16. ios and android bundles build; not run on a device.
+
 ---
 
 ## Next

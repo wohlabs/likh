@@ -21,6 +21,17 @@ body {
   background-color: var(--c-ink);
 }
 
+/* The landing page is in the HTML once per layout (app/index.tsx); show the one that fits. */
+@media (min-width: 640px) { .static-phone { display: none !important; } }
+@media not all and (min-width: 640px) { .static-tablet { display: none !important; } }
+@media (min-width: 960px) { .static-tablet { display: none !important; } }
+@media not all and (min-width: 960px) { .static-laptop { display: none !important; } }
+@media (min-width: 1080px) { .static-laptop { display: none !important; } }
+@media not all and (min-width: 1080px) { .static-desktop { display: none !important; } }
+
+/* The page in the HTML, on top of the app until the live page is drawn (components/StaticPage.web.tsx). */
+#static-cover { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; background-color: var(--c-ink); }
+
 /* manga-style halftone dots (landing, 404) */
 .dot-grid {
   background-image: radial-gradient(var(--c-dots) 1.2px, transparent 1.2px);
