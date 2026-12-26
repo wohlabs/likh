@@ -21,11 +21,14 @@ export function meanAndDeviation(values: number[]): { mean: number; sd: number }
 	return { mean, sd };
 }
 
-/** Every chapter any note touches, per manga: a note on ch. 3–5 covers 3, 4 and 5. */
+/** A note on the whole series is saved with chapter -1. */
+export const isWholeSeries = (n: NoteSpan): boolean => n.start == null || n.start < 0;
+
+/** Every chapter any note touches, per manga: a note on ch. 3–5 covers 3, 4 and 5; one on the whole series covers none. */
 export function chaptersNoted(notes: NoteSpan[]): number
 {
 	const seen = new Set<string>();
-	for (const n of notes)
+	for (const n of notes.filter((x) => !isWholeSeries(x)))
 		for (let c = n.start; c <= Math.max(n.start, n.end) && c - n.start < 2000; c++) seen.add(`${n.mangaId}:${c}`);
 	return seen.size;
 }
@@ -118,22 +121,24 @@ export type ChapterPoint = { chapter: number; count: number }; // count: notes c
 
 /**
  * One point per chapter: how many of your notes cover it. A note on ch. 3–5 counts for 3, 4 and 5.
- * Runs from ch. 1 to a little past your last note (or the manga's last chapter, if that comes first).
+ * Runs from ch. 1 (or a ch. 0 you wrote about) to a little past your last note (or the manga's last chapter, if that comes first).
  */
-export function chapterSeries(notes: NoteSpan[], totalChapters?: number | null): ChapterPoint[]
+export function chapterSeries(all: NoteSpan[], totalChapters?: number | null): ChapterPoint[]
 {
+	const notes = all.filter((n) => !isWholeSeries(n));
 	if (notes.length === 0) return [];
 	const last = Math.max(...notes.map((n) => Math.max(n.start, n.end)));
 	const until = Math.min(last + 3, totalChapters && totalChapters >= last ? totalChapters : last + 3, 5000);
+	const first = notes.some((n) => n.start < 1) ? 0 : 1;
 	const counts = new Array(until + 2).fill(0);
 	for (const n of notes)
 	{
-		const from = Math.max(1, Math.floor(n.start));
+		const from = Math.max(first, Math.floor(n.start));
 		const to = Math.min(until, Math.floor(Math.max(n.start, n.end)));
 		for (let c = from; c <= to; c++) counts[c]++;
 	}
 	const points: ChapterPoint[] = [];
-	for (let c = 1; c <= until; c++) points.push({ chapter: c, count: counts[c] });
+	for (let c = first; c <= until; c++) points.push({ chapter: c, count: counts[c] });
 	return points;
 }
 
