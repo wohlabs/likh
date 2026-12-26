@@ -4,14 +4,11 @@
 import express, { Request, Response, Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { WaitlistEntry } from '../models/waitlist.model';
+import { waitlistSchema } from '../schemas/waitlist';
 import { getErrorMessage } from '../Utility';
 
 const router: Router = Router();
 router.use(express.json({ limit: '10kb' }));
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const READS = ["a little", "weekly", "daily"];
-const TRACKERS = ["anilist", "myanimelist", "notes app", "spreadsheet", "nothing", "other"];
 
 // at most 5 posts per address per 10 minutes (kept in memory: resets on restart, enough for a form)
 const limiter = rateLimit({
@@ -22,36 +19,22 @@ const limiter = rateLimit({
 	message: { error: 'Too many tries. Please wait a few minutes.' },
 });
 
-function clean(value: unknown, max: number): string | undefined
-{
-	if (typeof value !== 'string') return undefined;
-	const v = value.trim().slice(0, max);
-	return v.length ? v : undefined;
-}
-
 router.post('/', limiter, async (req: Request, res: Response) =>
 {
-	const body = req.body ?? {};
-	if (clean(body.website, 200)) return res.status(201).json({ ok: true }); // a bot filled the hidden field: pretend it worked
+	if (req.body?.website) return res.status(201).json({ ok: true }); // a bot filled the hidden field: pretend it worked
 
-	const email = clean(body.email, 254)?.toLowerCase();
-	if (!email || !EMAIL.test(email)) return res.status(400).json({ error: 'That email doesn’t look right.' });
-
-	const reads = clean(body.reads, 20);
-	const tracker = clean(body.tracker, 20);
-	const entry = {
-		email,
-		name: clean(body.name, 80),
-		reads: reads && READS.includes(reads) ? reads : undefined,
-		tracker: tracker && TRACKERS.includes(tracker) ? tracker : undefined,
-		wants: clean(body.wants, 500),
-		source: clean(body.source, 40),
-	};
+	const form = waitlistSchema.safeParse(req.body ?? {});
+	if (!form.success)
+	{
+		const badEmail = form.error.issues.some((issue) => issue.path[0] === 'email');
+		return res.status(400).json({ error: badEmail ? 'That email doesn’t look right.' : 'Something in the form doesn’t look right.' });
+	}
+	const entry = form.data;
 
 	try
 	{
 		// joining twice just updates your answers; either way the reply is the same
-		await WaitlistEntry.updateOne({ email }, { $set: entry, $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+		await WaitlistEntry.updateOne({ email: entry.email }, { $set: entry, $setOnInsert: { createdAt: new Date() } }, { upsert: true });
 		return res.status(201).json({ ok: true });
 	}
 	catch (err)

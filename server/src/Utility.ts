@@ -39,6 +39,13 @@ export function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Unknown error";
 }
 
+// splits a list into groups of at most `size`
+export function chunk<T>(items: T[], size: number): T[][] {
+	const groups: T[][] = [];
+	for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size));
+	return groups;
+}
+
 // Generates a unique key for caching based on query + variables
 function makeCacheKey(query: string, variables: Record<string, any>, authorization?: string): string {
   const raw = JSON.stringify({ query, variables, authorization });

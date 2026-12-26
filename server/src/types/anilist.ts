@@ -16,7 +16,6 @@ export interface AnilistMedia
 
 export interface AnilistPage<T>
 {
-	pageInfo: { hasNextPage: boolean };
 	media: T[];
 }
 
