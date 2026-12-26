@@ -359,7 +359,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 						: (
 							<View className="gap-3">
 								{shown.map((n) => (
-									<NoteCard key={n.id} note={n} query={query} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
+									<NoteCard key={n.id} note={n} query={query} byEdited={sortBy === "edited"} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
 								))}
 							</View>
 						)}

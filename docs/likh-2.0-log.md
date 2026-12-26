@@ -980,6 +980,16 @@ Ria: no commits tonight, keep everything local.
 - committed the stats redesign on ui/stats-redesign (0455f5f) and opened #106 into feature/ui.
 - commented on #103 (stats ui wonky on mobile and small screens) with how #106 fixes it and what was checked.
 - stopped both mock servers (8082, 8083).
+  
+### #79 shipped as pr #99 (2026-12-20)
+- all split prs (#87, #89–#93) merged into main; #83 closed.
+- `feature/recent-manga` off main: the recent commit moved onto main (conflicts: main removed `addMangaNote`, kept that; search imports kept both). pushed, pr #99 (closes #79).
+
+### note dates match the sort (2026-12-20)
+- bug: cards showed `modifiedAt` but "newest/oldest" sorts by `createdAt`, so an edited note looked out of order (a dec 24 date among nov 30 notes).
+- `noteDate()` in `components/manga/util.ts`: the written date, then "· edited dec 24" if edited on a later day. sorted by "edited", the edit date leads: "edited dec 24 · written nov 30". used by the note card and the viewer (whose date can now wrap).
+- mock note n2 is now edited 3 days ago so this shows in mock mode. tests: `noteDate` cases, jest 18/18.
+- branch `fix/note-dates` off main, pr opened.
 
 ### #50 tap targets and small-phone title (fix/tap-targets → feature/ui)
 - found that `hitSlop` does nothing on react-native-web 0.21, so every control relying on it only answered taps on its visible area on the web.
@@ -1014,6 +1024,18 @@ Ria: no commits tonight, keep everything local.
 ### #106 conflicts fixed (2026-12-25)
 - merged feature/ui into ui/stats-redesign. the old stats page and the "full stats" link stay removed; the anilist button keeps its tap area from #105; log keeps both sides.
 - checked: tsc, eslint, jest 18/18.
+  
+### local cleanup (2026-12-25)
+- pulled the latest: `main`, `feature/ui`, `fix/note-dates` and `ui/stats-redesign` match github.
+- removed four extra working folders, all clean and already merged into main: `likh-a11y`, `likh-avatar`, `likh-main`, `likh-relink`.
+- deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
+- kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
+
+### #100 note dates: one format in the note viewer (2026-12-25)
+- chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
+- viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
+- merged feature/ui in (log conflict only, kept both sides).
+- checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
 
 ---
 

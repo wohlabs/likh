@@ -4,9 +4,9 @@ import { C, hoverableBg, t } from "@/components/brand";
 import { INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
 import { Image, Pressable, Text, View } from "react-native";
-import { chapterLabel, shortDate, useNoteImages } from "./util";
+import { chapterLabel, noteDate, useNoteImages } from "./util";
 
-export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteEntry; onOpen: () => void; onEdit?: () => void; query?: string })
+export default function NoteCard({ note, onOpen, onEdit, query, byEdited }: { note: INoteEntry; onOpen: () => void; onEdit?: () => void; query?: string; byEdited?: boolean })
 {
 	const [cover] = useNoteImages(note.images, 1);
 	const extra = note.images.length - 1;
@@ -26,7 +26,7 @@ export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteE
 							{chapterLabel(note)}
 						</Text>
 						<Text style={t("regular", 13, C.muted)}>
-							{shortDate(note.modifiedAt || note.createdAt)}
+							{noteDate(note, byEdited)}
 							{note.fromAnilist ? " · from anilist" : ""}
 						</Text>
 					</View>

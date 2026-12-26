@@ -7,7 +7,7 @@ import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import NoteImages from "./NoteImages";
-import { chapterLabel, shortDate, useNoteImages } from "./util";
+import { chapterLabel, noteViewerDate, useNoteImages } from "./util";
 
 export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit, onDelete }: {
 	notes: INoteEntry[];
@@ -62,8 +62,8 @@ export default function NoteViewerSheet({ notes, index, onIndex, onClose, onEdit
 							>
 								{chapterLabel(note)}
 							</Text>
-							<Text numberOfLines={1} style={t("regular", 14, C.muted)}>
-								{shortDate(note.modifiedAt || note.createdAt)}{note.fromAnilist ? " · from anilist" : ""}
+							<Text style={t("regular", 14, C.muted)}>
+								{noteViewerDate(note)}{note.fromAnilist ? " · from anilist" : ""}
 							</Text>
 						</View>
 						<CloseButton onPress={onClose} />
