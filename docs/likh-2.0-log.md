@@ -960,6 +960,12 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### log in / sign up remember the username (2026-12-26)
+- ria's request: type a username, tap the likh mark to go back to the landing page, return, and it's still there.
+- one value in memory, shared by log in and sign up. gone after you log in, or when the app is closed or the page is refreshed. the password is never kept.
+- you come back to the username step, with the name filled in.
+- checked: new jest test (both forms, and cleared after log in), jest 17/17, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
+
 ---
 
 ## Next
