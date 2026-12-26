@@ -1,4 +1,4 @@
-import { chapterLabel, htmlToPlainText, noteDate, publicationLabel, shortDate, statusLabel } from "@/components/manga/util";
+import { chapterLabel, htmlToPlainText, noteDate, noteViewerDate, publicationLabel, shortDate, statusLabel } from "@/components/manga/util";
 
 jest.mock("@/components/util", () => ({ getImageBase64WithOcr: jest.fn() }));
 
@@ -42,5 +42,20 @@ describe("noteDate", () =>
 		const edited = "2025-12-24T09:00:00Z";
 		expect(noteDate({ createdAt: written, modifiedAt: edited })).toBe(`${shortDate(written)} · edited ${shortDate(edited)}`);
 		expect(noteDate({ createdAt: written, modifiedAt: edited }, true)).toBe(`edited ${shortDate(edited)} · written ${shortDate(written)}`);
+	});
+});
+
+describe("noteViewerDate", () =>
+{
+	const created = "2025-11-30T10:00:00Z";
+	test("created date only when never edited, or edited the same day", () =>
+	{
+		expect(noteViewerDate({ createdAt: created })).toBe(`created ${shortDate(created)}`);
+		expect(noteViewerDate({ createdAt: created, modifiedAt: "2025-11-30T10:05:00Z" })).toBe(`created ${shortDate(created)}`);
+	});
+	test("edited on a later day: edit date first, then created", () =>
+	{
+		const edited = "2025-12-24T09:00:00Z";
+		expect(noteViewerDate({ createdAt: created, modifiedAt: edited })).toBe(`edited ${shortDate(edited)} · created ${shortDate(created)}`);
 	});
 });

@@ -971,6 +971,18 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### local cleanup (2026-12-25)
+- pulled the latest: `main`, `feature/ui`, `fix/note-dates` and `ui/stats-redesign` match github.
+- removed four extra working folders, all clean and already merged into main: `likh-a11y`, `likh-avatar`, `likh-main`, `likh-relink`.
+- deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
+- kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
+
+### #100 note dates: one format in the note viewer (2026-12-25)
+- chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
+- viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
+- merged feature/ui in (log conflict only, kept both sides).
+- checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
+
 ---
 
 ## Next

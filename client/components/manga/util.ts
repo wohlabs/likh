@@ -37,21 +37,36 @@ export const shortDate = (iso: string) =>
 	return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
 
+/** When a note was last changed, or null if that was the day it was written (a quick typo fix doesn't count). */
+const editedDate = (note: { createdAt: string; modifiedAt?: string }) =>
+{
+	if (!note.modifiedAt) return null;
+	const created = new Date(note.createdAt);
+	const modified = new Date(note.modifiedAt);
+	const editedLater = !isNaN(modified.getTime()) && modified > created && modified.toDateString() !== created.toDateString();
+	return editedLater ? shortDate(note.modifiedAt) : null;
+};
+
 /**
- * The date line on a note. Leads with when it was written (what "newest / oldest" sort by), then
+ * The date line on a note card. Leads with when it was written (what "newest / oldest" sort by), then
  * "· edited dec 24" if it was changed on a later day. Sorted by "edited", the edit date leads instead,
  * so the date you see always matches the order: "edited dec 24 · written nov 30".
  */
 export const noteDate = (note: { createdAt: string; modifiedAt?: string }, byEdited = false) =>
 {
 	const written = shortDate(note.createdAt);
-	const created = new Date(note.createdAt);
-	const modified = note.modifiedAt ? new Date(note.modifiedAt) : null;
-	const editedLater = !!modified && !isNaN(modified.getTime()) && modified > created && modified.toDateString() !== created.toDateString();
-	if (!editedLater) return written;
-	const edited = shortDate(note.modifiedAt!);
+	const edited = editedDate(note);
+	if (!edited) return written;
 	if (!written) return `edited ${edited}`;
 	return byEdited ? `edited ${edited} · written ${written}` : `${written} · edited ${edited}`;
+};
+
+/** The date line in the note viewer: the same however the list is sorted. "edited dec 24 · created nov 30" */
+export const noteViewerDate = (note: { createdAt: string; modifiedAt?: string }) =>
+{
+	const created = shortDate(note.createdAt);
+	const edited = editedDate(note);
+	return [edited && `edited ${edited}`, created && `created ${created}`].filter(Boolean).join(" · ");
 };
 
 const ENTITIES: Record<string, string> = {

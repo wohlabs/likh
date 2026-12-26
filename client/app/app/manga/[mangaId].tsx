@@ -253,7 +253,7 @@ export default function MangaPage()
 					onSaved={saved}
 				/>
 			)}
-			<NoteViewerSheet notes={shown} byEdited={sortBy === "edited"} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} onEdit={editNote} onDelete={removeNote} />
+			<NoteViewerSheet notes={shown} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} onEdit={editNote} onDelete={removeNote} />
 		</View>
 	);
 }
