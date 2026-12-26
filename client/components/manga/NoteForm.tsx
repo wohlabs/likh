@@ -381,7 +381,7 @@ function NoteFormImpl({ mangaId, note, suggestedChapter, knownTags, onCancel, on
 						<View key={img.key} accessibilityLabel={`image ${i + 1}`} style={{ width: 64, height: 64, borderRadius: 12, overflow: "hidden", backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line }}>
 							{img.uri ? <Image source={{ uri: img.uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} /> : <View className="flex-1 items-center justify-center"><ActivityIndicator size="small" color={C.muted} /></View>}
 							{!img.savedId && img.fileName && ocr[img.fileName] === undefined && reading > 0 && (
-								<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color={C.text} /></View>
+								<View className="absolute inset-0 items-center justify-center" style={{ backgroundColor: "rgba(20,20,20,0.45)" }}><ActivityIndicator size="small" color="#fff" /></View>
 							)}
 							<Pressable accessibilityRole="button" accessibilityLabel="remove image" onPress={() => removeImage(img)} hitSlop={12}
 								className="hit-12 absolute items-center justify-center rounded-full" style={{ top: 3, right: 3, width: 20, height: 20, backgroundColor: "rgba(20,20,20,0.85)" }}>

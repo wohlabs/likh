@@ -388,7 +388,7 @@ export function SearchSheet()
 
 	if (!open) return null;
 	return (
-		<View accessibilityViewIsModal className="absolute inset-0" style={{ backgroundColor: C.ink, paddingTop: Math.max(insets.top, 12) }}>
+		<View accessibilityViewIsModal className="absolute inset-0" style={{ backgroundColor: C.ink, paddingTop: insets.top ? 0 : 12 /* the app already starts below the clock */ }}>
 			<View style={{ paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12 }}>
 				<SearchInput s={s} inputRef={inputRef} onSubmit={seeAll} onEscape={close} autoFocus big />
 			</View>

@@ -960,6 +960,18 @@ Ria: no commits tonight, keep everything local.
 - also fixed the stale "two lines" comment on the search tile (belongs in #93).
 - checked: tsc, eslint, jest 16/16, mock mode at 1280 and 390 (a new note jumps to the top of recent). all dev servers stopped.
 
+### iphone fixes, found on the ios simulator (2026-12-26)
+- first run of likh on an iphone (iphone 17, ios 27.3 simulator, expo go), against a local server and test database. ran feature/perf first, then these fixes on feature/ui.
+- worked as is: landing, log in (step slide, wrong-password shake), library, manga page, note viewer, search, tab bar, theme switch.
+- fixed, all of it already on main:
+  - pages started under the clock and battery, and ios keeps taps there for itself, so "log in" on the landing page and "back" on a manga page did nothing. every page now starts below them. 0 on the web.
+  - the clock and battery were black on the dark theme; they now follow the theme.
+  - the keyboard covered tags, "add media" and "save" in the note sheet, and nothing hid it, so a note couldn't be saved. sheets now make room for the keyboard on ios.
+  - light theme, web too: the heart and "…" on covers, and "+2" on note photos, were dark on a dark circle. now white.
+- checked: tsc, eslint, jest 16/16, web export builds; on the simulator: header log in, back, saving a note with the keyboard up, both themes, log out.
+- not checked: a real iphone, android, ipad, adding photos, linking anilist.
+- when feature/perf and feature/ui meet: small conflicts in app/_layout.tsx and AuthForm.tsx (keep both sides).
+
 ---
 
 ## Next

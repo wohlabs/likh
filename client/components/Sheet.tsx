@@ -4,7 +4,7 @@
 import { C, t } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { useEffect, useRef } from "react";
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const SHEET_WIDE_MIN = 640;
@@ -49,7 +49,8 @@ export default function Sheet({ visible, onClose, title: titleNow, leading: lead
 
 	return (
 		<Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-			<View className={`flex-1 ${wide ? "items-center justify-center" : "justify-end"}`}>
+			{/* iOS draws the keyboard over the sheet, so make room for it: the save button stays in reach */}
+			<KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: wide ? "center" : "flex-end", alignItems: wide ? "center" : undefined }}>
 				<Pressable accessibilityLabel="close" onPress={onClose} className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.6)" }} />
 				<Animated.View
 					accessibilityViewIsModal
@@ -74,7 +75,7 @@ export default function Sheet({ visible, onClose, title: titleNow, leading: lead
 					<View style={{ flexShrink: 1, flexGrow: tall ? 1 : 0 }}>{children}</View>
 					{footer}
 				</Animated.View>
-			</View>
+			</KeyboardAvoidingView>
 		</Modal>
 	);
 }

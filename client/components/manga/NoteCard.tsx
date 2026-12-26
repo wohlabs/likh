@@ -46,7 +46,7 @@ export default function NoteCard({ note, onOpen, onEdit, query }: { note: INoteE
 						{!!cover && <Image source={{ uri: cover }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
 						{extra > 0 && (
 							<View className="absolute items-center justify-center rounded-full" style={{ right: 5, bottom: 5, backgroundColor: "rgba(20,20,20,0.8)", paddingHorizontal: 7, paddingVertical: 2 }}>
-								<Text style={t("bold", 11, C.text)}>+{extra}</Text>
+								<Text style={t("bold", 11, "#fff")}>+{extra}</Text>
 							</View>
 						)}
 					</View>
