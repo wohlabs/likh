@@ -25,6 +25,9 @@ export default function StaticPage({ children }: { children: ReactNode })
 export const LIFT_STATIC_PAGE = `(function () {
 	var page = document.getElementById("static-page");
 	if (!page) return;
+	// logged out on a page that needs an account (components/AppSkeleton.tsx): go to log in right away, before
+	// anything is drawn, instead of once the app has loaded and noticed
+	if (page.querySelector(".needs-login") && !document.documentElement.classList.contains("logged-in")) return location.replace("/app/users/login");
 	var cover = document.createElement("div");
 	cover.id = "${COVER_ID}";
 	while (page.firstChild) cover.appendChild(page.firstChild);

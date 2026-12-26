@@ -1,5 +1,6 @@
 // The app's frame while it loads (web only, drawn into the HTML): the top bar on wide screens, the tab bar
-// on phones, and empty covers for the library. Pages show their own placeholders once they're running.
+// on phones, and empty covers for the library. "needs-login" sends logged-out visitors to log in (StaticPage.web.tsx).
+// Pages show their own placeholders once they're running.
 import { C, Wordmark } from "@/components/brand";
 import StaticLayouts, { SPLIT_AT_768 } from "@/components/StaticLayouts";
 import { TOP_BAR_HEIGHT, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -15,7 +16,7 @@ function Frame({ library }: { library: boolean })
 {
 	const wide = usePageWidth() >= WIDE_MIN_WIDTH;
 	return (
-		<View style={{ flex: 1, overflow: "hidden", backgroundColor: C.ink }}>
+		<View className="needs-login" style={{ flex: 1, overflow: "hidden", backgroundColor: C.ink }}>
 			{wide && (
 				<View className="flex-row items-center justify-between" style={{ height: TOP_BAR_HEIGHT, paddingHorizontal: 28, borderBottomWidth: 1, borderColor: C.line }}>
 					<View style={{ width: 200 }}><Wordmark size={28} /></View>
