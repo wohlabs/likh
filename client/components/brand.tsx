@@ -1,4 +1,5 @@
 // likh 2.0 brand pieces: palette (dark + light), type helper, wordmark, pill button.
+import Tap from "@/components/Tap";
 import { Feather } from "@expo/vector-icons";
 import React from "react";
 import { AccessibilityRole, ActivityIndicator, Platform, Pressable, Text, TextStyle, ViewStyle } from "react-native";
@@ -108,9 +109,9 @@ export function Wordmark({ size, onPress, align = "start", accessibilityRole }: 
 	);
 	if (!onPress) return mark;
 	return (
-		<Pressable accessibilityRole="link" accessibilityLabel="likh home" onPress={onPress} hitSlop={{ top: 6, bottom: 6 }} className={`hit-y-6 ${align === "center" ? "self-center" : "self-start"} hover:opacity-80`}>
+		<Tap accessibilityRole="link" accessibilityLabel="likh home" onPress={onPress} hitSlop={{ top: 6, bottom: 6 }} className={`${align === "center" ? "self-center" : "self-start"} hover:opacity-80`}>
 			{mark}
-		</Pressable>
+		</Tap>
 	);
 }
 

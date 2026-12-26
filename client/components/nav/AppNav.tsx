@@ -24,7 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
 	},
 	{ key: "search", label: "Search", icon: "search", href: "/app/search", match: (p) => p.startsWith("/app/search") },
 	// stats open from the You page, so they count as "you"
-	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") || p.startsWith("/app/analytics") },
+	{ key: "you", label: "You", icon: "user", href: "/app/settings", match: (p) => p.startsWith("/app/settings") },
 ];
 
 /**
@@ -80,6 +80,7 @@ export function TopBar()
 		<View style={glassOn ? { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 } : { zIndex: 20 }}>
 			<Glass
 				role="navigation"
+				strength="header"
 				className="flex-row items-center justify-between"
 				solid={{ height: TOP_BAR_HEIGHT, paddingHorizontal: 28, backgroundColor: C.ink, borderBottomWidth: 1, borderColor: C.line }}
 				style={glassOn ? { borderWidth: 0, borderBottomWidth: 1, borderRadius: 0 } : undefined}

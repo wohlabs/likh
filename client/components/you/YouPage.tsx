@@ -1,8 +1,10 @@
 // likh 2.0 "You": who you are on the left, your settings on the right (stacked on phones).
 // Every setting saves the moment you change it, to your account: no save button.
-// Stats open from here (they aren't a tab). Log out is always last.
+// Your stats follow underneath (they aren't a tab). Log out is always last.
 import { openAnilistLogin, useAnilistStatus } from "@/components/AnilistRelink";
+import Tap from "@/components/Tap";
 import { C, PALETTES, Scheme, t } from "@/components/brand";
+import StatsSection from "@/components/analytics/StatsSection";
 import { useLibrary } from "@/components/library/useLibrary";
 import { isAnilistLinked } from "@/components/nav/AccountPanel";
 import { Avatar, FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
@@ -34,6 +36,7 @@ export default function YouPage()
 					<Profile wide={twoCol} />
 					<Settings />
 				</View>
+				<StatsSection />
 				{/* on phones, log out is the last thing on the page */}
 				{!twoCol && <LogOut />}
 			</View>
@@ -45,7 +48,6 @@ export default function YouPage()
 
 function Profile({ wide }: { wide: boolean })
 {
-	const router = useRouter();
 	const { username, avatar } = useContext(AuthContext);
 	const { libraryIds, customLists, loading } = useLibrary();
 	const [editing, setEditing] = useState(false);
@@ -56,7 +58,7 @@ function Profile({ wide }: { wide: boolean })
 			className="rounded-3xl"
 			style={{ width: wide ? 300 : "100%", backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: wide ? 26 : 18, gap: wide ? 22 : 16 }}
 		>
-			{/* picture and name open edit profile; under the name, your counts and the way to your stats */}
+			{/* picture and name open edit profile; under the name, your counts (your stats are further down the page) */}
 			<View style={{ flexDirection: wide ? "column" : "row", alignItems: wide ? "flex-start" : "center", gap: wide ? 16 : 14 }}>
 				<Pressable accessibilityRole="button" accessibilityLabel={`edit profile, ${username ?? "you"}`} onPress={() => setEditing(true)} className="hover:opacity-90 active:opacity-80">
 					<Avatar name={username} imageId={avatar} size={wide ? 84 : 58} />
@@ -70,8 +72,7 @@ function Profile({ wide }: { wide: boolean })
 						<Text numberOfLines={1} style={t("xbold", wide ? 30 : 24, C.text, { letterSpacing: -0.8 })}>{username ?? "you"}</Text>
 					</Pressable>
 					<View className="flex-row items-center flex-wrap" style={{ columnGap: 6 }}>
-						{!loading && <Text style={t("medium", 14, C.muted)}>{counts} ·</Text>}
-						<StatsLink onPress={() => router.push("/app/analytics")} />
+						{!loading && <Text style={t("medium", 14, C.muted)}>{counts}</Text>}
 					</View>
 				</View>
 			</View>
@@ -81,20 +82,6 @@ function Profile({ wide }: { wide: boolean })
 
 			<EditProfileSheet visible={editing} onClose={() => setEditing(false)} />
 		</View>
-	);
-}
-
-// "full stats →" after your counts: muted like them, yellow on hover
-function StatsLink({ onPress }: { onPress: () => void })
-{
-	const [hovered, setHovered] = useState(false);
-	const fg = hovered ? C.accentInk : C.soft;
-	return (
-		<Pressable accessibilityRole="link" accessibilityLabel="your full stats" onPress={onPress} onHoverIn={() => setHovered(true)} onHoverOut={() => setHovered(false)} hitSlop={12}
-			className="hit-12 flex-row items-center active:opacity-70" style={{ gap: 3 }}>
-			<Text style={t("semibold", 14, fg)}>full stats</Text>
-			<Feather name="arrow-right" size={14} color={fg} />
-		</Pressable>
 	);
 }
 
@@ -173,15 +160,15 @@ function AnilistRow()
 			</View>
 			{expired || !linked
 				? (
-					<Pressable
+					<Tap
 						accessibilityRole="button"
 						onPress={openAnilistLogin}
 						hitSlop={{ top: 6, bottom: 6 }}
-						className="hit-y-6 rounded-full hover:opacity-90 active:opacity-75"
+						className="rounded-full hover:opacity-90 active:opacity-75"
 						style={{ paddingHorizontal: 16, paddingVertical: 8, backgroundColor: expired ? C.accent : C.text }}
 					>
 						<Text style={t("semibold", 14, expired ? C.dark : C.onText)}>{expired ? "relink" : "link"}</Text>
-					</Pressable>
+					</Tap>
 				)
 				: (
 					<View className="flex-row items-center rounded-full" style={{ gap: 6, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: C.panel2 }}>

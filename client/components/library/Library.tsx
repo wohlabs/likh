@@ -1,5 +1,6 @@
 // likh 2.0 library. Three ways to look at the same manga:
 // gallery (chips over one cover grid, the default), shelves (one sideways row per list) and list (compact rows).
+import Tap from "@/components/Tap";
 import { Button, C, t } from "@/components/brand";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import AddToListSheet from "@/components/library/AddToListSheet";
@@ -257,10 +258,10 @@ function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShel
 							<Text style={t("medium", 15, C.muted)}>{s.ids.length}</Text>
 						</View>
 						{s.ids.length > 0 && (
-							<Pressable accessibilityRole="button" accessibilityLabel={`see all ${s.title}`} onPress={() => onSeeAll(s.key)} hitSlop={14} className="hit-14 flex-row items-center gap-1 hover:opacity-80">
+							<Tap accessibilityRole="button" accessibilityLabel={`see all ${s.title}`} onPress={() => onSeeAll(s.key)} hitSlop={14} className="flex-row items-center gap-1 hover:opacity-80">
 								<Text style={t("semibold", 14, C.soft)}>see all</Text>
 								<Feather name="arrow-right" size={15} color={C.soft} />
-							</Pressable>
+							</Tap>
 						)}
 					</View>
 					{s.ids.length === 0 ? (
@@ -340,18 +341,18 @@ function ViewSwitch({ value, onChange }: { value: LibraryView; onChange: (v: Lib
 	return (
 		<View accessibilityRole="tablist" className="flex-row rounded-full" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 3, gap: 2 }}>
 			{opts.map((o) => (
-				<Pressable
+				<Tap
 					key={o.key}
 					accessibilityRole="tab"
 					accessibilityLabel={`${o.key} view`}
 					accessibilityState={{ selected: value === o.key }}
 					onPress={() => onChange(o.key)}
 					hitSlop={{ top: 4, bottom: 4 }}
-					className="hit-y-4 items-center justify-center rounded-full"
+					className="items-center justify-center rounded-full"
 					style={{ width: 40, height: 36, backgroundColor: value === o.key ? C.text : "transparent" }}
 				>
 					<Feather name={o.icon} size={16} color={value === o.key ? C.onText : C.muted} />
-				</Pressable>
+				</Tap>
 			))}
 		</View>
 	);
