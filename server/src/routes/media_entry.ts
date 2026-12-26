@@ -100,13 +100,11 @@ router.post(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 	{
 		const user = await User.findById(userId);
 		const anilistToken = usableAnilistToken(user?.anilist_token);
-		let anilistEntry = null;
 		if (anilistToken)
 		{
 			try
 			{
-				const anilistResult = await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId, status, score }, anilistToken, 3600);
-				anilistEntry = anilistResult.data.SaveMediaListEntry
+				await anilistAuthenticatedRequest(USER_MEDIA_ENTRY_MUTATION, { mediaId: mangaId, status, score }, anilistToken, 3600);
 			}
 			catch (err)
 			{
@@ -119,23 +117,18 @@ router.post(`/`, AuthenticateMiddleware, async (req: Request, res: Response) =>
 		{
 			entry.status = status // assuming anilist value is the same
 			entry.score = score // assuming anilist value is the same
-			entry.save();
+			await entry.save();
 			return res.json(entry);
 		}
 		else
 		{
 			const newEntry = new UserMediaEntry({
 				userId,
-				status: 'PLANNING',
+				status: status || 'PLANNING', // no status picked, e.g. only a score
 				mangaId,
 				score
 			});
-			if (anilistEntry)
-			{
-				newEntry.status = status
-				newEntry.score = score
-			}
-			newEntry.save()
+			await newEntry.save()
 			return res.json(newEntry)
 		}
 	}
