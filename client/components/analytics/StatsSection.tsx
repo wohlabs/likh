@@ -3,7 +3,7 @@
 // (from AniList when it's linked, otherwise from your likh library).
 import { openAnilistLogin } from "@/components/AnilistRelink";
 import { Card, ChapterMap, MangaRanking, notedTitle, OpenLink, StatusBar, StatusLegend, WeightedWords } from "@/components/analytics/charts";
-import { chapterCells, chapterSeries, notedManga, NoteSummary, noteSummary, overview, Tile } from "@/components/analytics/stats";
+import { chapterCells, chapterSeries, isWholeSeries, notedManga, NoteSummary, noteSummary, overview, Tile } from "@/components/analytics/stats";
 import { Button, C, currentScheme, t } from "@/components/brand";
 import { WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { ServerContext } from "@/context/ServerContext";
@@ -61,10 +61,11 @@ function Loaded({ data, wide, twoCol }: { data: AnalyticsData; wide: boolean; tw
 	const noted = useMemo(() => notedManga(data), [data]);
 	const [mangaId, setMangaId] = useState<number | null>(null);
 	const picked = noted.find((m) => m.mangaId === mangaId) ?? noted[0];
-	const cells = useMemo(
-		() => (picked ? chapterCells(chapterSeries(data.notes.filter((n) => n.mangaId === picked.mangaId), picked.media?.chapters), wide ? 300 : 180) : []),
-		[data, picked, wide],
-	);
+	const [cells, wholeSeries] = useMemo(() =>
+	{
+		const its = data.notes.filter((n) => n.mangaId === picked?.mangaId);
+		return [chapterCells(chapterSeries(its, picked?.media?.chapters), wide ? 300 : 180), its.filter(isWholeSeries).length];
+	}, [data, picked, wide]);
 	const a = data.anilist;
 	const row = { flexDirection: twoCol ? "row" : "column", gap: 16 } as const;
 
@@ -100,10 +101,10 @@ function Loaded({ data, wide, twoCol }: { data: AnalyticsData; wide: boolean; tw
 						title={<>where in <Text style={currentScheme() === "light"
 							? { color: C.dark, backgroundColor: C.accent, paddingHorizontal: 5, borderRadius: 5 } // yellow text is too faint on white: use the highlighter
 							: { color: C.accent }}>{notedTitle(picked)}</Text></>}
-						sub="a square per chapter, yellower for more notes"
+						sub={`a square per chapter${wholeSeries ? ", outlined for the whole series" : ", yellower for more notes"}`}
 						right={<OpenLink label="open notes" onPress={() => router.push(`/app/manga/${picked.mangaId}`)} />}
 					>
-						<ChapterMap key={picked.mangaId} cells={cells} fill={twoCol} height={170} />
+						<ChapterMap key={picked.mangaId} cells={cells} wholeSeries={wholeSeries} fill={twoCol} height={170} />
 					</Card>
 				</View>
 			)}

@@ -1045,6 +1045,11 @@ Ria: no commits tonight, keep everything local.
 - deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
 - kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
 
+### "whole series" square on the chapter map (2026-12-26, ui/whole-series-square)
+- chaule19's review of #106: notes on the whole series counted in the ranking but had no square, so the numbers didn't add up. they now get the first square, outlined, only when there are any.
+- "n notes on m chapters" counted the whole series as a chapter; it no longer does. a note on ch. 0 gets a square too.
+- checked: new jest tests, tsc, eslint; looked at 1280 and 390 against a local test server.
+
 ### #100 note dates: one format in the note viewer (2026-12-25)
 - chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
 - viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
