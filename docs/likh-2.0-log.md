@@ -1079,6 +1079,16 @@ Ria: no commits tonight, keep everything local.
 - "some covers couldn't load" is there too, with "try again". with no covers at all, the page says so in the middle, in the shelves view too (`components/Empty.tsx`, moved out of Library).
 - split out of the local branch ui/library-stats-fixes, so there are two smaller PRs. the heart and ⋯ icon fix was left out: #116 has it.
 
+### stats and search (2026-12-28, ui/stats-and-search, on top of ui/library-covers and #123)
+- stats: kept in the query cache and shared with "recent" (`services/useAnalytics.ts`), so switching theme doesn't load them again and the picked manga stays picked. one request instead of two.
+- "couldn't load your stats" and "couldn't search right now" are centred, with an icon and "try again". if loading more results fails, the ones on the page stay.
+- 18+ covers: ria picked a version of design d. 18+ results are now in manga search for everyone, blurred with a light yellow tint and "18+" on a yellow pill. "18+" on the search page, or pressing a covered one, asks "are you 18+?"; only yes uncovers them, and they can be covered again.
+- a covered result can't be opened or added. the title stays readable.
+- yes is saved to the account in the old setting (`allowsAdultContent`), so anyone who had it on isn't asked. the switch is gone from the you page.
+- no server change: `/search/manga` drops 18+ results and doesn't say which they are, so the search page asks anilist through our `/anilist` route, which has `isAdult`. the top bar's quick search is unchanged: no 18+ until you've said yes.
+- phone tabs (`components/search/SearchTabs.tsx`): separate buttons, and only the picked one is spelled out, so 18+ fits at the right of the same row. one pill glides between them like the bottom bar.
+- each tab keeps its own result count, so a new tab no longer flashes the last one's number. the count is left out under 360 wide.
+
 ---
 
 ## Next

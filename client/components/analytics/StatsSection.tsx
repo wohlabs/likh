@@ -6,60 +6,51 @@ import { Card, ChapterMap, MangaRanking, notedTitle, OpenLink, StatusBar, Status
 import { chapterCells, chapterSeries, isWholeSeries, notedManga, NoteSummary, noteSummary, overview, Tile } from "@/components/analytics/stats";
 import { Button, C, currentScheme, t } from "@/components/brand";
 import { WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
-import { ServerContext } from "@/context/ServerContext";
-import { getAnalytics } from "@/services/analytics.service";
+import Empty from "@/components/Empty";
+import { useAnalytics } from "@/services/useAnalytics";
 import { AnalyticsData } from "@/types/IAnalytics";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
 export default function StatsSection()
 {
-	const { isAvailable } = useContext(ServerContext);
 	const { width } = useWindowDimensions();
 	const wide = width >= WIDE_MIN_WIDTH;
 	const twoCol = width >= 980;
-	const [data, setData] = useState<AnalyticsData | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	const load = useCallback(async () =>
-	{
-		setError(null);
-		const res = await getAnalytics();
-		if (res.success) setData(res.data);
-		else setError(res.error);
-	}, []);
-
-	useEffect(() =>
-	{
-		if (isAvailable) load();
-	}, [isAvailable, load]);
+	const { data, isError, refetch } = useAnalytics();
 
 	return (
 		<View style={{ gap: 16 }}>
 			<Text accessibilityRole="header" style={[t("xbold", wide ? 30 : 26, C.text, { letterSpacing: -0.9 }), { marginTop: wide ? 18 : 10 }]}>
 				your stats<Text style={{ color: C.accent }}>.</Text>
 			</Text>
-			{error
-				? (
-					<View className="items-center rounded-3xl" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 28, gap: 12 }}>
-						<Text style={t("semibold", 16, C.text)}>couldn&apos;t load your stats.</Text>
-						<Text style={t("regular", 14, C.muted)}>{error}</Text>
-						<Button label="try again" onPress={load} />
-					</View>
-				)
-				: !data ? <StatsSkeleton twoCol={twoCol} /> : <Loaded data={data} wide={wide} twoCol={twoCol} />}
+			{/* a refresh that fails keeps the numbers already here */}
+			{data
+				? <Loaded data={data} wide={wide} twoCol={twoCol} />
+				: isError
+					? (
+						<View className="rounded-3xl" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }}>
+							<Empty alert space={48} icon="bar-chart-2" title="couldn't load your stats." body="check your connection and try again."
+								action={<Button label="try again" icon="refresh-cw" onPress={() => refetch()} />} />
+						</View>
+					)
+					: <StatsSkeleton twoCol={twoCol} />}
 		</View>
 	);
 }
+
+// the manga picked under "most written about", kept through the redraw when the theme switches
+let lastPicked: number | null = null;
 
 function Loaded({ data, wide, twoCol }: { data: AnalyticsData; wide: boolean; twoCol: boolean })
 {
 	const o = useMemo(() => overview(data), [data]);
 	const notes = useMemo(() => noteSummary(data.notes), [data]);
 	const noted = useMemo(() => notedManga(data), [data]);
-	const [mangaId, setMangaId] = useState<number | null>(null);
+	const [mangaId, setMangaId] = useState<number | null>(lastPicked);
+	const pick = (id: number) => { lastPicked = id; setMangaId(id); };
 	const picked = noted.find((m) => m.mangaId === mangaId) ?? noted[0];
 	const [cells, wholeSeries] = useMemo(() =>
 	{
@@ -72,11 +63,9 @@ function Loaded({ data, wide, twoCol }: { data: AnalyticsData; wide: boolean; tw
 	if (data.library.length === 0 && data.notes.length === 0)
 	{
 		return (
-			<View className="items-center rounded-3xl" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 36, gap: 12 }}>
-				<Feather name="bar-chart-2" size={28} color={C.muted} />
-				<Text style={t("bold", 20, C.text)}>nothing to count yet.</Text>
-				<Text style={t("regular", 14, C.muted, { textAlign: "center", maxWidth: 340 })}>add a manga or write a note, and your stats start here.</Text>
-				<Button label="find a manga" icon="search" onPress={() => router.push("/app/search")} />
+			<View className="rounded-3xl" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }}>
+				<Empty space={48} icon="bar-chart-2" title="nothing to count yet." body="add a manga or write a note, and your stats start here."
+					action={<Button label="find a manga" icon="search" onPress={() => router.push("/app/search")} />} />
 			</View>
 		);
 	}
@@ -94,7 +83,7 @@ function Loaded({ data, wide, twoCol }: { data: AnalyticsData; wide: boolean; tw
 			{picked && (
 				<View style={row}>
 					<Card grow={twoCol} title="most written about" sub="pick one to see where in it you wrote">
-						<MangaRanking manga={noted.slice(0, 5)} value={picked.mangaId} onChange={setMangaId} />
+						<MangaRanking manga={noted.slice(0, 5)} value={picked.mangaId} onChange={pick} />
 					</Card>
 					<Card
 						grow={twoCol}

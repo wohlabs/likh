@@ -200,13 +200,13 @@ export function FloatingTabBar()
 
 export const FLOATING_BAR_SPACE = 110;
 
-const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
+export const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 const TAB_W = 64;
 const TAB_H = 48;
 const TAB_GAP = 4;
 const BAR_PAD = 6;
-const TAB_GLIDE_MS = 320;
+export const TAB_GLIDE_MS = 320;
 
 /**
  * One tab of the phone capsule. Every tab is the same size and shows only its icon, so the bar never

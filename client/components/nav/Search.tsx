@@ -24,7 +24,7 @@ export const SEARCH_PLACEHOLDER = "find a manga, note or list";
 
 export type Category = "manga" | "notes" | "lists";
 export type Title = { userPreferred?: string | null; english?: string | null };
-export type MangaHit = { id: number; title: Title; coverImage?: { large?: string }; inLibrary?: boolean };
+export type MangaHit = { id: number; title: Title; coverImage?: { large?: string; medium?: string }; isAdult?: boolean; inLibrary?: boolean };
 // the server sends `manga` on notes and lists; mock data sends ids instead
 export type NoteHit = { id: string; text: string; startChapter: number; endChapter?: number; manga?: { _id: number; title?: Title }; mangaId?: number };
 export type ListHit = { id: string; name: string; isFavorite?: boolean; manga?: { id: number; title?: Title }[]; mangaIds?: number[] };
@@ -200,7 +200,7 @@ function SearchResults({ search, onGo, compact }: { search: LiveSearch; onGo: (h
 					<Text style={t("regular", 14, C.muted)}>{search.libraryHits.length ? "looking further…" : `searching for “${search.q}”…`}</Text>
 				</View>
 			)}
-			{search.failed && <Text style={[t("regular", 14, C.error), { padding: 14 }]}>couldn&apos;t search everything right now. try again?</Text>}
+			{search.failed && <Text accessibilityRole="alert" style={[t("regular", 14, C.muted, { textAlign: "center" }), { padding: 14 }]}>couldn&apos;t search everything right now. try again in a moment.</Text>}
 			{nothing && <Text style={[t("regular", 14, C.muted), { padding: 14 }]}>nothing found for “{search.q}”.</Text>}
 		</View>
 	);
