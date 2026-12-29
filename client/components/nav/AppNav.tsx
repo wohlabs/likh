@@ -2,6 +2,8 @@
 // Wide screens get a slim top bar; phones get a floating capsule tab bar, so the covers get the whole width.
 import { C, t, Wordmark } from "@/components/brand";
 import { Glass } from "@/components/Glass";
+import Tap from "@/components/Tap";
+import { useLibrary } from "@/components/library/useLibrary";
 import { useNoteImages } from "@/components/manga/util";
 import { TopBarSearch, useSearchSheet } from "@/components/nav/Search";
 import { AuthContext } from "@/context/AuthContext";
@@ -10,7 +12,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { Href, usePathname, useRouter } from "expo-router";
 import React, { useContext, useEffect, useRef } from "react";
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { Image, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -49,7 +51,28 @@ export function useGoTab()
 export const WIDE_MIN_WIDTH = 768;
 
 export const TOP_BAR_HEIGHT = 68;
-export const WAKING_HEIGHT = 32;
+export const NOTICE_HEIGHT = 32;
+
+export type Notice = "waking" | "covers" | "coversFailed";
+const NOTICE_TEXT: Record<Notice, string> = {
+	waking: "waking up the server… this can take up to a minute.",
+	covers: "some covers are still loading. anilist is busy, so this can take a minute.",
+	coversFailed: "some covers couldn't load.",
+};
+
+/** What the bar under the top bar says, if anything. Covers only matter in the library, so that notice stays there. */
+export function useNotice(): Notice | null
+{
+	const path = usePathname();
+	const { isAvailable } = useContext(ServerContext);
+	const { covers, loading, libraryIds, manga } = useLibrary();
+	if (!isAvailable) return "waking";
+	if (path !== "/app" || loading || covers === "ok") return null;
+	// with no covers at all, the library page says so itself
+	const loaded = libraryIds.filter((id) => manga[id]).length;
+	if (loaded === 0 || loaded === libraryIds.length) return null;
+	return covers === "failed" ? "coversFailed" : "covers";
+}
 
 /**
  * Room to leave at the top of a screen. With glass on (wide screens), the top bar floats over the page so
@@ -60,23 +83,23 @@ export function useTopSpace()
 	const { glassOn } = useTheme();
 	const { width } = useWindowDimensions();
 	const { token } = useContext(AuthContext);
-	const { isAvailable } = useContext(ServerContext);
+	const notice = useNotice();
 	if (!glassOn || width < WIDE_MIN_WIDTH || !token) return 0;
-	return TOP_BAR_HEIGHT + (isAvailable ? 0 : WAKING_HEIGHT);
+	return TOP_BAR_HEIGHT + (notice ? NOTICE_HEIGHT : 0);
 }
 
 export function TopBar()
 {
 	const path = usePathname();
 	const { username, avatar } = useContext(AuthContext);
-	const { isAvailable } = useContext(ServerContext);
+	const notice = useNotice();
 	const { glassOn } = useTheme();
 	const goTab = useGoTab();
 	const you = NAV_ITEMS.find((i) => i.key === "you")!;
 	const onYou = you.match(path);
 
 	return (
-		// with glass, the bar floats over the page (see useTopSpace) and the waking notice rides under it
+		// with glass, the bar floats over the page (see useTopSpace) and the notice rides under it
 		<View style={glassOn ? { position: "absolute", top: 0, left: 0, right: 0, zIndex: 20 } : { zIndex: 20 }}>
 			<Glass
 				role="navigation"
@@ -108,7 +131,7 @@ export function TopBar()
 					</Pressable>
 				</View>
 			</Glass>
-			{glassOn && !isAvailable && <WakingBanner height={WAKING_HEIGHT} />}
+			{glassOn && notice && <NoticeBar notice={notice} height={NOTICE_HEIGHT} />}
 		</View>
 	);
 }
@@ -263,13 +286,35 @@ export function Avatar({ name, size, imageId }: { name?: string | null; size: nu
 	);
 }
 
-/** Slim, non-blocking notice shown while the free server wakes up. */
-export function WakingBanner({ height }: { height?: number })
+/** Turns slowly while something is loading; still when it isn't, or when the device asks for less motion. */
+function Loader({ spinning }: { spinning: boolean })
 {
+	const reduce = useReducedMotion();
+	const turn = useSharedValue(0);
+	useEffect(() =>
+	{
+		turn.value = 0; // also stops the turn before
+		if (spinning && !reduce) turn.value = withRepeat(withTiming(360, { duration: 2400, easing: Easing.linear }), -1);
+	}, [spinning, reduce, turn]);
+	const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
+	return <Animated.View style={style}><Feather name="loader" size={14} color={C.dark} /></Animated.View>;
+}
+
+/** The slim yellow bar at the top: the server is waking up, or some covers haven't arrived. Never blocks the page. */
+export function NoticeBar({ notice, height }: { notice: Notice; height?: number })
+{
+	const { load, retrying } = useLibrary();
 	return (
 		<View accessibilityRole="alert" className="flex-row items-center justify-center gap-2" style={{ backgroundColor: C.accent, paddingVertical: height ? 0 : 7, paddingHorizontal: 14, height }}>
-			<Feather name="coffee" size={14} color={C.dark} />
-			<Text style={t("semibold", 13, C.dark)}>waking up the server… this can take up to a minute.</Text>
+			{notice === "waking"
+				? <Feather name="coffee" size={14} color={C.dark} />
+				: <Loader spinning={notice === "covers" || retrying} />}
+			<Text style={[t("semibold", 13, C.dark), { flexShrink: 1 }]}>{NOTICE_TEXT[notice]}</Text>
+			{notice === "coversFailed" && (
+				<Tap accessibilityRole="button" accessibilityLabel="try loading covers again" onPress={load} disabled={retrying} hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }} className="hover:opacity-75 active:opacity-60">
+					<Text style={[t("bold", 13, C.dark), { textDecorationLine: retrying ? "none" : "underline" }]}>{retrying ? "trying again…" : "try again"}</Text>
+				</Tap>
+			)}
 		</View>
 	);
 }

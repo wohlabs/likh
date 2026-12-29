@@ -4,7 +4,7 @@
 import { Button, C, Highlight, PALETTES, t, Wordmark } from "@/components/brand";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import NoteCard from "@/components/manga/NoteCard";
-import { Avatar, WakingBanner } from "@/components/nav/AppNav";
+import { Avatar, NoticeBar } from "@/components/nav/AppNav";
 import Sheet from "@/components/Sheet";
 import { ThemeMode, useTheme } from "@/context/ThemeContext";
 import { seedNotes } from "@/mocks/fixtures";
@@ -124,7 +124,9 @@ export default function Gallery()
 					<Button label="error toast" bg={C.panel2} fg={C.text} onPress={() => Toast.show({ type: "error", text1: "couldn't save the note" })} />
 					<Button label="loading toast" bg={C.panel2} fg={C.text} onPress={() => Toast.show({ type: "loading", text1: "booting up the server…", visibilityTime: 2000 })} />
 				</View>
-				<WakingBanner />
+				<NoticeBar notice="waking" />
+				<NoticeBar notice="covers" />
+				<NoticeBar notice="coversFailed" />
 			</Section>
 
 			<Sheet visible={sheet} onClose={() => setSheet(false)} title="a sheet">

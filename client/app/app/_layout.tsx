@@ -1,5 +1,5 @@
 import { C, t } from "@/components/brand";
-import { FloatingTabBar, TabTransition, TopBar, WakingBanner, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { FloatingTabBar, NoticeBar, TabTransition, TopBar, useNotice, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { SearchSheet, SearchSheetProvider } from "@/components/nav/Search";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
@@ -17,7 +17,8 @@ export default function AppLayout()
 	const setAnilistLinkRef = useRef(setAnilistLink);
 	setAnilistLinkRef.current = setAnilistLink;
 	const { isAvailable } = useContext(ServerContext);
-	const { glassOn } = useTheme(); // with glass, the floating top bar shows the waking notice itself
+	const notice = useNotice();
+	const { glassOn } = useTheme(); // with glass, the floating top bar shows the notice itself
 	const segments = useSegments();
 	const path = usePathname();
 	const router = useRouter();
@@ -61,7 +62,7 @@ export default function AppLayout()
 				<View style={{ flex: 1, backgroundColor: C.ink }}>
 					{showNav && wide && <TopBar />}
 					<View style={{ flex: 1 }}>
-						{!isAvailable && !(glassOn && showNav && wide) && <WakingBanner />}
+						{notice && !(glassOn && showNav && wide) && <NoticeBar notice={notice} />}
 						<View style={{ flex: 1 }}>
 							<TabTransition>
 								<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.ink } }} />
