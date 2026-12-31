@@ -1057,7 +1057,7 @@ Ria: no commits tonight, keep everything local.
 - images are bigger and under the text: up to 3, then "+n".
 - a quiet stretch is pointed out: 7+ days, or 10+ chapters. not while searching or filtering.
 - home page: the app preview, the "write as you read" step and the note sticker show the timeline too.
-- `NoteCard` is replaced by `NoteTimeline`; `Marked` has its own file; the wording is in `timeline.ts`, with tests.
+- `NoteTimeline` draws the line, `NoteCard` one note on it; `Marked` has its own file; the wording is in `timeline.ts`, with tests.
 
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
