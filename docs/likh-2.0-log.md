@@ -1081,6 +1081,13 @@ Ria: no commits tonight, keep everything local.
 - merged feature/ui in (log conflict only, kept both sides).
 - checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
 
+### reading status saved as "planning" (2026-12-26, server/reading-status)
+- picking a status for a manga not in your library yet always saved "planning", unless anilist was linked and took the change. now it saves what you picked.
+- the reply also waits for the save, so a failed save is an error instead of looking saved.
+- entries already saved wrong stay as they are: likh never recorded what was picked.
+- checked: 3 new server tests (2 fail on the old code), tsc.
+- also moved `feature/server` up to `main` (nothing of its own was on it).
+
 ### server follow-up to #87 (2026-12-25, server/waitlist-stats-cleanup off main, pr #109)
 - waitlist: one zod schema replaces `clean()`; too long or unknown answers get a 400. stats: manga asked for in groups of 50, no page cap. `trust proxy` 2, so the rate limit counts each visitor. `npm test` added (6 tests).
 
@@ -1099,6 +1106,7 @@ Ria: no commits tonight, keep everything local.
 - waitlist limit on the live server after #120 merged: still not blocking. to check: whether render has deployed `5b5fc4b`.
 - deleted merged branches: `server/visitor-address`, `server/reading-status`, `ui/remember-username`.
 - `app.json`: expo owner is now `wohlabs`, so `deploy:prod` works again. then `feature/ui` into `main` for release; #116, #121, #123, #126 and #127 stay open for review.
+- released `feature/ui` to likh.expo.app. then merged `feature/server` (#119) into `main` and deleted the branch, at ria's request. the server still has to be deployed on render.
 
 ---
 
