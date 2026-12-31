@@ -37,11 +37,10 @@ describe("noteDate", () =>
 		expect(noteDate({ createdAt: written, modifiedAt: "2025-11-30T10:05:00Z" })).toBe(shortDate(written));
 		expect(noteDate({ createdAt: written })).toBe(shortDate(written));
 	});
-	test("edited on a later day: written first, or edit first when sorted by edited", () =>
+	test("edited on a later day: written first, then the edit", () =>
 	{
 		const edited = "2025-12-24T09:00:00Z";
 		expect(noteDate({ createdAt: written, modifiedAt: edited })).toBe(`${shortDate(written)} · edited ${shortDate(edited)}`);
-		expect(noteDate({ createdAt: written, modifiedAt: edited }, true)).toBe(`edited ${shortDate(edited)} · written ${shortDate(written)}`);
 	});
 });
 

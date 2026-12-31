@@ -2,7 +2,7 @@
 import Tap from "@/components/Tap";
 import { C, F, hoverableBg, t } from "@/components/brand";
 import { useLibrary } from "@/components/library/useLibrary";
-import { Marked } from "@/components/manga/NoteCard";
+import Marked from "@/components/manga/Marked";
 import { chapterLabel } from "@/components/manga/util";
 import { FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { Category, ListHit, MangaHit, NoteHit, titleOf } from "@/components/nav/Search";

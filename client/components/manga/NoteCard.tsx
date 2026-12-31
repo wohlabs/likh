@@ -1,85 +1,94 @@
-// One note in the manga page timeline. Tapping opens the note; edit sits beside the card
-// (not inside it: nested pressables don't fire on web).
+// One note on the manga page's timeline (NoteTimeline.tsx): the day or chapter, its spot on the line, then the note.
+// Tapping it opens the note; edit sits beside it (not inside: nested pressables don't fire on web).
 import Tap from "@/components/Tap";
-import { C, hoverableBg, t } from "@/components/brand";
+import { C, currentScheme, t } from "@/components/brand";
 import { INoteEntry } from "@/types/INotes";
 import { Feather } from "@expo/vector-icons";
 import { Image, Pressable, Text, View } from "react-native";
-import { chapterLabel, noteDate, useNoteImages } from "./util";
+import Marked from "./Marked";
+import { markOf, SortBy } from "./timeline";
+import { chapterLabel, editedDate, noteDate, shortDate, useNoteImages } from "./util";
 
-export default function NoteCard({ note, onOpen, onEdit, query, byEdited }: { note: INoteEntry; onOpen: () => void; onEdit?: () => void; query?: string; byEdited?: boolean })
+const MARK_Y = 28; // middle of a circle, from the top of its note
+const MAX_IMAGES = 3; // the rest are counted on the last one
+export const sizes = (wide: boolean) => ({ gap: wide ? 14 : 8, left: wide ? 52 : 38 });
+
+export default function NoteCard({ note, by, wide, query, marked, first, last, onOpen, onEdit }: {
+	note: INoteEntry; by: SortBy; wide: boolean; query?: string; marked: boolean; first: boolean; last: boolean; onOpen: () => void; onEdit?: () => void;
+})
 {
-	const [cover] = useNoteImages(note.images, 1);
-	const extra = note.images.length - 1;
+	const { gap, left } = sizes(wide);
+	const mark = markOf(note, by);
+	const edited = editedDate(note);
+	// what the left side doesn't already say
+	const about = [by === "chapter" ? noteDate(note) : edited && `edited ${edited}`, note.fromAnilist && "from anilist"].filter(Boolean).join(" · ");
+	const ring = currentScheme() === "light" ? C.text : C.accent; // yellow alone is too faint on the light page
+	// long chapter numbers ("1100", "to 1104") have to fit too
+	const bigSize = mark.big.length > 3 ? (wide ? 21 : 16) : wide ? 26 : 21;
+	const smallSize = wide || mark.small.length < 6 ? 14 : mark.small.length === 6 ? 12 : 10;
 
 	return (
-		<View className="group" style={{ position: "relative" }}>
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel={`${chapterLabel(note)} note`}
-				onPress={onOpen}
-				className="flex-row gap-3.5 rounded-3xl bg-[var(--c-panel)] hover:bg-[var(--c-panel2)] active:opacity-80"
-				style={{ ...hoverableBg("panel"), borderWidth: 1, borderColor: C.line, padding: 16, paddingRight: onEdit ? 52 : 16 }}
-			>
-				<View style={{ flex: 1, minWidth: 0 }} className="gap-2">
-					<View className="flex-row items-center gap-2 flex-wrap">
-						<Text style={[t("bold", 13, C.dark), { backgroundColor: C.accent, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, overflow: "hidden" }]}>
-							{chapterLabel(note)}
-						</Text>
-						<Text style={t("regular", 13, C.muted)}>
-							{noteDate(note, byEdited)}
-							{note.fromAnilist ? " · from anilist" : ""}
-						</Text>
+		<View className="flex-row" style={{ gap }}>
+			<View style={{ width: left, alignItems: "flex-end", paddingTop: 16 }}>
+				{marked && (
+					<>
+						<Text numberOfLines={1} style={t("xbold", bigSize, C.text, { letterSpacing: -0.7, lineHeight: wide ? 26 : 22 })}>{mark.big}</Text>
+						{!!mark.small && <Text numberOfLines={1} style={t("medium", smallSize, C.muted)}>{mark.small}</Text>}
+						{!!mark.year && <Text numberOfLines={1} style={t("medium", 12, C.muted)}>{mark.year}</Text>}
+					</>
+				)}
+			</View>
+			<View style={{ width: 24 }}>
+				{!(first && last) && <View style={[{ position: "absolute", left: 11, top: first ? MARK_Y : 0, width: 2, backgroundColor: C.lineStrong }, last ? { height: MARK_Y } : { bottom: 0 }]} />}
+				{marked
+					? (
+						<View style={{ position: "absolute", left: 1, top: MARK_Y - 11, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: ring, backgroundColor: C.ink, alignItems: "center", justifyContent: "center" }}>
+							<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.accent }} />
+						</View>
+					)
+					: <View style={{ position: "absolute", left: 8, top: MARK_Y - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: ring }} />}
+			</View>
+			<View style={{ flex: 1, minWidth: 0, paddingTop: 17, paddingBottom: 20 }}>
+				<Pressable accessibilityRole="button" accessibilityLabel={`${chapterLabel(note)} note, ${shortDate(note.createdAt)}`} onPress={onOpen} className="hover:opacity-80 active:opacity-80" style={{ gap: 9 }}>
+					<View className="flex-row items-center flex-wrap" style={{ columnGap: 9, rowGap: 4, minHeight: 23, paddingRight: onEdit ? 40 : 0 }}>
+						{by === "newest" && (
+							<Text style={[t("bold", 13, C.dark), { backgroundColor: C.accent, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, overflow: "hidden" }]}>{chapterLabel(note)}</Text>
+						)}
+						{!!about && <Text style={t("regular", 14, C.muted)}>{about}</Text>}
+						{note.tags?.length > 0 && <Text style={t("medium", 14, C.muted)}>{note.tags.map((x) => `#${x}`).join(" ")}</Text>}
 					</View>
 					{note.text
-						? <Text numberOfLines={5} style={t("regular", 16, C.text, { lineHeight: 24, textTransform: "none" })}><Marked text={note.text} query={query} /></Text>
-						: <Text style={t("regular", 15, C.muted)}>{note.images.length ? "just images" : "empty note"}</Text>}
-					{note.tags?.length > 0 && (
-						<View className="flex-row flex-wrap gap-1.5">
-							{note.tags.map((tag) => (
-								<Text key={tag} style={[t("medium", 12, C.soft), { borderWidth: 1, borderColor: C.lineStrong, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }]}>#{tag}</Text>
-							))}
-						</View>
-					)}
-				</View>
-				{note.images.length > 0 && (
-					<View style={{ width: 76, height: 76, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
-						{!!cover && <Image source={{ uri: cover }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
-						{extra > 0 && (
-							<View className="absolute items-center justify-center rounded-full" style={{ right: 5, bottom: 5, backgroundColor: "rgba(20,20,20,0.8)", paddingHorizontal: 7, paddingVertical: 2 }}>
-								<Text style={t("bold", 11, C.text)}>+{extra}</Text>
-							</View>
-						)}
-					</View>
+						? <Text numberOfLines={5} style={t("regular", wide ? 20 : 18, C.text, { lineHeight: wide ? 29 : 26, textTransform: "none" })}><Marked text={note.text} query={query} /></Text>
+						: note.images.length === 0 && <Text style={t("regular", 15, C.muted)}>empty note</Text>}
+					{note.images.length > 0 && <NoteImages ids={note.images} />}
+				</Pressable>
+				{onEdit && (
+					<Tap accessibilityRole="button" accessibilityLabel={`edit ${chapterLabel(note)} note`} onPress={onEdit} hitSlop={6}
+						className="absolute rounded-full items-center justify-center hover:bg-[var(--c-panel2)]" style={{ top: 11, right: 0, width: 34, height: 34 }}>
+						<Feather name="edit-2" size={15} color={C.muted} />
+					</Tap>
 				)}
-			</Pressable>
-			{onEdit && (
-				<Tap
-					accessibilityRole="button"
-					accessibilityLabel={`edit ${chapterLabel(note)} note`}
-					onPress={onEdit}
-					hitSlop={6}
-					className="absolute rounded-full items-center justify-center bg-[var(--c-panel2)] hover:bg-[var(--c-lineStrong)]"
-					style={{ top: 12, right: 12, width: 34, height: 34, ...hoverableBg("panel2") }}
-				>
-					<Feather name="edit-2" size={15} color={C.soft} />
-				</Tap>
-			)}
+			</View>
 		</View>
 	);
 }
 
-/** Highlights the search words in a note. */
-export function Marked({ text = "", query }: { text?: string; query?: string })
+function NoteImages({ ids }: { ids: string[] })
 {
-	const words = (query ?? "").trim().split(/\s+/).filter((w) => w.length >= 2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-	if (!words.length) return <>{text}</>;
-	const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+	const images = useNoteImages(ids, MAX_IMAGES);
+	const extra = ids.length - images.length;
 	return (
-		<>
-			{parts.map((p, i) => i % 2 === 1
-				? <Text key={i} style={{ backgroundColor: C.accent, color: C.dark, borderRadius: 3 }}>{p}</Text>
-				: p)}
-		</>
+		<View className="flex-row" style={{ gap: 8, maxWidth: images.length === 1 ? 340 : 560 }}>
+			{images.map((src, i) => (
+				<View key={ids[i]} style={{ flex: 1, aspectRatio: 1.5, borderRadius: 14, overflow: "hidden", backgroundColor: C.panel2 }}>
+					{!!src && <Image source={{ uri: src }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
+					{extra > 0 && i === images.length - 1 && (
+						<View className="absolute items-center justify-center rounded-full" style={{ right: 6, bottom: 6, backgroundColor: "rgba(20,20,20,0.8)", paddingHorizontal: 8, paddingVertical: 2 }}>
+							<Text style={t("bold", 12, "#fff")}>+{extra}</Text>
+						</View>
+					)}
+				</View>
+			))}
+		</View>
 	);
 }

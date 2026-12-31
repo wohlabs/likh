@@ -25,14 +25,27 @@ function Float({ children, style, delay = 0, angle = 0 }: { children: React.Reac
 	return <Animated.View pointerEvents="none" aria-hidden style={[{ position: "absolute" }, style, drift]}>{children}</Animated.View>;
 }
 
+// a note on its timeline: the day, the line, then the note
 function NoteSticker()
 {
 	return (
-		<View className="rounded-2xl" style={[{ width: 210, padding: 14, gap: 8, backgroundColor: S.paper }, shadow]}>
-			<View className="self-start rounded-full" style={{ paddingHorizontal: 8, paddingVertical: 2, backgroundColor: S.accent }}>
-				<Text style={t("bold", 11, S.ink)}>ch. 54</Text>
+		<View className="rounded-2xl flex-row overflow-hidden" style={[{ width: 244, paddingHorizontal: 14, gap: 9, backgroundColor: S.paper }, shadow]}>
+			<View className="items-end" style={{ paddingTop: 13 }}>
+				<Text style={t("xbold", 20, S.ink, { letterSpacing: -0.6, lineHeight: 22 })}>27</Text>
+				<Text style={t("medium", 11, S.soft)}>nov</Text>
 			</View>
-			<Text style={t("semibold", 14, S.ink, { lineHeight: 19 })}>didn&apos;t see that coming. re-reading the whole arc.</Text>
+			<View style={{ width: 18 }}>
+				<View style={{ position: "absolute", left: 8, top: 0, bottom: 0, width: 2, backgroundColor: "#CBC5B9" }} />
+				<View className="items-center justify-center" style={{ marginTop: 15, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: S.ink, backgroundColor: S.paper }}>
+					<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: S.accent }} />
+				</View>
+			</View>
+			<View className="flex-1" style={{ paddingVertical: 14, gap: 8 }}>
+				<View className="self-start rounded-full" style={{ paddingHorizontal: 8, paddingVertical: 2, backgroundColor: S.accent }}>
+					<Text style={t("bold", 11, S.ink)}>ch. 54</Text>
+				</View>
+				<Text style={t("semibold", 14, S.ink, { lineHeight: 19 })}>didn&apos;t see that coming. re-reading the whole arc.</Text>
+			</View>
 		</View>
 	);
 }

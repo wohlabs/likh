@@ -113,8 +113,10 @@ export default function Gallery()
 				</View>
 			</Section>
 
-			<Section title="note cards">
-				{notes.map((n) => <NoteCard key={n.id} note={n} onOpen={() => {}} onEdit={() => {}} query="time" />)}
+			<Section title="notes timeline">
+				<View>{/* no gap between notes, so the line is whole */}
+					{notes.map((n, i) => <NoteCard key={n.id} note={n} by="chapter" wide marked first={i === 0} last={i === notes.length - 1} onOpen={() => {}} onEdit={() => {}} query="time" />)}
+				</View>
 			</Section>
 
 			<Section title="sheet, toasts, banner">
