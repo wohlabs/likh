@@ -45,18 +45,20 @@ export default function CoverCard({ manga, width, isFavorite, onOpen, onToggleFa
 			<View className="absolute top-2 right-2 flex-row gap-1.5" style={{ transform: [{ translateY: hovered ? -3 : 0 }], transitionDuration: "150ms" } as object}>
 				{(showActions || isFavorite) && (
 					<CoverButton label={isFavorite ? `remove ${title} from favorites` : `add ${title} to favorites`} onPress={onToggleFavorite} active={isFavorite}>
-						<Ionicons name={isFavorite ? "heart" : "heart-outline"} size={15} color={isFavorite ? C.dark : C.text} />
+						<Ionicons name={isFavorite ? "heart" : "heart-outline"} size={15} color={isFavorite ? C.dark : ON_COVER} />
 					</CoverButton>
 				)}
 				{showActions && (
 					<CoverButton label={`lists for ${title}`} onPress={onMore}>
-						<Feather name="more-horizontal" size={15} color={C.text} />
+						<Feather name="more-horizontal" size={15} color={ON_COVER} />
 					</CoverButton>
 				)}
 			</View>
 		</View>
 	);
 }
+
+const ON_COVER = "#fff"; // the circles on covers are dark in both themes, so their icons stay white
 
 function CoverButton({ label, onPress, active, children }: { label: string; onPress: () => void; active?: boolean; children: React.ReactNode })
 {
