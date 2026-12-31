@@ -79,39 +79,56 @@ function StripItem({ icon, label, strong }: { icon?: keyof typeof Feather.glyphM
 
 // ---------- sections ----------
 
-// A drawn preview of the app (a manga page with notes), so visitors see what likh looks like.
-const PREVIEW_NOTES: { ch: string; text: string; tags: string[]; shot?: boolean }[] = [
-	{ ch: "Ch. 62", text: "Every one of them is lying, and somehow the family still feels real.", tags: ["#theme"] },
-	{ ch: "Ch. 13", text: "Anya's reaction in the last panel. Had to save it.", tags: ["#favorite", "#art"], shot: true },
-	{ ch: "Ch. 1–3", text: "A spy, an assassin and a telepath pretending to be a normal family. The premise alone is gold.", tags: ["#first-read"] },
+// A drawn preview of the app (a manga page with its notes timeline), so visitors see what likh looks like.
+// Keep it close to the real one: components/manga/NoteTimeline.tsx
+const PREVIEW_NOTES: { day: string; month: string; ch: string; text: string; tags: string; shot?: boolean }[] = [
+	{ day: "20", month: "Dec", ch: "Ch. 62", text: "Every one of them is lying, and somehow the family still feels real.", tags: "#theme" },
+	{ day: "18", month: "Dec", ch: "Ch. 13", text: "Anya's reaction in the last panel. Had to save it.", tags: "#favorite #art", shot: true },
+	{ day: "4", month: "Dec", ch: "Ch. 1–3", text: "A spy, an assassin and a telepath play house. Gold.", tags: "#first-read" },
 ];
 
-function PreviewNote({ note, compact }: { note: typeof PREVIEW_NOTES[number]; compact?: boolean })
+type TimelineNoteProps = { day: string; month: string; ch: string; text: string; tags: string; first?: boolean; last?: boolean; bg: string; children?: React.ReactNode };
+
+/** One drawn note on the line: the day on the left, a circle, then the note. */
+function PreviewNote({ day, month, ch, text, tags, first, last, bg, children }: TimelineNoteProps)
 {
+	const ring = currentScheme() === "light" ? C.text : C.accent;
 	return (
-		<View className="flex-row gap-3 rounded-2xl p-4" style={{ backgroundColor: C.ink, borderWidth: 1, borderColor: C.line }}>
-			<View className="flex-1 gap-2">
-				<View className="self-start rounded-full px-2 py-0.5" style={{ backgroundColor: C.accent }}>
-					<Text style={t("bold", 11, C.dark)}>{note.ch}</Text>
-				</View>
-				<Text style={t("medium", compact ? 14 : 15, C.text, { lineHeight: compact ? 20 : 21 })}>{note.text}</Text>
-				<View className="flex-row gap-1.5">
-					{note.tags.map((tag) => (
-						<View key={tag} className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.panel2 }}>
-							<Text style={t("medium", 11, softer())}>{tag}</Text>
-						</View>
-					))}
+		<View className="flex-row gap-2.5">
+			<View className="items-end" style={{ width: 28 }}>
+				<Text style={t("xbold", 19, C.text, { letterSpacing: -0.6, lineHeight: 21 })}>{day}</Text>
+				<Text style={t("medium", 11, softer())}>{month}</Text>
+			</View>
+			<View style={{ width: 18 }}>
+				{!(first && last) && <View style={[{ position: "absolute", left: 8, top: first ? 11 : 0, width: 2, backgroundColor: C.lineStrong }, last ? { height: 11 } : { bottom: 0 }]} />}
+				<View className="items-center justify-center" style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: ring, backgroundColor: bg }}>
+					<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent }} />
 				</View>
 			</View>
-			{note.shot && (
-				<View className="rounded-lg p-1 gap-1" style={{ width: compact ? 64 : 84, height: compact ? 64 : 84, backgroundColor: C.panel2 }}>
-					<View className="flex-1 flex-row gap-1">
-						<View className="flex-1 rounded-sm" style={{ backgroundColor: C.lineStrong }} />
-						<View className="flex-1 rounded-sm" style={{ backgroundColor: C.text }} />
+			<View className="flex-1 gap-2" style={{ paddingBottom: last ? 0 : 22 }}>
+				<View className="flex-row flex-wrap items-center gap-2">
+					<View className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.accent }}>
+						<Text style={t("bold", 11, C.dark)}>{ch}</Text>
 					</View>
-					<View className="flex-1 rounded-sm" style={{ backgroundColor: C.lineStrong }} />
+					<Text style={t("medium", 12, softer())}>{tags}</Text>
 				</View>
-			)}
+				<Text style={t("medium", 15, C.text, { lineHeight: 21 })}>{text}</Text>
+				{children}
+			</View>
+		</View>
+	);
+}
+
+/** a drawn screenshot under a note */
+function PreviewShot()
+{
+	return (
+		<View className="rounded-xl p-1.5 gap-1.5" style={{ width: "100%", maxWidth: 200, aspectRatio: 1.7, backgroundColor: C.panel2 }}>
+			<View className="flex-1 flex-row gap-1.5">
+				<View className="flex-1 rounded" style={{ backgroundColor: C.lineStrong }} />
+				<View className="flex-1 rounded" style={{ backgroundColor: C.text }} />
+			</View>
+			<View className="flex-1 rounded" style={{ backgroundColor: C.lineStrong }} />
 		</View>
 	);
 }
@@ -155,21 +172,33 @@ function AppPreview({ wide }: { wide: boolean })
 					</View>
 
 					{/* notes */}
-					<View className="flex-1 gap-3">
+					<View className="flex-1 gap-4">
 						<View className="flex-row items-center justify-between">
-							<View className="flex-row gap-1.5">
-								{["All", "#favorite", "#theme"].map((f, i) => (
-									<View key={f} className="rounded-full px-3 py-1" style={{ backgroundColor: i === 0 ? C.text : C.panel2 }}>
-										<Text style={t("semibold", 12, i === 0 ? C.onText : softer())}>{f}</Text>
-									</View>
-								))}
-							</View>
+							<Text style={t("xbold", wide ? 22 : 18, C.text, { letterSpacing: -0.5 })}>Your notes.</Text>
 							<View className="flex-row items-center gap-1 rounded-full px-3 py-1.5" style={{ backgroundColor: C.accent }}>
 								<Feather name="plus" size={13} color={C.dark} />
-								<Text style={t("bold", 12, C.dark)}>Note</Text>
+								<Text style={t("bold", 12, C.dark)}>New note</Text>
 							</View>
 						</View>
-						{(wide ? PREVIEW_NOTES : PREVIEW_NOTES.slice(0, 2)).map((n) => <PreviewNote key={n.ch} note={n} compact={!wide} />)}
+						<View className="flex-row items-center gap-1.5">
+							<View className="flex-row rounded-full" style={{ padding: 3, backgroundColor: C.ink, borderWidth: 1, borderColor: C.line }}>
+								<View className="flex-row items-center gap-1 rounded-full px-2.5 py-1" style={{ backgroundColor: C.text }}>
+									<Text style={t("semibold", 12, C.onText)}>Newest</Text>
+									<Feather name="arrow-down" size={11} color={C.onText} />
+								</View>
+								<View className="px-2.5 py-1"><Text style={t("semibold", 12, softer())}>Chapter</Text></View>
+							</View>
+							{(wide ? ["#favorite", "#theme"] : ["#favorite"]).map((f) => (
+								<View key={f} className="rounded-full px-3 py-1.5" style={{ backgroundColor: C.panel2 }}>
+									<Text style={t("semibold", 12, softer())}>{f}</Text>
+								</View>
+							))}
+						</View>
+						<View>
+							{(wide ? PREVIEW_NOTES : PREVIEW_NOTES.slice(0, 2)).map(({ shot, ...n }, i, all) => (
+								<PreviewNote key={n.ch} {...n} first={i === 0} last={i === all.length - 1} bg={C.panel}>{shot && <PreviewShot />}</PreviewNote>
+							))}
+						</View>
 					</View>
 				</View>
 			</View>
@@ -271,21 +300,9 @@ function MiniSearch()
 function MiniNote()
 {
 	return (
-		<View className="p-4 gap-2.5" style={miniBox()}>
-			<View className="flex-row items-center gap-2">
-				<View className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.accent }}>
-					<Text style={t("bold", 11, C.dark)}>Ch. 54–56</Text>
-				</View>
-				<Text style={t("regular", 11, softer())}>just now</Text>
-			</View>
-			<Text style={t("medium", 15, C.text, { lineHeight: 21 })}>The whole series turns on this arc. He finally stops running.</Text>
-			<View className="flex-row gap-1.5">
-				{["#turning-point", "#favorite"].map((tag) => (
-					<View key={tag} className="rounded-full px-2 py-0.5" style={{ backgroundColor: C.panel2 }}>
-						<Text style={t("medium", 11, softer())}>{tag}</Text>
-					</View>
-				))}
-			</View>
+		<View className="p-4" style={miniBox()}>
+			<PreviewNote day="27" month="Nov" ch="Ch. 54" text="He finally stops running." tags="#favorite" first bg={C.ink} />
+			<PreviewNote day="24" month="Nov" ch="Ch. 13" text="The duel staging is perfect." tags="#art" last bg={C.ink} />
 		</View>
 	);
 }
@@ -490,7 +507,7 @@ export default function Landing({ variant = "signup", focusWaitlist }: { variant
 						<StepCard wide={wide} n="01" title="Add a manga" body="Search any series, add it to your library, and sort it into lists like favorites or re-reads.">
 							<MiniSearch />
 						</StepCard>
-						<StepCard wide={wide} n="02" title="Write as you read" body="Notes are pinned to chapters, with tags so you can find them later.">
+						<StepCard wide={wide} n="02" title="Write as you read" body="Every note lands on your timeline, by day or by chapter, with tags so you can find it later.">
 							<MiniNote />
 						</StepCard>
 						<StepCard wide={wide} n="03" title="Save screenshots" body="Drop in a screenshot of any page. likh picks up the text in it, so you can search for it later.">

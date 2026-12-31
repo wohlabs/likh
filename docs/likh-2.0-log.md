@@ -1056,6 +1056,7 @@ Ria: no commits tonight, keep everything local.
 - newest first is the default (was chapter, first to last). the "edited" sort is gone; a note changed on a later day still says "edited dec 24".
 - images are bigger and under the text: up to 3, then "+n".
 - a quiet stretch is pointed out: 7+ days, or 10+ chapters. not while searching or filtering.
+- home page: the app preview, the "write as you read" step and the note sticker show the timeline too.
 - `NoteCard` is replaced by `NoteTimeline`; `Marked` has its own file; the wording is in `timeline.ts`, with tests.
 
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
