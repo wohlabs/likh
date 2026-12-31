@@ -1051,6 +1051,13 @@ Ria: no commits tonight, keep everything local.
 - the web gets the tab icon on the next deploy; the app icon and splash need a new app build.
 - home page (2026-12-30, ui/home-pen-icon): the tile above "your manga journal" is the pen mark too, instead of "likh.". `pen-tile.png` is a small copy of `icon.png`.
 
+### notes timeline on the manga page (2026-12-30, ui/notes-timeline, #125)
+- notes sit on one line instead of in cards (ria picked design 2c). the left side shows what they're sorted by: the day written, or the chapter.
+- newest first is the default (was chapter, first to last). the "edited" sort is gone; a note changed on a later day still says "edited dec 24".
+- images are bigger and under the text: up to 3, then "+n".
+- a quiet stretch is pointed out: 7+ days, or 10+ chapters. not while searching or filtering.
+- `NoteCard` is replaced by `NoteTimeline`; `Marked` has its own file; the wording is in `timeline.ts`, with tests.
+
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.

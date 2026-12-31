@@ -58,8 +58,8 @@ export const seedNotes = (): MockNote[] => [
 	note("n2", 118586, 12, undefined, "Himmel's statue scene. 'Even if I'm gone, I want people to remember us.' Quietly devastating.", ["quote"], 14, ["img1", "img2"], 3), // edited later
 	note("n3", 118586, 25, 27, "Fern and Stark arguing is the comic relief but it's also the clearest picture of how Frieren learns to care.", ["character"], 6),
 	note("n4", 118586, 40, 41, "Exam arc begins. Love how magic is treated as a craft people study, not a superpower.", ["worldbuilding"], 2),
-	note("n5", 30642, 1, 8, "Prologue arc feels like a revenge story. Thorfinn is all anger and no direction.", ["arc"], 40),
-	note("n6", 30642, 54, 56, "'I have no enemies.' The whole series pivots on this line.", ["quote", "favorite"], 33, ["img2"]),
+	note("n5", 30642, 1, 8, "Prologue arc feels like a revenge story. Thorfinn is all anger and no direction.", ["arc"], 40, [], 5),
+	note("n6", 30642, 54, 56, "'I have no enemies.' The whole series pivots on this line.", ["quote", "favorite"], 33, ["img2"], 5),
 	note("n7", 30642, 100, undefined, "Farmland saga is slow but it's the heart of the book.", ["arc"], 12),
 	note("n8", 105778, 1, 2, "Denji's dreams are so small — bread with jam. Sets the tone perfectly.", ["character"], 50),
 	note("n9", 105778, 52, undefined, "Makima reveal. Re-reading her earlier scenes now.", ["twist"], 45),
@@ -71,11 +71,12 @@ export const seedNotes = (): MockNote[] => [
 	note("n14", 30642, 4, 12, "The war chapters: brutal, and the art makes you feel the cold.", ["art", "arc"], 38),
 	note("n15", 30642, 10, 14, "Thors' backstory. 'A true warrior needs no sword.'", ["quote"], 37),
 	note("n16", 30642, 13, undefined, "Rewatching this page — the duel staging is perfect.", ["art"], 36),
-	note("n17", 30642, 30, 35, "London bridge battle. Thorkell is pure chaos and I love it.", ["character"], 30),
+	note("n17", 30642, 30, 35, "London bridge battle. Thorkell is pure chaos and I love it.", ["character"], 30, [], 27),
 	note("n18", 30642, 33, 34, "Canute's turn begins.", ["twist"], 29),
 	note("n19", 30642, 54, undefined, "Askeladd's last move. Didn't see it coming.", ["twist", "favorite"], 27),
 	note("n20", 30642, 55, 60, "Aftermath. Thorfinn has nothing left to fight for.", ["arc"], 26),
 	note("n21", 30642, 100, 104, "Einar and Thorfinn working the field together.", ["character"], 11),
+	note("n23", 30642, -1, undefined, "A revenge story that slowly turns into a story about peace.", ["theme"], 9),
 	note("n22", 30642, 101, undefined, "'Let's build a land with no war and no slavery.'", ["quote", "theme"], 10),
 ];
 

@@ -38,7 +38,7 @@ export const shortDate = (iso: string) =>
 };
 
 /** When a note was last changed, or null if that was the day it was written (a quick typo fix doesn't count). */
-const editedDate = (note: { createdAt: string; modifiedAt?: string }) =>
+export const editedDate = (note: { createdAt: string; modifiedAt?: string }) =>
 {
 	if (!note.modifiedAt) return null;
 	const created = new Date(note.createdAt);
@@ -47,21 +47,14 @@ const editedDate = (note: { createdAt: string; modifiedAt?: string }) =>
 	return editedLater ? shortDate(note.modifiedAt) : null;
 };
 
-/**
- * The date line on a note card. Leads with when it was written (what "newest / oldest" sort by), then
- * "· edited dec 24" if it was changed on a later day. Sorted by "edited", the edit date leads instead,
- * so the date you see always matches the order: "edited dec 24 · written nov 30".
- */
-export const noteDate = (note: { createdAt: string; modifiedAt?: string }, byEdited = false) =>
+/** The date line on the notes timeline: "nov 30", or "nov 30 · edited dec 24" if it was changed on a later day. */
+export const noteDate = (note: { createdAt: string; modifiedAt?: string }) =>
 {
-	const written = shortDate(note.createdAt);
 	const edited = editedDate(note);
-	if (!edited) return written;
-	if (!written) return `edited ${edited}`;
-	return byEdited ? `edited ${edited} · written ${written}` : `${written} · edited ${edited}`;
+	return [shortDate(note.createdAt), edited && `edited ${edited}`].filter(Boolean).join(" · ");
 };
 
-/** The date line in the note viewer: the same however the list is sorted. "edited dec 24 · created nov 30" */
+/** The date line in the note viewer. "edited dec 24 · created nov 30" */
 export const noteViewerDate = (note: { createdAt: string; modifiedAt?: string }) =>
 {
 	const created = shortDate(note.createdAt);

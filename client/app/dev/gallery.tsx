@@ -3,7 +3,7 @@
 // Add each new/reworked component here first, then use it in screens.
 import { Button, C, Highlight, PALETTES, t, Wordmark } from "@/components/brand";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
-import NoteCard from "@/components/manga/NoteCard";
+import NoteTimeline from "@/components/manga/NoteTimeline";
 import { Avatar, WakingBanner } from "@/components/nav/AppNav";
 import Sheet from "@/components/Sheet";
 import { ThemeMode, useTheme } from "@/context/ThemeContext";
@@ -113,8 +113,8 @@ export default function Gallery()
 				</View>
 			</Section>
 
-			<Section title="note cards">
-				{notes.map((n) => <NoteCard key={n.id} note={n} onOpen={() => {}} onEdit={() => {}} query="time" />)}
+			<Section title="notes timeline">
+				<NoteTimeline notes={notes} by="chapter" wide showGaps query="time" onOpen={() => {}} onEdit={() => {}} />
 			</Section>
 
 			<Section title="sheet, toasts, banner">

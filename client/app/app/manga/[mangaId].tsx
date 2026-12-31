@@ -7,9 +7,10 @@ import { useLibrary } from "@/components/library/useLibrary";
 import { markRecentStale } from "@/components/library/useRecent";
 import About, { NotesSummary } from "@/components/manga/About";
 import MangaHero, { HeroProps } from "@/components/manga/MangaHero";
-import NoteCard from "@/components/manga/NoteCard";
 import NoteComposer from "@/components/manga/NoteComposer";
+import NoteTimeline from "@/components/manga/NoteTimeline";
 import NoteViewerSheet from "@/components/manga/NoteViewerSheet";
+import { SortBy } from "@/components/manga/timeline";
 import { FLOATING_BAR_SPACE, useTopSpace } from "@/components/nav/AppNav";
 import { AuthContext } from "@/context/AuthContext";
 import { ServerContext } from "@/context/ServerContext";
@@ -26,7 +27,6 @@ import { Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, 
 import Toast from "react-native-toast-message";
 
 const TWO_COLUMN_MIN = 900;
-type SortBy = "chapter" | "newest" | "edited";
 
 export default function MangaPage()
 {
@@ -51,8 +51,8 @@ export default function MangaPage()
 	const [viewing, setViewing] = useState<number | null>(null);
 	const [query, setQuery] = useState("");
 	const [tag, setTag] = useState<string | null>(null);
-	const [sortBy, setSortBy] = useState<SortBy>("chapter");
-	const [ascending, setAscending] = useState(true);
+	const [sortBy, setSortBy] = useState<SortBy>("newest");
+	const [ascending, setAscending] = useState(false);
 
 	// --- data ---
 	useEffect(() =>
@@ -112,8 +112,7 @@ export default function MangaPage()
 		const dir = ascending ? 1 : -1; // ascending = low chapter / old date first
 		return [...list].sort((a, b) =>
 			sortBy === "chapter" ? dir * (a.startChapter - b.startChapter || (a.endChapter ?? a.startChapter) - (b.endChapter ?? b.startChapter))
-				: sortBy === "newest" ? dir * (time(a.createdAt) - time(b.createdAt))
-					: dir * (time(a.modifiedAt) - time(b.modifiedAt)));
+				: dir * (time(a.createdAt) - time(b.createdAt)));
 	}, [notes, tag, query, sortBy, ascending]);
 
 	// ?edit=<id> (old editor links) opens that note in the edit sheet once the notes are in
@@ -305,7 +304,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 						</View>
 						{!wide && <SortMenu sortBy={sortBy} ascending={ascending} onSortTo={onSortTo} />}
 						{wide && <View className="flex-row items-center rounded-full" style={{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, padding: 3 }}>
-							{(["chapter", "newest", "edited"] as SortBy[]).map((s) =>
+							{(["newest", "chapter"] as SortBy[]).map((s) =>
 							{
 								const on = s === sortBy;
 								const arrow = ascending ? "arrow-up" : "arrow-down";
@@ -358,11 +357,7 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 							</View>
 						)
 						: (
-							<View className="gap-3">
-								{shown.map((n) => (
-									<NoteCard key={n.id} note={n} query={query} byEdited={sortBy === "edited"} onOpen={() => onOpen(n)} onEdit={n.fromAnilist ? undefined : () => onEdit(n)} />
-								))}
-							</View>
+							<NoteTimeline notes={shown} by={sortBy} wide={wide} query={query} showGaps={!filtering} onOpen={onOpen} onEdit={onEdit} />
 						)}
 			{Platform.OS === "web" && wide && total > 0 && <Text style={t("regular", 13, C.muted)}>tip: paste or drop images straight into a new note.</Text>}
 		</View>
@@ -371,11 +366,10 @@ function NotesSection({ loaded, total, shown, query, setQuery, tags, tag, setTag
 
 // phones: one button next to the search; every choice says its direction in words
 const SORTS: { label: string; short: string; by: SortBy; ascending: boolean }[] = [
-	{ label: "chapter, first to last", short: "chapter", by: "chapter", ascending: true },
-	{ label: "chapter, last to first", short: "chapter", by: "chapter", ascending: false },
 	{ label: "newest first", short: "newest", by: "newest", ascending: false },
 	{ label: "oldest first", short: "oldest", by: "newest", ascending: true },
-	{ label: "recently edited", short: "edited", by: "edited", ascending: false },
+	{ label: "chapter, first to last", short: "chapter", by: "chapter", ascending: true },
+	{ label: "chapter, last to first", short: "chapter", by: "chapter", ascending: false },
 ];
 
 function SortMenu({ sortBy, ascending, onSortTo }: { sortBy: SortBy; ascending: boolean; onSortTo: (s: SortBy, ascending: boolean) => void })
