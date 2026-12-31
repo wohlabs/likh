@@ -3,7 +3,7 @@ import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold
 import { AnilistStatusProvider } from "@/components/AnilistRelink";
 import { LibraryProvider } from "@/components/library/useLibrary";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { TOP_BAR_HEIGHT, WAKING_HEIGHT, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
+import { NOTICE_HEIGHT, TOP_BAR_HEIGHT, useNotice, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import { toastConfig } from "@/components/ThemeToast";
 import { AuthContext, AuthProvider } from "@/context/AuthContext";
 import { ServerContext, ServerProvider } from "@/context/ServerContext";
@@ -47,13 +47,14 @@ const AppGate = () =>
 {
 	const { loading, token } = useContext(AuthContext);
 	const { ready, scheme } = useTheme();
-	const { loading: isServerLoading, isAvailable } = useContext(ServerContext)
+	const { loading: isServerLoading } = useContext(ServerContext)
+	const notice = useNotice();
 	const segments = useSegments()
 	const { width } = useWindowDimensions();
 	// the one toast host for the whole app (a second one would take over). In the app on wide screens,
-	// toasts drop in under the top bar (and the waking notice under it) instead of on top of it.
+	// toasts drop in under the top bar (and the notice under it) instead of on top of it.
 	const underTopBar = segments[0] === "app" && segments[1] !== "users" && !!token && width >= WIDE_MIN_WIDTH;
-	const toastTop = underTopBar ? TOP_BAR_HEIGHT + (isAvailable ? 0 : WAKING_HEIGHT) + 14 : undefined;
+	const toastTop = underTopBar ? TOP_BAR_HEIGHT + (notice ? NOTICE_HEIGHT : 0) + 14 : undefined;
 	const [fontsLoaded, fontError] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold })
 
 	useEffect(() => 

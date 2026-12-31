@@ -2,6 +2,7 @@
 // gallery (chips over one cover grid, the default), shelves (one sideways row per list) and list (compact rows).
 import Tap from "@/components/Tap";
 import { Button, C, t } from "@/components/brand";
+import Empty from "@/components/Empty";
 import CoverCard, { CoverSkeleton } from "@/components/library/CoverCard";
 import AddToListSheet from "@/components/library/AddToListSheet";
 import EditListSheet from "@/components/library/EditListSheet";
@@ -26,7 +27,7 @@ export default function Library()
 	const { width: windowWidth } = useWindowDimensions();
 	const [width, setWidth] = useState(0);
 	const {
-		libraryIds, customLists, favList, manga, loading, failed, retrying,
+		libraryIds, customLists, favList, manga, covers, loading, failed, retrying,
 		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	} = useLibrary();
 	const [view, setView] = useState<LibraryView>("gallery");
@@ -59,10 +60,23 @@ export default function Library()
 
 	const shelvesShown = view === "shelves";
 	const showRecent = filter === "recent";
-	const ids = showRecent ? recent.ids : idsFor(filter);
+	const recentIds = recent.ids.filter((id) => manga[id]); // like idsFor: only manga whose title and cover have loaded
+	const ids = showRecent ? recentIds : idsFor(filter);
+	// how many a chip or shelf should have, so one whose covers are missing isn't called empty
+	const sizeOf = (f: Filter) => f === "all" ? libraryIds.length : f === "recent" ? recent.ids.length : f === "favorites" ? favList?.manga.length ?? 0 : customLists.find((l) => l._id === f)?.manga.length ?? 0;
+	const emptyShelf = (f: Filter, text: string) => (covers !== "ok" && sizeOf(f) > 0 ? "these covers haven't loaded yet." : text);
 	const findManga = () => router.navigate("/app/search");
 	const open = useCallback((id: number) => router.push(`/app/manga/${id}`), [router]);
 
+	const noCovers = (
+		<Empty
+			alert
+			icon="image"
+			title="couldn't load your covers."
+			body={covers === "retrying" ? "anilist is busy. your library is safe, and we'll try again in a moment." : "anilist isn't answering. your library is safe, so try again in a minute."}
+			action={<Button label="try again" icon="refresh-cw" loading={retrying} onPress={load} />}
+		/>
+	);
 	const card = (id: number, w: number) => (
 		<CoverCard key={id} manga={manga[id]} width={w} isFavorite={isFavorite(id)} onOpen={() => open(id)} onToggleFavorite={() => toggleFavorite(id)} onMore={() => setSheet({ mode: "manga", manga: manga[id] })} />
 	);
@@ -102,15 +116,18 @@ export default function Library()
 					<Empty icon="wifi-off" title="couldn't load your library." body="check your connection and try again." action={<Button label="try again" icon="refresh-cw" loading={retrying} onPress={load} />} />
 				) : libraryIsEmpty ? (
 					<Empty icon="book-open" title="your library is empty." body="find a manga you're reading and start writing about it." action={<Button label="find a manga" icon="search" bg={C.accent} onPress={findManga} />} />
+				) : shelvesShown && covers !== "ok" && libraryIds.length > 0 && !libraryIds.some((id) => manga[id]) ? (
+					noCovers
 				) : shelvesShown ? (
 					<Shelves
 						pad={pad} gap={gap} wide={wide} cardWidth={shelfCard} card={card}
 						shelves={[
-							...(recent.ids.length ? [{ key: "recent", title: "recent", icon: "clock" as const, ids: recent.ids, empty: "" }] : []),
-							{ key: "favorites", title: "favorites", icon: "heart", ids: idsFor("favorites"), empty: "tap the heart on any cover to keep it here." },
-							...customLists.map((l) => ({ key: l._id, title: l.name, ids: idsFor(l._id), empty: "nothing here yet. open the list to add manga from your library." })),
-							{ key: "all", title: "everything", icon: "layers", ids: idsFor("all"), empty: "" },
+							...(recentIds.length ? [{ key: "recent", title: "recent", icon: "clock" as const, ids: recentIds, empty: "" }] : []),
+							{ key: "favorites", title: "favorites", icon: "heart", ids: idsFor("favorites"), empty: emptyShelf("favorites", "tap the heart on any cover to keep it here.") },
+							...customLists.map((l) => ({ key: l._id, title: l.name, ids: idsFor(l._id), empty: emptyShelf(l._id, "nothing here yet. open the list to add manga from your library.") })),
+							{ key: "all", title: "everything", icon: "layers", ids: idsFor("all"), empty: emptyShelf("all", "") },
 						]}
+						sizeOf={sizeOf}
 						onSeeAll={(f) => { setFilter(f); setView("gallery"); }}
 						onNewShelf={() => setSheet({ mode: "newList" })}
 					/>
@@ -150,7 +167,9 @@ export default function Library()
 									</View>
 								);
 							})()}
-							{ids.length === 0 ? (
+							{ids.length === 0 && covers !== "ok" && sizeOf(filter) > 0 ? (
+								noCovers
+							) : ids.length === 0 ? (
 								<Empty
 									icon="book-open"
 									{...emptyText(filter)}
@@ -242,8 +261,8 @@ function emptyText(filter: Filter)
 
 type ShelfDef = { key: Filter; title: string; icon?: keyof typeof Feather.glyphMap; ids: number[]; empty: string };
 
-function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShelf }: {
-	shelves: ShelfDef[]; pad: number; gap: number; wide: boolean; cardWidth: number;
+function Shelves({ shelves, sizeOf, pad, gap, wide, cardWidth, card, onSeeAll, onNewShelf }: {
+	shelves: ShelfDef[]; sizeOf: (f: Filter) => number; pad: number; gap: number; wide: boolean; cardWidth: number;
 	card: (id: number, w: number) => React.ReactNode; onSeeAll: (f: Filter) => void; onNewShelf: () => void;
 })
 {
@@ -255,7 +274,7 @@ function Shelves({ shelves, pad, gap, wide, cardWidth, card, onSeeAll, onNewShel
 						<View className="flex-row items-center gap-2.5" style={{ flexShrink: 1 }}>
 							{s.icon && <Feather name={s.icon} size={18} color={C.accentInk} />}
 							<Text numberOfLines={1} style={[t("xbold", wide ? 24 : 20, C.text, { letterSpacing: -0.6 }), { flexShrink: 1 }]}>{s.title}</Text>
-							<Text style={t("medium", 15, C.muted)}>{s.ids.length}</Text>
+							<Text style={t("medium", 15, C.muted)}>{sizeOf(s.key)}</Text>
 						</View>
 						{s.ids.length > 0 && (
 							<Tap accessibilityRole="button" accessibilityLabel={`see all ${s.title}`} onPress={() => onSeeAll(s.key)} hitSlop={14} className="flex-row items-center gap-1 hover:opacity-80">
@@ -407,19 +426,5 @@ function AddMangaButton({ name, onPress }: { name: string; onPress: () => void }
 			<Feather name="plus" size={14} color={fg} />
 			<Text style={t("semibold", 14, fg)}>add to list</Text>
 		</Pressable>
-	);
-}
-
-function Empty({ icon, title, body, action }: { icon: keyof typeof Feather.glyphMap; title: string; body: string; action?: React.ReactNode })
-{
-	return (
-		<View className="items-center gap-3" style={{ paddingVertical: 64, paddingHorizontal: 16 }}>
-			<View className="items-center justify-center rounded-full" style={{ width: 56, height: 56, backgroundColor: C.panel2 }}>
-				<Feather name={icon} size={22} color={C.accentInk} />
-			</View>
-			<Text style={t("xbold", 24, C.text, { textAlign: "center", letterSpacing: -0.5 })}>{title}</Text>
-			<Text style={t("regular", 15, C.muted, { textAlign: "center", maxWidth: 340, lineHeight: 22 })}>{body}</Text>
-			{action && <View style={{ marginTop: 6 }}>{action}</View>}
-		</View>
 	);
 }

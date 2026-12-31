@@ -4,7 +4,7 @@ import { shortDate, statusLabel } from "@/components/manga/util";
 import { AnalyticsMedia } from "@/types/IAnalytics";
 import { getMangaTitle } from "@/types/IManga";
 import { Feather } from "@expo/vector-icons";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { ChapterCell } from "./stats";
 
@@ -82,18 +82,20 @@ export function fitSquares(n: number, w: number, h: number, max = 30): { size: n
 /**
  * Every chapter as a square, stronger yellow for more notes. The readout sits at the top and the legend at
  * the bottom; the squares resize to fit the space between, so the card keeps its height whichever manga you pick.
+ * Notes on the whole series get a square of their own, first and outlined.
  * `fill`: take the height the card is given (cards side by side); otherwise use a fixed `height`.
  */
-export function ChapterMap({ cells, fill, height = 170 }: { cells: ChapterCell[]; fill?: boolean; height?: number })
+export function ChapterMap({ cells: chapters, wholeSeries = 0, fill, height = 170 }: { cells: ChapterCell[]; wholeSeries?: number; fill?: boolean; height?: number })
 {
 	const [box, setBox] = useState({ w: 0, h: 0 });
+	const cells = useMemo(() => (wholeSeries ? [{ from: -1, to: -1, count: wholeSeries }, ...chapters] : chapters), [chapters, wholeSeries]);
 	const max = Math.max(1, ...cells.map((c) => c.count));
 	const peak = cells.reduce<ChapterCell | null>((best, c) => (!best || c.count > best.count ? c : best), null);
 	const [active, setActive] = useState<ChapterCell | null>(null);
 	const shown = active ?? peak;
-	const label = (c: ChapterCell) => (c.from === c.to ? `ch. ${c.from}` : `ch. ${c.from}–${c.to}`);
-	const covered = cells.filter((c) => c.count > 0).length;
-	const grouped = cells.length > 0 && cells[0].to > cells[0].from;
+	const label = (c: ChapterCell) => (c.from < 0 ? "whole series" : c.from === c.to ? `ch. ${c.from}` : `ch. ${c.from}–${c.to}`);
+	const covered = chapters.filter((c) => c.count > 0).length;
+	const grouped = chapters.length > 0 && chapters[0].to > chapters[0].from;
 	const strength = (count: number) => (count === 0 ? 1 : 0.3 + 0.7 * (count / max));
 	const { size } = fitSquares(cells.length, box.w, box.h);
 
@@ -111,7 +113,7 @@ export function ChapterMap({ cells, fill, height = 170 }: { cells: ChapterCell[]
 			</View>
 			{/* leaving the whole grid (not one square) resets the readout, so moving across the gaps doesn't flicker */}
 			<Pressable
-				accessibilityLabel={`chapters with notes: ${covered} of ${cells.length}${peak ? `; most at ${label(peak)}` : ""}`}
+				accessibilityLabel={`chapters with notes: ${covered} of ${chapters.length}${peak ? `; most at ${label(peak)}` : ""}`}
 				focusable={false}
 				onHoverOut={() => setActive(null)}
 				onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
@@ -126,7 +128,7 @@ export function ChapterMap({ cells, fill, height = 170 }: { cells: ChapterCell[]
 							onPress={() => setActive(c)}
 							style={{
 								width: size, height: size, borderRadius: Math.min(6, size / 4), backgroundColor: c.count ? C.accent : C.panel2, opacity: strength(c.count),
-								borderWidth: active === c ? 2 : 0, borderColor: C.text,
+								borderWidth: active === c || c.from < 0 ? 2 : 0, borderColor: C.text,
 							}}
 						/>
 					))}
@@ -135,7 +137,7 @@ export function ChapterMap({ cells, fill, height = 170 }: { cells: ChapterCell[]
 			{/* side by side the footer is one row; stacked on a phone it's always two lines, so its height never changes */}
 			<View style={{ flexDirection: fill ? "row" : "column", alignItems: fill ? "center" : "flex-start", justifyContent: "space-between", gap: fill ? 8 : 6 }}>
 				<Text numberOfLines={1} style={[t("regular", 13, C.muted), { flexShrink: 1 }]}>
-					<Text style={t("bold", 13, C.text)}>{covered} of {cells.length}</Text> {grouped ? "chapter groups" : "chapters"} have notes
+					{chapters.length === 0 ? "no notes on a chapter yet" : <><Text style={t("bold", 13, C.text)}>{covered} of {chapters.length}</Text> {grouped ? "chapter groups" : "chapters"} have notes</>}
 				</Text>
 				<View className="flex-row items-center" style={{ gap: 4 }}>
 					<Text style={t("regular", 12, C.muted)}>fewer</Text>

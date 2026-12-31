@@ -1,5 +1,5 @@
 import { ServerContext } from '@/context/ServerContext';
-import api from '@/services/AxiosInstance';
+import api, { onLoginRejected } from '@/services/AxiosInstance';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
@@ -106,6 +106,10 @@ export const AuthProvider = ({ children }: any) =>
 			console.error('Failed to logout:', error);
 		}
 	};
+
+	// `logout` only calls setters, so the first one stays good
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	useEffect(() => onLoginRejected(logout), []);
 
 	// after changing your name or picture here, or to pick up a change made on another device
 	const setProfile = useCallback(async (profile: Profile) =>

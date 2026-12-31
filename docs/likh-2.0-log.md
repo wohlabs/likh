@@ -1066,11 +1066,22 @@ Ria: no commits tonight, keep everything local.
 - deleted 13 local branches already merged into main. left: `main`, `feature/ui`, `fix/note-dates`, `ui/stats-redesign`, `perf/optimization`.
 - kept `likh-perf`: its `perf/optimization` edits are not committed or pushed.
 
+### "whole series" square on the chapter map (2026-12-26, ui/whole-series-square)
+- chaule19's review of #106: notes on the whole series counted in the ranking but had no square, so the numbers didn't add up. they now get the first square, outlined, only when there are any.
+- "n notes on m chapters" counted the whole series as a chapter; it no longer does. a note on ch. 0 gets a square too.
+- checked: new jest tests, tsc, eslint; looked at 1280 and 390 against a local test server.
+
 ### #100 note dates: one format in the note viewer (2026-12-25)
 - chaule19 asked for the same date line whatever the sort, edit date first, "created" instead of "written".
 - viewer: always "edited dec 24 · created nov 30", or "created nov 30" if never edited (`noteViewerDate()`). cards unchanged: their date still follows the sort.
 - merged feature/ui in (log conflict only, kept both sides).
 - checked: tsc, eslint, jest 20/20, mock mode at 1280 (chapter, newest, edited) and 390, no page errors.
+
+### expired login goes to log in (2026-12-26, ui/expired-login)
+- when the server no longer accepts your saved login, likh logs you out and shows log in, instead of "couldn't load your library" with a button that can't help.
+- only for a refused login: other errors, or a 401 about someone else's list or picture, don't log you out. a late answer to an old login can't end a new one.
+- a library still loading when you log out is now dropped, so it can't show up for the next person.
+- checked: 3 new jest tests, tsc, eslint.
 
 ### server follow-up to #87 (2026-12-25, server/waitlist-stats-cleanup off main, pr #109)
 - waitlist: one zod schema replaces `clean()`; too long or unknown answers get a 400. stats: manga asked for in groups of 50, no page cap. `trust proxy` 2, so the rate limit counts each visitor. `npm test` added (6 tests).
@@ -1079,6 +1090,25 @@ Ria: no commits tonight, keep everything local.
 - `components/Tap.tsx`: a Pressable whose `hitSlop` also works on the web. replaces the `.hit-N` classes on 21 controls; the classes are gone from `global.css`.
 - controls already 44px (library list row, delete note, delete list, add media) stay plain Pressables, as before.
 - checked against the old version in mock mode at 320, 390, 768 and 1280: 642 tap points behave the same, no visual change, no page errors. tsc, eslint, jest 20/20.
+
+### library covers that don't all load (2026-12-28, ui/library-covers, on top of #121)
+- found by running the app against the real server (:3000, database from server/.env). nothing written by claude.
+- with 1061 manga, anilist refused some cover requests (too many in a minute). one refusal threw every cover away, the page said "nothing here yet" and "recent" crashed. now it keeps the covers it got and carries on from where it stopped after 15, 30 then 60 seconds.
+- "recent" skips manga whose title and cover haven't loaded, like the other chips and shelves.
+- "some covers are still loading" is in the yellow bar, in the same place and style as "waking up the server" (`NoticeBar` / `useNotice()` in AppNav). the server message wins if both apply. library page only.
+- icon: ria picked the loader from eight samples. it turns slowly while covers load, and is still once likh gives up or if the device asks for less motion.
+- "some covers couldn't load" is there too, with "try again". with no covers at all, the page says so in the middle, in the shelves view too (`components/Empty.tsx`, moved out of Library).
+- split out of the local branch ui/library-stats-fixes, so there are two smaller PRs. the heart and ⋯ icon fix was left out: #116 has it.
+
+### stats and search (2026-12-28, ui/stats-and-search, on top of ui/library-covers and #123)
+- stats: kept in the query cache and shared with "recent" (`services/useAnalytics.ts`), so switching theme doesn't load them again and the picked manga stays picked. one request instead of two.
+- "couldn't load your stats" and "couldn't search right now" are centred, with an icon and "try again". if loading more results fails, the ones on the page stay.
+- 18+ covers: ria picked a version of design d. 18+ results are now in manga search for everyone, blurred with a light yellow tint and "18+" on a yellow pill. "18+" on the search page, or pressing a covered one, asks "are you 18+?"; only yes uncovers them, and they can be covered again.
+- a covered result can't be opened or added. the title stays readable.
+- yes is saved to the account in the old setting (`allowsAdultContent`), so anyone who had it on isn't asked. the switch is gone from the you page.
+- no server change: `/search/manga` drops 18+ results and doesn't say which they are, so the search page asks anilist through our `/anilist` route, which has `isAdult`. the top bar's quick search is unchanged: no 18+ until you've said yes.
+- phone tabs (`components/search/SearchTabs.tsx`): separate buttons, and only the picked one is spelled out, so 18+ fits at the right of the same row. one pill glides between them like the bottom bar.
+- each tab keeps its own result count, so a new tab no longer flashes the last one's number. the count is left out under 360 wide.
 
 ### open prs checked, deploy tried (2026-12-30)
 - #119: chau read the summary as "3 tests are failing". all 9 pass; reworded the summary, no code change.

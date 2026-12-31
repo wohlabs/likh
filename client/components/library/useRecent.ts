@@ -3,9 +3,8 @@
 // Built from GET /analytics (note dates and chapters), so no extra endpoint. One copy is shared by every
 // screen; it's fetched again when it's over a minute old, after a note is saved or deleted, or for another user.
 import { AuthContext } from "@/context/AuthContext";
-import { getAnalytics } from "@/services/analytics.service";
-import { queryClient } from "@/services/queryClient";
-import { useQuery } from "@tanstack/react-query";
+import { markAnalyticsStale, refetchStaleAnalytics, useAnalytics } from "@/services/useAnalytics";
+import { AnalyticsData } from "@/types/IAnalytics";
 import { useCallback, useContext } from "react";
 
 export type RecentInfo = {
@@ -13,19 +12,16 @@ export type RecentInfo = {
 	at: string; // createdAt of the latest note; In ISO format
 };
 
-const KEY = "recent";
 const NONE: Record<number, RecentInfo> = {};
 const time = (iso: string) => new Date(iso).getTime();
 
 /** A note was saved or deleted: the next screen that asks fetches again. */
-export const markRecentStale = () => queryClient.invalidateQueries({ queryKey: [KEY] });
+export const markRecentStale = markAnalyticsStale;
 
-async function fetchRecent()
+function toRecent(data: AnalyticsData)
 {
-	const res = await getAnalytics();
-	if (!res.success) throw new Error(res.error);
 	const info: Record<number, RecentInfo> = {};
-	for (const note of res.data.notes)
+	for (const note of data.notes)
 	{
 		const curr = info[note.mangaId];
 		const chapter = Math.max(note.start ?? -1, note.end ?? -1); // -1: a note with no chapter
@@ -45,17 +41,12 @@ async function fetchRecent()
 export function useRecent(libraryIds: number[])
 {
 	const { username } = useContext(AuthContext);
-	const { data: info = NONE } = useQuery({
-		queryKey: [KEY, username],
-		queryFn: fetchRecent,
-		enabled: !!username,
-		staleTime: 60_000,
-	});
+	const { data: info = NONE } = useAnalytics(toRecent);
 
 	// fetch again only if it's gone stale: for screens that catch up when focused or opened
 	const reload = useCallback(() =>
 	{
-		queryClient.refetchQueries({ queryKey: [KEY, username], stale: true });
+		refetchStaleAnalytics(username);
 	}, [username]);
 
 	// library manga that have a note, newest note first

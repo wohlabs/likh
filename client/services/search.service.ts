@@ -9,8 +9,10 @@ export interface SearchResultItem {
 	};
 	coverImage: {
 		large: string;
+		medium?: string;
 	};
-	inLibrary: boolean;
+	isAdult?: boolean;
+	inLibrary?: boolean;
 }
 
 export interface NoteResultItem {
@@ -63,6 +65,29 @@ export const performAdvancedSearch = async (query: string): Promise<ServiceResul
 	}
 };
 
+// Straight from AniList through our server: GET /search/manga leaves 18+ manga out and can't say which ones they are,
+// and the search page shows them covered up instead.
+const MANGA_SEARCH_QUERY = `
+	query ($search: String, $page: Int, $perPage: Int) {
+		Page(page: $page, perPage: $perPage) {
+			pageInfo { total hasNextPage }
+			media(search: $search, type: MANGA) {
+				id
+				title { userPreferred english }
+				coverImage { large medium }
+				isAdult
+			}
+		}
+	}
+`;
+
+const searchManga = async (search: string, page: number, pageSize: number): Promise<PaginatedSearchResult> =>
+{
+	const response = await api.post('/anilist', { query: MANGA_SEARCH_QUERY, variables: { search, page, perPage: pageSize } });
+	const { pageInfo, media } = response.data.data.Page;
+	return { items: media, total: pageInfo.total ?? media.length, page, pageSize, hasMore: !!pageInfo.hasNextPage };
+};
+
 export const searchCategory = async (
 	query: string,
 	category: 'manga' | 'notes' | 'lists',
@@ -72,6 +97,7 @@ export const searchCategory = async (
 {
 	try 
 	{
+		if (category === 'manga') return { success: true, data: await searchManga(query, page, pageSize) };
 		const response = await api.get(
 			`/search/${category}?query=${encodeURIComponent(query)}&page=${page}&pageSize=${pageSize}`
 		);

@@ -10,14 +10,11 @@ import { isAnilistLinked } from "@/components/nav/AccountPanel";
 import { Avatar, FLOATING_BAR_SPACE, useTopSpace, WIDE_MIN_WIDTH } from "@/components/nav/AppNav";
 import EditProfileSheet from "@/components/you/EditProfileSheet";
 import { AuthContext } from "@/context/AuthContext";
-import { ServerContext } from "@/context/ServerContext";
 import { ThemeMode, useTheme } from "@/context/ThemeContext";
-import api from "@/services/AxiosInstance";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useContext, useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, Switch, Text, useWindowDimensions, View } from "react-native";
-import Toast from "react-native-toast-message";
+import React, { useContext, useState } from "react";
+import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 export default function YouPage()
 {
@@ -115,8 +112,6 @@ function Settings()
 			<AnilistRow />
 			<Divider />
 			<ThemeRow />
-			<Divider />
-			<AdultRow />
 		</View>
 	);
 }
@@ -241,65 +236,5 @@ function Preview({ scheme, tiles = 3 }: { scheme: Scheme; tiles?: number })
 				))}
 			</View>
 		</View>
-	);
-}
-
-// last known value, per account: switching theme redraws the page, and without this the switch
-// started off and flicked on once the server answered
-let adultCache: { token: string; on: boolean } | null = null;
-
-function AdultRow()
-{
-	const { isAvailable } = useContext(ServerContext);
-	const { token } = useContext(AuthContext);
-	const cached = adultCache && adultCache.token === token ? adultCache.on : null;
-	const [on, setOnState] = useState<boolean | null>(cached);
-	const setOn = (value: boolean) =>
-	{
-		setOnState(value);
-		if (token) adultCache = { token, on: value };
-	};
-
-	useEffect(() =>
-	{
-		if (!isAvailable || !token) return;
-		api.get("/users/me/settings").then((res) =>
-		{
-			const value = !!res.data.allowsAdultContent;
-			setOnState(value);
-			adultCache = { token, on: value };
-		}).catch(() => {});
-	}, [isAvailable, token]);
-
-	const change = async (next: boolean) =>
-	{
-		setOn(next);
-		try
-		{
-			await api.put("/users/me/settings", { allowsAdultContent: next });
-		}
-		catch
-		{
-			setOn(!next);
-			Toast.show({ type: "error", text1: "couldn't save that. try again?" });
-		}
-	};
-
-	return (
-		<SettingRow
-			title="show 18+ manga"
-			sub="in search results"
-			right={(
-				<Switch
-					accessibilityLabel="show 18+ manga in search results"
-					value={!!on}
-					disabled={on === null}
-					onValueChange={change}
-					trackColor={{ false: C.lineStrong, true: C.accent }}
-					thumbColor={C.text}
-					{...{ activeThumbColor: C.dark }}
-				/>
-			)}
-		/>
 	);
 }
