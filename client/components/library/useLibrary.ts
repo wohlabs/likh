@@ -6,7 +6,7 @@ import { addToCustomList, createCustomList, deleteCustomList, favoriteManga, get
 import { editList as editList_ } from "@/services/lists.service";
 import { getLibraryMangaThumbnails, getMyListMangaIds, MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 export type Filter = "all" | "favorites" | "recent" | string; // string = a custom list id
 
@@ -26,10 +26,15 @@ function useLibraryState()
 	const isInList = useCallback((list: ICustomList | undefined, id: number) => !!list?.manga?.some((m) => m.mangaId === id), []);
 	const isFavorite = useCallback((id: number) => isInList(favList, id), [favList, isInList]);
 
+	const currentToken = useRef(token);
+	currentToken.current = token;
+
 	const load = useCallback(async () =>
 	{
+		const startedWith = currentToken.current;
 		setRetrying(true);
 		const [idsResult, listsResult] = await Promise.all([getMyListMangaIds(), getCustomLists()]);
+		if (currentToken.current !== startedWith) return; // logged out meanwhile: this answer is for the old login
 		if (!idsResult.success)
 		{
 			// keep whatever was loaded before
@@ -43,6 +48,7 @@ function useLibraryState()
 		// lists can hold manga that aren't in the library (e.g. AniList favorites), so fetch those covers too
 		const wanted = Array.from(new Set([...ids, ...allLists.flatMap((l) => l.manga.map((m) => m.mangaId))]));
 		const covers = await getLibraryMangaThumbnails(wanted);
+		if (currentToken.current !== startedWith) return;
 		const byId: Record<number, MangaProps> = {};
 		if (covers.success) covers.data.forEach((m) => (byId[Number(m.id)] = m));
 		setLibraryIds(ids);
