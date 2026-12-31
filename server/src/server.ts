@@ -27,9 +27,10 @@ declare module 'express' {
 const PORT = process.env.PORT || 5000;
 connectDB(process.env.MONGODB_URI || '');
 const app = express()
-// Render puts two proxies in front of us (Cloudflare, then its load balancer). Trusting exactly those
-// two makes req.ip the visitor's own address, so rate limits count each visitor separately.
-app.set('trust proxy', 2)
+// Requests pass three proxies on the way here: Cloudflare, then two inside Render. Trusting exactly those
+// makes req.ip the visitor's own address, so rate limits count each visitor separately. One fewer gives
+// Cloudflare's address, which changes between requests; one more lets visitors make theirs up.
+app.set('trust proxy', 3)
 app.use(cors())
 
 // Run migration to add tags to existing notes
