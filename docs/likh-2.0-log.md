@@ -1080,6 +1080,17 @@ Ria: no commits tonight, keep everything local.
 - controls already 44px (library list row, delete note, delete list, add media) stay plain Pressables, as before.
 - checked against the old version in mock mode at 320, 390, 768 and 1280: 642 tap points behave the same, no visual change, no page errors. tsc, eslint, jest 20/20.
 
+### open prs checked, deploy tried (2026-12-30)
+- #119: chau read the summary as "3 tests are failing". all 9 pass; reworded the summary, no code change.
+- #120: posted a 50-second demo video of the waitlist limit for chau (local simulation).
+- #116, #121, #123, #126, #127: no review comments. each merges cleanly with the latest `feature/ui`; tsc, eslint, jest pass. nothing merged.
+- `deploy:prod` tried from a clean copy of `main`: the web build works, the upload didn't run (`eas` isn't installed, and not logged in to expo). production unchanged.
+- later that day: replied to chau on #119. chau merged #119 into `feature/server` and #120 into `main`.
+- deployed the web app from `main` (`5b5fc4b`) to likh.expo.app. the expo project now belongs to `wohlabs`; `app.json` still says `jaikog01`, corrected only in the copy that was deployed.
+- waitlist limit on the live server after #120 merged: still not blocking. to check: whether render has deployed `5b5fc4b`.
+- deleted merged branches: `server/visitor-address`, `server/reading-status`, `ui/remember-username`.
+- `app.json`: expo owner is now `wohlabs`, so `deploy:prod` works again. then `feature/ui` into `main` for release; #116, #121, #123, #126 and #127 stay open for review.
+
 ---
 
 ## Next
