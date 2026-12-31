@@ -1025,6 +1025,20 @@ Ria: no commits tonight, keep everything local.
 - new long-lived branch `feature/server` off main, like `feature/ui` and `feature/perf`. #109 now merges into it instead of main.
 - flow for everything: small branch → pr into its feature branch → feature branch into main.
 
+### log in / sign up remember the username (2026-12-26)
+- ria's request: type a username, tap the likh mark to go back to the landing page, return, and it's still there.
+- one value in memory, shared by log in and sign up. gone after you log in, or when the app is closed or the page is refreshed. the password is never kept.
+- where you come back to (ria's call): the password if you had pressed continue, the username if you had only typed it.
+  if there's no such account, you come back to the username, since there's no password to enter.
+- the error now reads: there's no account called "wiwi" → join the waitlist. the name was briefly in italics; ria prefers quotes, the same on every platform.
+- checked: new jest test (both forms, which step you come back to, cleared after log in, the error), jest 18/18, tsc, eslint, web export; log in tried on the ios simulator. sign up is only covered by the test while sign-ups are closed.
+- merged feature/ui in after #100, #106, #110, #113 and #118 (log conflict only, kept both sides).
+
+### branch cleanup and logo for github (2026-12-26)
+- pulled `main`, `feature/ui`, `feature/perf`, `feature/server`. deleted the branches of merged prs, local and on github.
+- #116 and #117: merged feature/ui in (log conflicts only). they also merge cleanly with each other now, in either order.
+- drew a 1280x640 social preview for the github repo: the likh wordmark on the dark dotted background. not in the repo, it's uploaded in github's settings.
+
 ### library: "try again" flicker (2026-12-26)
 - found by ria on localhost: on "couldn't load your library", pressing "try again" flashed "your library is empty / find a manga" and then went back to the error.
 - cause: `load` cleared the error before the new attempt had an answer, so for a moment it looked like an empty library.
@@ -1033,6 +1047,13 @@ Ria: no commits tonight, keep everything local.
 - checked: new jest test, jest 17/17, tsc, eslint. not clicked through in a browser.
 - not changed: a saved login the server no longer accepts still shows this error instead of the log in page.
   
+### app icon (2026-12-26, ui/app-icon)
+- replaced expo's grey placeholders. likh now has two logos (ria's call):
+  - the full "likh." where there's room: splash screen, site header, github preview.
+  - the mark, for small squares: app icon, android icon, browser tab. it's the "l." slanted like a pen, with a cap line, and the yellow dot as ink.
+- the splash and android backgrounds are dark instead of white.
+- the web gets the tab icon on the next deploy; the app icon and splash need a new app build.
+
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
 - New `header` strength in `Glass.tsx` (95% solid, no shine, softer shadow), used only by `TopBar`. The phone tab bar, menus and search results keep their glass.
@@ -1067,6 +1088,17 @@ Ria: no commits tonight, keep everything local.
 - `components/Tap.tsx`: a Pressable whose `hitSlop` also works on the web. replaces the `.hit-N` classes on 21 controls; the classes are gone from `global.css`.
 - controls already 44px (library list row, delete note, delete list, add media) stay plain Pressables, as before.
 - checked against the old version in mock mode at 320, 390, 768 and 1280: 642 tap points behave the same, no visual change, no page errors. tsc, eslint, jest 20/20.
+
+### open prs checked, deploy tried (2026-12-30)
+- #119: chau read the summary as "3 tests are failing". all 9 pass; reworded the summary, no code change.
+- #120: posted a 50-second demo video of the waitlist limit for chau (local simulation).
+- #116, #121, #123, #126, #127: no review comments. each merges cleanly with the latest `feature/ui`; tsc, eslint, jest pass. nothing merged.
+- `deploy:prod` tried from a clean copy of `main`: the web build works, the upload didn't run (`eas` isn't installed, and not logged in to expo). production unchanged.
+- later that day: replied to chau on #119. chau merged #119 into `feature/server` and #120 into `main`.
+- deployed the web app from `main` (`5b5fc4b`) to likh.expo.app. the expo project now belongs to `wohlabs`; `app.json` still says `jaikog01`, corrected only in the copy that was deployed.
+- waitlist limit on the live server after #120 merged: still not blocking. to check: whether render has deployed `5b5fc4b`.
+- deleted merged branches: `server/visitor-address`, `server/reading-status`, `ui/remember-username`.
+- `app.json`: expo owner is now `wohlabs`, so `deploy:prod` works again. then `feature/ui` into `main` for release; #116, #121, #123, #126 and #127 stay open for review.
 
 ---
 

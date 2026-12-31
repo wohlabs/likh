@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#141414"
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
@@ -38,7 +38,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#141414"
         }
       ],
       [
@@ -59,7 +59,7 @@
         "projectId": "aa5a3a23-79b3-49b6-92d2-9e2f999eab25"
       }
     },
-    "owner": "jaikog01",
+    "owner": "wohlabs",
     "runtimeVersion": {
       "policy": "appVersion"
     },
