@@ -1087,7 +1087,7 @@ Ria: no commits tonight, keep everything local.
   - pages started under the clock and battery, and ios keeps taps there for itself, so "log in" on the landing page and "back" on a manga page did nothing. every page now starts below them. 0 on the web.
   - the clock and battery were black on the dark theme; they now follow the theme.
   - the keyboard covered tags, "add media" and "save" in the note sheet, and nothing hid it, so a note couldn't be saved. sheets now make room for the keyboard on ios.
-  - light theme, web too: the heart and "…" on covers, and "+2" on note photos, were dark on a dark circle. now white.
+  - light theme, web too: the heart and "…" on covers were dark on a dark circle. now white. ("+2" on note photos: fixed in #130.)
 - checked: tsc, eslint, jest 16/16, web export builds; on the simulator: header log in, back, saving a note with the keyboard up, both themes, log out.
 - not checked: a real iphone, android, ipad, adding photos, linking anilist.
 - when feature/perf and feature/ui meet: small conflicts in app/_layout.tsx and AuthForm.tsx (keep both sides).
