@@ -1049,6 +1049,7 @@ Ria: no commits tonight, keep everything local.
   - the mark, for small squares: app icon, android icon, browser tab. it's the "l." slanted like a pen, with a cap line, and the yellow dot as ink.
 - the splash and android backgrounds are dark instead of white.
 - the web gets the tab icon on the next deploy; the app icon and splash need a new app build.
+- home page (2026-12-30, ui/home-pen-icon): the tile above "your manga journal" is the pen mark too, instead of "likh.". `pen-tile.png` is a small copy of `icon.png`.
 
 ### 2026-12-25 · header less see-through (`ui/header-glass`, into feature/ui)
 - Ria's screenshot: page text showed sharply through the top bar, over the logo and search box. Cause: the bar was only 42% solid and relied on the browser's blur; when the browser doesn't draw the blur, everything behind shows. Same picture reproduced by turning blur off.
