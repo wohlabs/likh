@@ -24,6 +24,13 @@ describe("chapterSeries", () =>
 	});
 
 	it("is empty without notes", () => expect(chapterSeries([])).toEqual([]));
+
+	it("leaves out notes on the whole series, and starts at ch. 0 if you wrote about it", () =>
+	{
+		expect(chapterSeries([span(1, -1)])).toEqual([]);
+		expect(chapterSeries([span(1, -1), span(1, 2)])[0]).toEqual({ chapter: 1, count: 0 });
+		expect(chapterSeries([span(1, 0), span(1, 2)])[0]).toEqual({ chapter: 0, count: 1 });
+	});
 });
 
 describe("note numbers", () =>
@@ -31,6 +38,7 @@ describe("note numbers", () =>
 	it("counts chapters once per manga, even when notes overlap", () =>
 	{
 		expect(chaptersNoted([span(1, 1, 3), span(1, 2, 4), span(2, 1)])).toBe(5);
+		expect(chaptersNoted([span(1, -1), span(1, 1)])).toBe(1); // the whole series isn't a chapter
 	});
 
 	it("ranks tags", () =>
