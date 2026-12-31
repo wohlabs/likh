@@ -128,33 +128,27 @@ export const getMyListMangaIds = async () : Promise<ServiceResult<string[]>> =>
 	}
 }
 
-export const getLibraryMangaThumbnails = async (mangaIds: number[]) : Promise<ServiceResult<MangaProps[]>> =>
+/**
+ * Titles and covers, 50 at a time. A big library takes many requests, and AniList turns some away when there
+ * are too many in a minute, so this keeps what it got: `nextPage` is where to carry on, or null when it has them all.
+ */
+export const getLibraryMangaThumbnails = async (mangaIds: number[], fromPage = 1) : Promise<{ data: MangaProps[]; nextPage: number | null }> =>
 {
-	if (mangaIds.length === 0) return {success: true, data: []};
+	const data: MangaProps[] = [];
+	if (mangaIds.length === 0) return { data, nextPage: null };
 
-	try
+	for (let page = fromPage; ; page++)
 	{
-		let allMedias: any[] = []
-		let hasNextPage = true
-		let i = 1;
-		while (hasNextPage)
+		try
 		{
-			const query = {
-				query: LIBRARY_MANGA_QUERY,
-				variables: {ids: mangaIds, page: i}
-			}
-			const result = await api.post('/anilist', query);
-			allMedias=[...allMedias, ...result.data.data.Page.media]
-			hasNextPage = result.data.data.Page.pageInfo.hasNextPage
-			i++;
+			const result = await api.post('/anilist', { query: LIBRARY_MANGA_QUERY, variables: { ids: mangaIds, page } });
+			const { media, pageInfo } = result.data.data.Page;
+			data.push(...media);
+			if (!pageInfo.hasNextPage) return { data, nextPage: null };
 		}
-		return {success: true as const, data: allMedias};
-	}
-	catch (error: any)
-	{
-		return {
-			success: false as const,
-			error: error.response?.data?.error || "Could not fetch mangaIds"
-		};
+		catch
+		{
+			return { data, nextPage: page };
+		}
 	}
 }

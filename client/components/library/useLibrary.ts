@@ -6,9 +6,14 @@ import { addToCustomList, createCustomList, deleteCustomList, favoriteManga, get
 import { editList as editList_ } from "@/services/lists.service";
 import { getLibraryMangaThumbnails, getMyListMangaIds, MangaProps } from "@/services/manga.service";
 import { ICustomList } from "@/types/ICustomList";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 export type Filter = "all" | "favorites" | "recent" | string; // string = a custom list id
+
+// waits before asking again for covers that didn't load; AniList's limit is per minute
+const COVER_WAITS = [15_000, 30_000, 60_000];
+/** covers: all here, some missing and trying again soon, or some missing and given up until you ask */
+export type CoversState = "ok" | "retrying" | "failed";
 
 function useLibraryState()
 {
@@ -26,10 +31,45 @@ function useLibraryState()
 	const isInList = useCallback((list: ICustomList | undefined, id: number) => !!list?.manga?.some((m) => m.mangaId === id), []);
 	const isFavorite = useCallback((id: number) => isInList(favList, id), [favList, isInList]);
 
+	const [covers, setCovers] = useState<CoversState>("ok");
+	const coverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const coverRun = useRef(0); // a newer load (or logging out) ends the older one's retries
+
+	const currentToken = useRef(token);
+	currentToken.current = token;
+
+	const stopCovers = useCallback(() =>
+	{
+		clearTimeout(coverTimer.current);
+		return ++coverRun.current;
+	}, []);
+	useEffect(() => () => { stopCovers(); }, [stopCovers]);
+
+	/** Titles and covers for these manga. Shows what it gets, then carries on from where it stopped after a wait. */
+	const loadCovers = useCallback(async (wanted: number[]) =>
+	{
+		const run = stopCovers();
+		const attempt = async (fromPage: number, tries: number): Promise<void> =>
+		{
+			const { data, nextPage } = await getLibraryMangaThumbnails(wanted, fromPage);
+			if (run !== coverRun.current) return;
+			if (data.length) setManga((prev) => ({ ...prev, ...Object.fromEntries(data.map((m) => [Number(m.id), m])) }));
+			if (nextPage === null) return setCovers("ok");
+			// getting further counts as a fresh start
+			const waited = nextPage > fromPage ? 0 : tries;
+			if (waited >= COVER_WAITS.length) return setCovers("failed");
+			setCovers("retrying");
+			coverTimer.current = setTimeout(() => attempt(nextPage, waited + 1), COVER_WAITS[waited]);
+		};
+		await attempt(1, 0);
+	}, [stopCovers]);
+
 	const load = useCallback(async () =>
 	{
+		const startedWith = currentToken.current;
 		setRetrying(true);
 		const [idsResult, listsResult] = await Promise.all([getMyListMangaIds(), getCustomLists()]);
+		if (currentToken.current !== startedWith) return; // logged out meanwhile: this answer is for the old login
 		if (!idsResult.success)
 		{
 			// keep whatever was loaded before
@@ -42,16 +82,14 @@ function useLibraryState()
 		const allLists = listsResult.success ? listsResult.data : [];
 		// lists can hold manga that aren't in the library (e.g. AniList favorites), so fetch those covers too
 		const wanted = Array.from(new Set([...ids, ...allLists.flatMap((l) => l.manga.map((m) => m.mangaId))]));
-		const covers = await getLibraryMangaThumbnails(wanted);
-		const byId: Record<number, MangaProps> = {};
-		if (covers.success) covers.data.forEach((m) => (byId[Number(m.id)] = m));
+		await loadCovers(wanted);
+		if (currentToken.current !== startedWith) return;
 		setLibraryIds(ids);
 		setLists(allLists);
-		setManga(byId);
 		setFailed(false);
 		setRetrying(false);
 		setLoading(false);
-	}, []);
+	}, [loadCovers]);
 
 	// load for whoever is logged in; forget it all on log out
 	useEffect(() =>
@@ -61,12 +99,14 @@ function useLibraryState()
 			setLibraryIds([]);
 			setLists([]);
 			setManga({});
+			stopCovers();
+			setCovers("ok");
 			setFailed(false);
 			setLoading(true);
 			return;
 		}
 		if (isAvailable) load();
-	}, [isAvailable, token, load]);
+	}, [isAvailable, token, load, stopCovers]);
 
 	const refreshLists = useCallback(async () =>
 	{
@@ -135,7 +175,7 @@ function useLibraryState()
 	}, [libraryIds, favList, lists, manga]);
 
 	return {
-		libraryIds, lists, customLists, favList, manga, loading, failed, retrying,
+		libraryIds, lists, customLists, favList, manga, covers, loading, failed, retrying,
 		isFavorite, isInList, load, toggleFavorite, toggleList, createList, editList, deleteList, idsFor,
 	};
 }
