@@ -3,7 +3,7 @@
 import { C, t, tilt } from "@/components/brand";
 import { Feather } from "@expo/vector-icons";
 import React, { forwardRef, useEffect } from "react";
-import { Pressable, Text, useWindowDimensions, View, ViewStyle } from "react-native";
+import { Image, Pressable, Text, useWindowDimensions, View, ViewStyle } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import WaitlistForm, { WaitlistFormHandle } from "./WaitlistForm";
 
@@ -138,9 +138,9 @@ const WaitlistHero = forwardRef<WaitlistFormHandle, { onLogin: () => void; minHe
 			)}
 
 			<View className="items-center self-center" style={{ paddingHorizontal: mid ? 40 : 20, paddingVertical: mid ? 72 : 48, maxWidth: 860, width: "100%" }}>
-				{/* app tile */}
-				<View className="items-center justify-center rounded-3xl" style={[{ width: 76, height: 76, backgroundColor: C.panel, borderWidth: 1, borderColor: C.line }, shadow]}>
-					<Text style={t("xbold", 22, C.text, { letterSpacing: -0.8 })}>likh<Text style={{ color: C.accent }}>.</Text></Text>
+				{/* app tile: the pen mark, the same as the app icon, so it stays dark in both themes */}
+				<View className="rounded-3xl overflow-hidden" style={[{ width: 76, height: 76, borderWidth: 1, borderColor: C.line }, shadow]}>
+					<Image source={require("@/assets/images/pen-tile.png")} accessibilityLabel="likh" style={{ width: "100%", height: "100%" }} />
 				</View>
 
 				<Text style={t("xbold", h1, C.text, { textAlign: "center", letterSpacing: -h1 * 0.045, lineHeight: h1 * 1.04, marginTop: 30 })}>
