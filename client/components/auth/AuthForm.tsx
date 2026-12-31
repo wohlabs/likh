@@ -173,15 +173,21 @@ function PasswordRules({ password }: { password: string })
 	);
 }
 
+// Where you were, so it's still there after a trip to the landing page: the username typed so far, and whether
+// you'd pressed continue (then you come back to the password). Shared by log in and sign up, kept only while
+// the app is open, and forgotten once you've logged in. The password is never kept.
+const START = { username: "", step: "username" as Step };
+let left = START;
+
 export default function AuthForm()
 {
 	const { mode: routeMode } = useLocalSearchParams<{ mode: string }>();
 	const mode: Mode = routeMode === "register" ? "signup" : "login";
 	const copy = COPY[mode];
 
-	const [step, setStep] = useState<Step>("username");
+	const [step, setStep] = useState<Step>(left.step);
 	const [dir, setDir] = useState<"forward" | "back">("forward");
-	const [username, setUsername] = useState("");
+	const [username, setUsername] = useState(left.username);
 	const [password, setPassword] = useState("");
 	const [problem, setProblem] = useState<Problem | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -218,6 +224,7 @@ export default function AuthForm()
 		setDir(next === "password" ? "forward" : "back");
 		setProblem(null);
 		setStep(next);
+		left = { username, step: next };
 	};
 
 	const switchMode = (keepStep = true) =>
@@ -260,16 +267,20 @@ export default function AuthForm()
 			if (!result.success)
 			{
 				if (/not found/i.test(result.error))
+				{
+					left = { username, step: "username" }; // no account to enter a password for: come back to the username
 					return fail({
-						text: `there's no account called "${name}".`,
+						text: `there's no account called "${name}" →`,
 						fix: signupsClosed()
 							? { label: "join the waitlist", run: () => router.replace("/?join=1") }
 							: { label: "sign up instead", run: () => switchMode() },
 					});
+				}
 				if (/incorrect password/i.test(result.error)) return fail({ text: "that password doesn't match." });
 				return fail({ text: result.error });
 			}
 			await login(result.data);
+			left = START;
 		}
 		finally
 		{
@@ -291,9 +302,10 @@ export default function AuthForm()
 			<Feather name="alert-circle" size={16} color={C.error} style={{ marginTop: 3 }} />
 			<Text style={t("medium", 15, C.error, { flex: 1, lineHeight: 22 })}>
 				{problem.text}
+				{problem.fix && " "}
 				{problem.fix && (
 					<Text accessibilityRole="link" onPress={problem.fix.run} style={{ color: C.text, textDecorationLine: "underline" }}>
-						{" "}{problem.fix.label}
+						{problem.fix.label}
 					</Text>
 				)}
 			</Text>
@@ -333,7 +345,7 @@ export default function AuthForm()
 								<Field
 									label="username"
 									value={username}
-									onChangeText={(v) => { setUsername(v); setProblem(null); }}
+									onChangeText={(v) => { left = { username: v, step: "username" }; setUsername(v); setProblem(null); }}
 									onSubmitEditing={next}
 									inputRef={usernameRef}
 									autoComplete="username"
